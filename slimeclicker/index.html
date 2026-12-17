@@ -11,7 +11,7 @@
 </head>
 <body>
 
-    <!-- Popups -->
+    <!-- Popup AFK -->
     <div id="afk-modal">
         <div class="afk-content">
             <h2>Pendant ton absence...</h2>
@@ -21,34 +21,73 @@
             <button class="btn-3d" style="background-color: var(--slime-blue); box-shadow: 0 5px 0 #2a8bc2; font-size: 1.2rem; padding: 12px 30px; margin-top: 20px;" onclick="document.getElementById('afk-modal').style.display='none'">Super !</button>
         </div>
     </div>
+
+    <!-- MODAL PARAMÈTRES (Inspirée de FuSlime) -->
+    <div id="settings-modal" onclick="if(event.target === this) toggleSettings()">
+        <div class="settings-content">
+            <h2>⚙️ Paramètres</h2>
+
+            <div class="setting-item">
+                <span>Effets sonores 🔊</span>
+                <button id="btn-toggle-sound" class="btn-setting-toggle active" onclick="toggleSoundSetting()">Activé</button>
+            </div>
+
+            <div class="setting-item">
+                <span>Textes flottants (+Slimes) ✨</span>
+                <button id="btn-toggle-float" class="btn-setting-toggle active" onclick="toggleFloatSetting()">Activé</button>
+            </div>
+
+            <div class="setting-item">
+                <span>Mode Plein Écran 🖥️</span>
+                <button id="btn-toggle-fs" class="btn-setting-toggle" onclick="toggleFullscreen()">Désactivé</button>
+            </div>
+
+            <div class="setting-divider"></div>
+
+            <div class="setting-save-actions">
+                <button class="btn-3d" style="background-color: var(--slime-blue); box-shadow: 0 4px 0 #2a8bc2;" onclick="exportSave()">📤 Exporter</button>
+                <button class="btn-3d" style="background-color: #9b59b6; box-shadow: 0 4px 0 #6c3483;" onclick="importSave()">📥 Importer</button>
+            </div>
+
+            <div class="setting-stats" id="settings-stats">
+                Clics totaux : 0 • Slimes générés : 0
+            </div>
+
+            <button onclick="toggleSettings()" class="close-btn">Fermer</button>
+        </div>
+    </div>
+
     <div id="toast-container"></div>
     <img id="golden-slime" src="img/goldenslime.png" alt="Golden Slime" draggable="false" onclick="activateGoldenBuff(event)">
 
     <!-- EN-TÊTE PRINCIPAL (Fixe et structuré) -->
     <header id="main-header">
         
-        <!-- ZONE GAUCHE (Boutons Retour & Save) -->
+        <!-- ZONE GAUCHE (Bouton Retour Hub FuSlime & Save) -->
         <div class="header-left">
-            <img id="btn-retour" class="img-btn" src="img/retourhub.png" alt="Retour" 
-                 onmouseover="this.src='img/returbhub.png'" 
-                 onmouseout="this.src='img/retourhub.png'" 
-                 onclick="window.location.href='../index.html'">
+            <a href="../index.html" class="hub-link-img" onclick="saveGame()">
+                <img src="../img/retourhub.png" alt="Retour au Hub" id="btn-return-hub" class="img-btn">
+            </a>
                  
             <button class="btn-3d" id="btn-save" onclick="manualSave()">💾 Sauvegarder</button>
         </div>
         
         <!-- ZONE CENTRE (Titre & Infos) -->
         <div class="header-center">
-            <h1>Slime Clicker</h1>
+            <h1 id="game-title" style="cursor: pointer;" title="Slime Clicker">Slime Clicker</h1>
             <div class="news-ticker">
                 <span class="news-content" id="news-text">Flash Info : Une invasion de Slimes verts serait imminente selon les experts...</span>
             </div>
         </div>
 
-        <!-- ZONE DROITE (Cristaux & Paramètres) -->
+        <!-- ZONE DROITE (Cristaux & Bouton Paramètres FuSlime) -->
         <div class="header-right">
             <div id="crystals-display">🌌 0 Cristaux</div>
-            <img id="btn-settings" class="img-btn" src="img/settings1.png" alt="Paramètres" onclick="alert('Paramètres en construction !')">
+            
+            <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
+                <div class="orbit-container"><div class="orbit-slime"></div></div>
+                <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
+            </div>
         </div>
 
     </header>
