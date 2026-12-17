@@ -19,7 +19,7 @@ const i18n = {
         btnWide: "Pleine Page",
         btnFull: "Plein Écran",
         btnClose: "Fermer",
-        hubImgPath: "Le_DOOBLE_G/img/retourhub.png"
+        hubImgPath: "Le_DOOBLE_G/img/returhub.png"
     },
     en: {
         bestScore: "🏆 BEST SCORE : ",
