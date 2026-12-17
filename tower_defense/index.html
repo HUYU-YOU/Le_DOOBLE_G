@@ -3,32 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Server Defense - Infinite Run</title>
-    
-    <!-- Lien vers le fichier CSS -->
+    <title>Cyber Defense</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
+
     <!-- BOUTON RETOUR HUB (Image) -->
     <a href="../index.html" class="hub-link-top"
        onmouseenter="document.getElementById('hub-img').src='../img/returbhub.png'"
        onmouseleave="document.getElementById('hub-img').src='../img/retourhub.png'">
         <img src="../img/retourhub.png" id="hub-img" alt="Retour au Hub">
     </a>
-    
+
     <!-- BOUTON PARAMÈTRES (Animation) -->
     <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
         <div class="orbit-container"><div class="orbit-slime"></div></div>
         <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
     </div>
 
-    <!-- MODAL PARAMETRES -->
+    <!-- MODAL PARAMÈTRES -->
     <div id="settings-modal">
         <div class="settings-content">
-            <h2 style="margin-top: 0; color: var(--accent); text-transform: uppercase; letter-spacing: 2px;">Paramètres</h2>
-            <div class="setting-item" style="flex-direction: column; gap: 15px; margin-bottom: 30px;">
-                <span>Format de l'Écran 🖥️</span>
+            <h2>Paramètres</h2>
+            <div class="setting-item">
+                <span>Format de l'écran 🖥️</span>
                 <div class="size-options">
                     <button id="btn-sz-classic" class="btn-size" onclick="setGameSize('classic')">Petit</button>
                     <button id="btn-sz-wide" class="btn-size active" onclick="setGameSize('wide')">Plein Page</button>
@@ -38,27 +36,54 @@
             <button onclick="toggleSettings()" class="close-btn">Fermer</button>
         </div>
     </div>
-    
-    <h1>Protocol Defense: Endless</h1>
-    
-    <div id="game-container" style="position: relative;">
-        <!-- ÉCRAN D'ACCUEIL -->
-        <div id="start-screen">
-            <h2 class="slime-title">PROTOCOL DEFENSE</h2>
-            <p style="color: #aaa; margin-bottom: 20px;">Initialisez la matrice de défense.</p>
-            <button class="action-btn slime-btn" onclick="startGame()">Démarrer le Système</button>
+
+    <!-- TITRE -->
+    <header class="game-header">
+        <h1>CYBER DEFENSE</h1>
+        <div class="header-pill"><span class="slime-dot"></span> SYSTÈME DE DÉFENSE BIO-CYBER</div>
+    </header>
+
+    <div id="game-container">
+        <!-- ZONE CANVAS + OVERLAYS -->
+        <div class="canvas-wrapper">
+            <!-- ÉCRAN D'ACCUEIL -->
+            <div id="start-screen" class="canvas-overlay">
+                <div class="slime-emblem">
+                    <div class="slime-emblem-core"></div>
+                </div>
+                <h2 class="slime-title">CYBER DEFENSE</h2>
+                <p class="overlay-subtitle">Protégez le noyau énergétique contre l'invasion.</p>
+                <button class="action-btn slime-btn" onclick="startGame()">Lancer la Défense</button>
+            </div>
+
+            <!-- ÉCRAN DE DÉFAITE -->
+            <div id="game-over" class="canvas-overlay hidden-overlay">
+                <h2 id="end-message" class="gameover-title">NOYAU DÉTRUIT</h2>
+                <p id="survive-message" class="overlay-subtitle"></p>
+                <button class="action-btn slime-btn" onclick="location.reload()">Rejouer</button>
+            </div>
+
+            <canvas id="gameCanvas" width="600" height="450"></canvas>
         </div>
 
-        <!-- Canvas dimensions de base -->
-        <canvas id="gameCanvas" width="600" height="450"></canvas>
+        <!-- PANNEAU LATÉRAL -->
         <div id="ui-panel">
             <div class="stat-box">
-                <div>Health: <span class="lives" id="lives-display">20</span> ❤️</div>
-                <div>Money: <span class="gold" id="gold-display">150</span> ⚡</div>
-                <div class="wave">Wave: <span id="wave-display">0</span> / ∞</div>
+                <div class="stat-pill">
+                    <span class="stat-label">Vies</span>
+                    <span class="lives"><span id="lives-display">20</span> ❤️</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Énergie</span>
+                    <span class="gold"><span id="gold-display">150</span> ⚡</span>
+                </div>
+                <div class="wave">
+                    <span>Vague active</span>
+                    <strong id="wave-display">0</strong>
+                </div>
             </div>
-            
-            <h3>Arsenal</h3>
+
+            <h3>Arsenal Cyber</h3>
             <div class="tower-grid">
                 <button class="tower-btn selected" id="btn-tower-1" onclick="selectTower(1)">
                     <img src="img/fantassin.png" onerror="this.style.display='none'">
@@ -85,29 +110,28 @@
                     <b>Alchimiste</b><span>Poison & Lenteur</span><strong class="gold">80 ⚡</strong>
                 </button>
             </div>
-            
+
             <div id="upgrade-panel">
-                <div style="font-weight:bold; color: #fff;" id="tower-name-display">Noeud Sélectionné</div>
-                <div id="tower-stats" style="font-size:12px; color: #9ca3af; min-height: 55px;"></div>
-                <button class="action-btn" id="btn-target" onclick="cycleTargeting()" style="background:#8b5cf6; color:white;">Cible: Premier</button>
-                <button class="action-btn" id="btn-upgrade" onclick="upgradeSelectedTower()">Optimiser</button>
-                <button class="action-btn" style="background:transparent; border: 1px solid var(--danger); color:var(--danger);" onclick="sellSelectedTower()">Vendre</button>
+                <div class="upgrade-header">
+                    <span id="tower-name-display">Unité</span>
+                    <span id="tower-lvl-badge" class="lvl-badge">Niv. 1/3</span>
+                </div>
+                <div id="tower-stats"></div>
+                <button class="action-btn btn-target" id="btn-target" onclick="cycleTargeting()">Cible : Premier</button>
+                <div class="upgrade-actions">
+                    <button class="action-btn" id="btn-upgrade" onclick="upgradeSelectedTower()">Améliorer</button>
+                    <button class="action-btn btn-sell" id="btn-sell" onclick="sellSelectedTower()">Vendre</button>
+                </div>
             </div>
-            
+
             <div class="sys-btns">
-                <button class="action-btn" id="btn-auto" onclick="toggleAuto()" style="background:#4b5563; color:white;">Auto-Scan: OFF</button>
-                <button class="action-btn" id="btn-speed" onclick="toggleSpeed()" style="background:#3b82f6; color:white;">Speed: x1</button>
+                <button class="action-btn btn-auto" id="btn-auto" onclick="toggleAuto()">Auto : OFF</button>
+                <button class="action-btn btn-speed" id="btn-speed" onclick="toggleSpeed()">Vitesse : x1</button>
             </div>
-            <button class="action-btn" id="btn-wave" onclick="startWave()">Ready !</button>
+            <button class="action-btn" id="btn-wave" onclick="startWave()">Lancer la Vague</button>
         </div>
     </div>
-    <div id="game-over">
-        <h2 id="end-message" style="font-size: 2em; margin-bottom: 10px;">SERVEUR CORROMPU</h2>
-        <p id="survive-message" style="color:#aaa;"></p>
-        <button class="action-btn" onclick="location.reload()" style="padding: 15px 30px;">Rebooter le Serveur</button>
-    </div>
 
-    <!-- Lien vers le fichier JavaScript -->
     <script src="script.js"></script>
 </body>
 </html>
