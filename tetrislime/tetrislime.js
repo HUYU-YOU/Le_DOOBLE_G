@@ -75,7 +75,6 @@ document.addEventListener('fullscreenchange', () => {
 const canvas = document.getElementById('tetris-canvas');
 const ctx = canvas.getContext('2d');
 const nextCtx = document.getElementById('next-canvas').getContext('2d');
-const holdCtx = document.getElementById('hold-canvas').getContext('2d');
 
 const ROWS = 20;
 const COLS = 10;
@@ -97,7 +96,6 @@ skinNames.forEach(name => {
     skins[name].onload = () => {
         if (typeof draw === 'function') draw();
         if (typeof nextPiece !== 'undefined' && nextPiece) drawPreview(nextCtx, nextPiece, 35);
-        if (typeof heldPiece !== 'undefined' && heldPiece) drawPreview(holdCtx, { matrix: SHAPES[heldPiece.type][0], type: heldPiece.type, rotIndex: 0 }, 30);
     };
     skins[name].src = `assets/${name}.png?v=${new Date().getTime()}`;
 });
@@ -143,9 +141,7 @@ let pieceBag = [];
 let piece = null;
 let nextPiece = null;
 
-// Nouvelles mécaniques : HOLD & LOCK DELAY
-let heldPiece = null;
-let canHold = true;
+// Lock Delay
 let lockDelay = 500; // 500ms de grâce au sol
 let lockCounter = 0;
 let lockResets = 0;
@@ -169,10 +165,10 @@ let oppWantsRematch = false;
 // Variables pour l'animation des lignes
 let animatingLines = [];
 let lineAnimTimer = 0;
-const LINE_ANIM_DURATION = 150; // ms de clignotement blanc
+const LINE_ANIM_DURATION = 150;
 
 let bestScore = parseInt(localStorage.getItem('tetriSlimeBest')) || 0;
-if(document.getElementById('best-score')) {
+if (document.getElementById('best-score')) {
     document.getElementById('best-score').innerText = bestScore;
 }
 
@@ -298,7 +294,6 @@ function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawMatrix(board, {x:0, y:0}, ctx);
     
-    // Animation de clignotement des lignes pleines
     if (animatingLines.length > 0) {
         ctx.fillStyle = (Math.floor(lineAnimTimer / 30) % 2 === 0) ? 'white' : 'rgba(255,255,255,0.4)';
         animatingLines.forEach(y => {
@@ -412,31 +407,6 @@ function playerMove(dir) {
     }
 }
 
-// Fonction pour mettre la pièce en réserve (HOLD)
-function playerHold() {
-    if (!canHold || isGameOver || animatingLines.length > 0) return;
-    
-    if (!heldPiece) {
-        heldPiece = { type: piece.type };
-        resetPiece();
-    } else {
-        let tempType = piece.type;
-        piece = {
-            matrix: SHAPES[heldPiece.type][0],
-            pos: { x: Math.floor(COLS/2) - Math.floor(SHAPES[heldPiece.type][0][0].length/2), y: 0 },
-            type: heldPiece.type,
-            rotIndex: 0
-        };
-        heldPiece = { type: tempType };
-        lockCounter = 0; lockResets = 0;
-    }
-    canHold = false;
-    drawPreview(holdCtx, { matrix: SHAPES[heldPiece.type][0], type: heldPiece.type, rotIndex: 0 }, 30);
-    
-    if (collide(board, piece)) triggerGameOver();
-}
-
-// Fonction de verrouillage officiel de la pièce
 function lockPiece() {
     merge(board, piece);
     checkLinesToAnimate();
@@ -452,7 +422,6 @@ function resetPiece() {
     piece = nextPiece;
     nextPiece = randomPiece();
     drawPreview(nextCtx, nextPiece, 35);
-    canHold = true; // On redonne le droit de "Hold"
     if (collide(board, piece)) { triggerGameOver(); }
 }
 
@@ -474,7 +443,7 @@ function checkLinesToAnimate() {
 function finishClearLines() {
     let linesCleared = animatingLines.length;
     
-    animatingLines.sort((a,b) => b - a); // Trier pour supprimer proprement de bas en haut
+    animatingLines.sort((a,b) => b - a);
     animatingLines.forEach(y => {
         board.splice(y, 1);
         board.unshift(Array(COLS).fill(0));
@@ -488,12 +457,12 @@ function finishClearLines() {
     level = Math.floor(lines / 10) + 1; 
     dropInterval = Math.max(80, 1000 * Math.pow(0.85, level - 1)); 
     
-    if(document.getElementById('score')) document.getElementById('score').innerText = score;
-    if(document.getElementById('lines')) document.getElementById('lines').innerText = lines;
+    if (document.getElementById('score')) document.getElementById('score').innerText = score;
+    if (document.getElementById('lines')) document.getElementById('lines').innerText = lines;
     
     if (score > bestScore) {
         bestScore = score; localStorage.setItem('tetriSlimeBest', bestScore);
-        if(document.getElementById('best-score')) document.getElementById('best-score').innerText = bestScore;
+        if (document.getElementById('best-score')) document.getElementById('best-score').innerText = bestScore;
     }
 
     if (gameMode === 'multi' && hostConn && hostConn.open && linesCleared >= 2) {
@@ -518,19 +487,18 @@ function triggerGameOver() {
     isGameOver = true;
     cancelAnimationFrame(animationId);
     
-    // SCREEN SHAKE activé à la défaite
     document.getElementById('game-container').classList.add('shake');
     
-    if(document.getElementById('final-score')) document.getElementById('final-score').innerText = score;
+    if (document.getElementById('final-score')) document.getElementById('final-score').innerText = score;
     
     if (gameMode === 'multi') {
-        if(document.getElementById('end-title')) {
+        if (document.getElementById('end-title')) {
             document.getElementById('end-title').innerText = "TU AS PERDU...";
             document.getElementById('end-title').style.color = "var(--p2)";
         }
         if (hostConn && hostConn.open) hostConn.send(JSON.stringify({ type: 'GAMEOVER' }));
     } else {
-        if(document.getElementById('end-title')) document.getElementById('end-title').innerText = "GAME OVER";
+        if (document.getElementById('end-title')) document.getElementById('end-title').innerText = "GAME OVER";
         document.getElementById('end-title').style.color = "var(--p2)";
     }
     document.getElementById('game-over').style.display = 'flex';
@@ -544,7 +512,6 @@ function update(time = 0) {
         lineAnimTimer -= deltaTime;
         if (lineAnimTimer <= 0) finishClearLines();
     } else {
-        // Logique de gravité & Lock Delay
         piece.pos.y++;
         isTouchingGround = collide(board, piece);
         piece.pos.y--;
@@ -556,15 +523,14 @@ function update(time = 0) {
             lockCounter = 0;
             dropCounter += deltaTime;
             
-            // Soft Drop Fluide (on limite à 40ms l'intervalle si le joueur maintient Bas)
             let currentDropInterval = isSoftDropping ? Math.min(dropInterval, 40) : dropInterval;
             
             if (dropCounter > currentDropInterval) {
                 piece.pos.y++;
                 dropCounter = 0;
                 if (isSoftDropping) {
-                    score += 1; // 1 point par bloc en descente douce
-                    if(document.getElementById('score')) document.getElementById('score').innerText = score;
+                    score += 1;
+                    if (document.getElementById('score')) document.getElementById('score').innerText = score;
                 }
             }
         }
@@ -584,16 +550,14 @@ document.addEventListener('keydown', event => {
     if (event.keyCode === 68) { 
         event.preventDefault(); isDebug = !isDebug; draw();
         if (nextPiece) drawPreview(nextCtx, nextPiece, 35);
-        if (heldPiece) drawPreview(holdCtx, { matrix: SHAPES[heldPiece.type][0], type: heldPiece.type, rotIndex: 0 }, 30);
         return; 
     }
 
-    if (event.keyCode === 37) { event.preventDefault(); playerMove(-1); } // Gauche
-    else if (event.keyCode === 39) { event.preventDefault(); playerMove(1); } // Droite
-    else if (event.keyCode === 40) { event.preventDefault(); isSoftDropping = true; } // Bas (Soft Drop)
-    else if (event.keyCode === 38) { event.preventDefault(); playerRotate(); } // Haut
-    else if (event.keyCode === 32) { event.preventDefault(); doHardDrop(event); } // Espace (Hard Drop)
-    else if (event.keyCode === 67 || event.keyCode === 16) { event.preventDefault(); playerHold(); } // C ou Shift (Hold)
+    if (event.keyCode === 37) { event.preventDefault(); playerMove(-1); }
+    else if (event.keyCode === 39) { event.preventDefault(); playerMove(1); }
+    else if (event.keyCode === 40) { event.preventDefault(); isSoftDropping = true; }
+    else if (event.keyCode === 38) { event.preventDefault(); playerRotate(); }
+    else if (event.keyCode === 32) { event.preventDefault(); doHardDrop(event); }
 });
 
 document.addEventListener('keyup', event => {
@@ -607,7 +571,7 @@ function doHardDrop(e) {
     while (!collide(board, piece)) { piece.pos.y++; dropDist++; }
     piece.pos.y--; 
     score += dropDist * 2;
-    if(document.getElementById('score')) document.getElementById('score').innerText = score;
+    if (document.getElementById('score')) document.getElementById('score').innerText = score;
     lockPiece(); 
 }
 
@@ -616,7 +580,6 @@ function moveRight(e) { e.preventDefault(); playerMove(1); }
 function rotate(e) { e.preventDefault(); playerRotate(); }
 function startSoftDrop(e) { e.preventDefault(); isSoftDropping = true; }
 function endSoftDrop(e) { e.preventDefault(); isSoftDropping = false; }
-function holdBtn(e) { e.preventDefault(); playerHold(); }
 
 // ==========================================
 // FONCTION POUR FORCER LE CHANGEMENT DE FOND
@@ -658,11 +621,8 @@ function initGameSession() {
     
     board = createMatrix(COLS, ROWS);
     score = 0; lines = 0; level = 1; dropInterval = 1000;
-    if(document.getElementById('score')) document.getElementById('score').innerText = score;
-    if(document.getElementById('lines')) document.getElementById('lines').innerText = lines;
-    
-    heldPiece = null; canHold = true;
-    holdCtx.clearRect(0, 0, holdCtx.canvas.width, holdCtx.canvas.height);
+    if (document.getElementById('score')) document.getElementById('score').innerText = score;
+    if (document.getElementById('lines')) document.getElementById('lines').innerText = lines;
     
     pieceBag = [];
     resetPiece();
@@ -714,7 +674,7 @@ let roomCode = 'TET' + Math.floor(1000 + Math.random() * 9000);
 
 function hostGame() {
     isHost = true;
-    if(peerNet) peerNet.destroy();
+    if (peerNet) peerNet.destroy();
     peerNet = new Peer(roomCode);
     peerNet.on('open', () => {
         document.getElementById('status-text').innerText = "Salon ouvert ! En attente d'un adversaire...";
@@ -759,11 +719,11 @@ function setupConnectionListeners(conn) {
         } else if (data.type === 'GAMEOVER') {
             isGameOver = true;
             cancelAnimationFrame(animationId);
-            if(document.getElementById('end-title')) {
+            if (document.getElementById('end-title')) {
                 document.getElementById('end-title').innerText = "VICTOIRE !";
                 document.getElementById('end-title').style.color = "var(--perfect)";
             }
-            if(document.getElementById('final-score')) document.getElementById('final-score').innerText = score;
+            if (document.getElementById('final-score')) document.getElementById('final-score').innerText = score;
             document.getElementById('game-over').style.display = 'flex';
         } else if (data.type === 'REMATCH_REQ') {
             oppWantsRematch = true;
