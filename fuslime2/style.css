@@ -190,17 +190,14 @@ body.dark-mode #game-container {
     z-index: 1;
 }
 
-/* 🔥 LE DESIGN DU CADRE (ÉLARGI SUR LES CÔTÉS ET REMONTÉ À 52%) 🔥 */
+/* --- LE CADRE MAGIQUE --- */
 #game-frame {
     position: absolute !important;
-    top: 52% !important; 
+    top: 53.5% !important; /* Descend cadre.png pour coller au haut du seau et libérer les slimes en bas */
     left: 50% !important;
-    
     width: 118% !important; 
     height: 122% !important; 
-    
     transform: translate(-50%, -50%) !important; 
-    
     pointer-events: none !important; 
     display: block !important;
     z-index: 99 !important; 
