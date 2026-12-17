@@ -159,16 +159,7 @@ input:focus { outline: none; box-shadow: 0 0 15px var(--p1); }
 .box-lines { width: 12vh; height: 8.3vh; }
 .box-next  { width: 14vh; height: 14vh; }
 
-/* La nouvelle boîte HOLD stylisée pour s'intégrer même sans le dessin du fond */
-.box-hold { 
-    width: 11vh; height: 11vh; 
-    background: rgba(0, 0, 0, 0.75) !important;
-    border: 2px solid var(--p3); border-radius: 8px;
-    transform: translate(-3.9vh, -15vh) scale(1) !important; 
-    transform-origin: center center !important; 
-}
-
-/* Réajustement des positions de tes boîtes par défaut */
+/* Positions alignées dans les cases SCORE et LIGNES du fond (ajuste la 2e valeur si besoin) */
 .box-score { transform: translate(-4vh, -13.7vh) scale(1) !important; transform-origin: center center !important; }
 .box-lines { transform: translate(-3.9vh, -7vh) scale(1) !important; transform-origin: center center !important; }
 .box-next { transform: translate(6.4vh, 0.8vh) scale(1) !important; transform-origin: center center !important; }
@@ -181,7 +172,6 @@ input:focus { outline: none; box-shadow: 0 0 15px var(--p1); }
 
 #tetris-canvas { width: 27.7vh !important; height: 55.5vh !important; display: block; border-radius: 5px; }
 #next-canvas { width: 14.8vh !important; height: 14.8vh !important; display: block; border-radius: 5px; }
-#hold-canvas { width: 10vh !important; height: 10vh !important; display: block; border-radius: 5px; }
 #opponent-canvas { width: 13.8vh !important; height: 27.7vh !important; display: block; border-radius: 5px; }
 
 #mobile-controls { display: none; }
@@ -199,17 +189,14 @@ input:focus { outline: none; box-shadow: 0 0 15px var(--p1); }
         border: 2px solid var(--p1) !important; 
         border-radius: 8px !important;
         padding: 5px !important; 
-        width: 25vw !important; height: auto !important;
+        width: 28vw !important; height: auto !important;
     }
-    .box-hold { border-color: var(--p3) !important; }
     
-    .box-score, .box-lines, .box-next, .box-hold { transform: none !important; }
+    .box-score, .box-lines, .box-next { transform: none !important; }
     .board-wrapper { transform: none !important; margin-top: 10px !important; }
     
     #tetris-canvas { width: 65vw !important; height: 130vw !important; max-width: 300px !important; max-height: 600px !important; }
-    #hold-canvas { width: 60px !important; height: 60px !important; }
     
-    /* Layout des boutons mobiles sur 2 lignes pour la jouabilité */
     #mobile-controls { 
         display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 400px; 
         position: absolute; bottom: 3vh; left: 50%; transform: translateX(-50%); z-index: 40;
