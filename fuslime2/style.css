@@ -204,9 +204,9 @@ body.dark-mode #game-container {
 /* --- LE CADRE MAGIQUE --- */
 #game-frame {
     position: absolute !important;
-    top: 53.5% !important; 
+    top: 53.9% !important; 
     left: 50% !important;
-    width: 118% !important; 
+    width: 124% !important; 
     height: 122% !important; 
     transform: translate(-50%, -50%) !important; 
     pointer-events: none !important; 
@@ -216,8 +216,7 @@ body.dark-mode #game-container {
     filter: drop-shadow(0 0 15px rgba(0,0,0,0.9)); 
 }
 
-/* --- APERÇU DU PROCHAIN SLIME (DANS LE SOCLE DU CADRE) --- */
-/* Ajuste left ou bottom de 1-2% si besoin pour le centrer au pixel près dans ton socle */
+
 #next-slime-slot {
     position: absolute;
     left: 32.5%;
