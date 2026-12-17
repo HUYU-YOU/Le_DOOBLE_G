@@ -2,7 +2,7 @@
 // 1. PARAMÈTRES, VIDÉO DE FOND ET ENGRENAGE
 // =========================================================
 
-const animFrames = ['../img/settings1.png', '../img/settings2.png', '../img/settings3.png', '../img/settings4.png', '../img/settings5.png'];
+const animFrames = ['../img/settings1.png', '../img/settings2.png', '../img/settings3.png', '../img/settings5.png'];
 let hoverInterval = null;
 let currentFrame = 0;
 const settingsBtnImg = document.getElementById('settings-btn-img');
@@ -45,7 +45,7 @@ function toggleTheme() {
     const bgVideo = document.getElementById('bg-video');
     if (bgVideo) {
         bgVideo.src = isDark ? 'assets/backgroundnight.mp4' : 'assets/daybackground.mp4';
-        bgVideo.play();
+        bgVideo.play().catch(() => {});
     }
 }
 
@@ -62,13 +62,16 @@ document.addEventListener('fullscreenchange', () => {
     if (fsToggle) fsToggle.checked = !!document.fullscreenElement;
 });
 
-// --- GESTION AUDIO (YOUTUBE) ---
+// --- GESTION AUDIO (YOUTUBE & SFX) ---
 let ytPlayer;
 let isMuted = localStorage.getItem('isMuted') === 'true';
+let sfxEnabled = localStorage.getItem('fuslime2_sfx') !== 'false';
 
 document.addEventListener('DOMContentLoaded', () => {
     const musicToggle = document.getElementById('music-toggle');
-    if(musicToggle) musicToggle.checked = !isMuted;
+    if (musicToggle) musicToggle.checked = !isMuted;
+    const sfxToggle = document.getElementById('sfx-toggle');
+    if (sfxToggle) sfxToggle.checked = sfxEnabled;
 });
 
 function toggleMusic() {
@@ -81,6 +84,11 @@ function toggleMusic() {
             ytPlayer.playVideo();
         }
     }
+}
+
+function toggleSfx() {
+    sfxEnabled = document.getElementById('sfx-toggle').checked;
+    localStorage.setItem('fuslime2_sfx', sfxEnabled);
 }
 
 function onYouTubeIframeAPIReady() {
@@ -97,7 +105,6 @@ function onYouTubeIframeAPIReady() {
 // =========================================================
 
 const isLocalFile = window.location.protocol === 'file:';
-
 const TAILLE_IMAGE_EN_PIXELS = 256; 
 
 const SLIMES = [
@@ -154,13 +161,6 @@ Render.run(render);
 const runner = Runner.create();
 Runner.run(runner, engine);
 
-// --- RACCOURCI CLAVIER "D" ---
-window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'd') {
-        render.options.wireframes = !render.options.wireframes;
-    }
-});
-
 // --- SEAU ET LIGNE DE DÉFAITE ---
 const wallOptions = { isStatic: true, render: { visible: false }, restitution: 0.2, friction: 0.1 };
 const ground = Bodies.rectangle(GAME_WIDTH / 2, GAME_HEIGHT + 25, GAME_WIDTH, 50, wallOptions);
@@ -168,27 +168,30 @@ const leftWall = Bodies.rectangle(-25, GAME_HEIGHT / 2, 50, GAME_HEIGHT, wallOpt
 const rightWall = Bodies.rectangle(GAME_WIDTH + 25, GAME_HEIGHT / 2, 50, GAME_HEIGHT, wallOptions);
 
 const loseLineY = 110; 
-
 Composite.add(world, [ground, leftWall, rightWall]);
 
 let currentSlime = null;
-let currentSlimeLevel = 0;
+let currentSlimeLevel = 1;
+let nextSlimeLevel = Math.floor(Math.random() * 3) + 1;
+let lastDropX = GAME_WIDTH / 2;
 let score = 0;
 let canDrop = true;
 let isGameOver = false;
-
-// 🔥 NOUVEAU : Chrono global pour contrer le spam
 let overflowTimer = 0;
 
-let bestScore = localStorage.getItem('fuslime2_best_score') || 0;
+// Système de combos en chaîne
+let comboCount = 0;
+let lastMergeTime = 0;
+
+let bestScore = parseInt(localStorage.getItem('fuslime2_best_score'), 10) || 0;
 document.getElementById('best-score').innerText = bestScore;
 
-// --- AUDIO ---
+// --- AUDIO SFX ---
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let audioInitialized = false;
 
 function playSound(type, level = 1) {
-    if (!audioInitialized) return; 
+    if (!audioInitialized || !sfxEnabled) return; 
     if (audioCtx.state === 'suspended') audioCtx.resume();
     
     const osc = audioCtx.createOscillator();
@@ -201,40 +204,50 @@ function playSound(type, level = 1) {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(300, now);
         osc.frequency.exponentialRampToValueAtTime(500, now + 0.1);
-        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.setValueAtTime(0.18, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
         osc.start(now); osc.stop(now + 0.1);
     } else if (type === 'merge') {
         osc.type = 'triangle';
-        const baseFreq = 200 + (level * 50); 
+        const baseFreq = 220 + (level * 48); 
         osc.frequency.setValueAtTime(baseFreq, now);
         osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.15);
-        gain.gain.setValueAtTime(0.4, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-        osc.start(now); osc.stop(now + 0.15);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16);
+    } else if (type === 'gameover') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.5);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
     }
 }
 
-// --- EFFETS ---
-function createEffects(x, y, points, slimeData) {
+// --- EFFETS VISUELS (POSITIONNÉS EN % POUR TOUTES LES TAILLES D'ÉCRAN) ---
+function createEffects(x, y, points, slimeData, combo = 1) {
     const container = document.getElementById('effects-container');
+    const leftPct = (x / GAME_WIDTH) * 100 + '%';
+    const topPct = (y / GAME_HEIGHT) * 100 + '%';
+
     const text = document.createElement('div');
     text.className = 'floating-text';
-    text.innerText = '+' + points;
-    text.style.left = x + 'px';
-    text.style.top = y + 'px';
-    text.style.color = slimeData.color;
+    text.innerText = combo > 1 ? `+${points} (x${combo}!)` : `+${points}`;
+    text.style.left = leftPct;
+    text.style.top = topPct;
+    text.style.color = combo > 1 ? '#ffd700' : slimeData.color;
     container.appendChild(text);
     setTimeout(() => text.remove(), 800);
 
-    for(let i = 0; i < 10; i++) {
+    for (let i = 0; i < 10; i++) {
         const p = document.createElement('div');
         p.className = 'particle';
         p.style.backgroundColor = slimeData.color;
         p.style.width = (Math.random() * 12 + 6) + 'px';
         p.style.height = p.style.width;
-        p.style.left = x + 'px';
-        p.style.top = y + 'px';
+        p.style.left = leftPct;
+        p.style.top = topPct;
         const angle = Math.random() * Math.PI * 2;
         const dist = Math.random() * 80 + 30;
         p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
@@ -258,7 +271,17 @@ function updateScore(points) {
     }
 }
 
-// L'échelle prend en compte le zoom individuel
+function updateNextSlimeUI() {
+    const nextImg = document.getElementById('next-slime-img');
+    if (!nextImg) return;
+    const nextData = SLIMES[nextSlimeLevel - 1];
+    nextImg.src = nextData.texture;
+    nextImg.classList.remove('pop');
+    void nextImg.offsetWidth;
+    nextImg.classList.add('pop');
+    setTimeout(() => nextImg.classList.remove('pop'), 220);
+}
+
 function getScale(radius, customZoom) {
     return (radius * 2 * customZoom) / TAILLE_IMAGE_EN_PIXELS;
 }
@@ -268,7 +291,7 @@ function getRenderOptions(slimeData, isGhost = false) {
         fillStyle: slimeData.color,
         strokeStyle: '#ffffff',
         lineWidth: 2,
-        opacity: isGhost ? 0.5 : 1
+        opacity: isGhost ? 0.65 : 1
     };
 
     if (slimeData.imageLoaded && !isLocalFile) {
@@ -281,11 +304,21 @@ function getRenderOptions(slimeData, isGhost = false) {
     return options;
 }
 
-function spawnGhostSlime(x) {
-    currentSlimeLevel = Math.floor(Math.random() * 3) + 1; 
-    const slimeData = SLIMES[currentSlimeLevel - 1];
+function clampGhostX(x, radius) {
+    if (x < radius) return radius;
+    if (x > GAME_WIDTH - radius) return GAME_WIDTH - radius;
+    return x;
+}
 
-    currentSlime = Bodies.circle(x, 50, slimeData.radius, {
+function spawnGhostSlime(x) {
+    currentSlimeLevel = nextSlimeLevel;
+    nextSlimeLevel = Math.floor(Math.random() * 3) + 1;
+    updateNextSlimeUI();
+
+    const slimeData = SLIMES[currentSlimeLevel - 1];
+    const safeX = clampGhostX(x, slimeData.radius);
+
+    currentSlime = Bodies.circle(safeX, 50, slimeData.radius, {
         isStatic: true,
         isSensor: true,
         label: 'ghost',
@@ -303,6 +336,7 @@ function dropSlime() {
 
     const x = currentSlime.position.x;
     const y = currentSlime.position.y;
+    lastDropX = x;
     const slimeData = SLIMES[currentSlimeLevel - 1];
 
     Composite.remove(world, currentSlime);
@@ -315,6 +349,7 @@ function dropSlime() {
         density: 0.001 + (slimeData.level * 0.0005),
         label: 'slime',
         slimeLevel: currentSlimeLevel,
+        createdAt: Date.now(),
         render: getRenderOptions(slimeData, false)
     });
 
@@ -322,24 +357,21 @@ function dropSlime() {
 
     setTimeout(() => {
         if (!isGameOver) {
-            spawnGhostSlime(GAME_WIDTH / 2);
+            spawnGhostSlime(lastDropX);
             canDrop = true;
         }
-    }, 700); 
+    }, 650); 
 }
 
-// --- CONTRÔLES ---
+// --- CONTRÔLES SOURIS, TACTILE & CLAVIER ---
 const canvasEl = document.getElementById('game-canvas');
 
 canvasEl.addEventListener('mousemove', (e) => {
     if (!canDrop || isGameOver || !currentSlime) return;
     const rect = canvasEl.getBoundingClientRect();
     const scaleX = GAME_WIDTH / rect.width;
-    let x = (e.clientX - rect.left) * scaleX;
-    
-    const slimeRadius = SLIMES[currentSlimeLevel - 1].radius;
-    if (x < slimeRadius) x = slimeRadius;
-    if (x > GAME_WIDTH - slimeRadius) x = GAME_WIDTH - slimeRadius;
+    const x = clampGhostX((e.clientX - rect.left) * scaleX, SLIMES[currentSlimeLevel - 1].radius);
+    lastDropX = x;
     Matter.Body.setPosition(currentSlime, { x: x, y: 50 });
 });
 
@@ -350,17 +382,33 @@ canvasEl.addEventListener('touchmove', (e) => {
     e.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
     const scaleX = GAME_WIDTH / rect.width;
-    let x = (e.touches[0].clientX - rect.left) * scaleX;
-    
-    const slimeRadius = SLIMES[currentSlimeLevel - 1].radius;
-    if (x < slimeRadius) x = slimeRadius;
-    if (x > GAME_WIDTH - slimeRadius) x = GAME_WIDTH - slimeRadius;
+    const x = clampGhostX((e.touches[0].clientX - rect.left) * scaleX, SLIMES[currentSlimeLevel - 1].radius);
+    lastDropX = x;
     Matter.Body.setPosition(currentSlime, { x: x, y: 50 });
 }, { passive: false });
 
 canvasEl.addEventListener('touchend', (e) => {
     e.preventDefault();
     dropSlime();
+});
+
+window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'd') {
+        render.options.wireframes = !render.options.wireframes;
+    }
+    if (isGameOver || !canDrop || !currentSlime) return;
+    const step = 28;
+    const radius = SLIMES[currentSlimeLevel - 1].radius;
+    if (e.key === 'ArrowLeft') {
+        lastDropX = clampGhostX(currentSlime.position.x - step, radius);
+        Matter.Body.setPosition(currentSlime, { x: lastDropX, y: 50 });
+    } else if (e.key === 'ArrowRight') {
+        lastDropX = clampGhostX(currentSlime.position.x + step, radius);
+        Matter.Body.setPosition(currentSlime, { x: lastDropX, y: 50 });
+    } else if (e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        dropSlime();
+    }
 });
 
 // --- COLLISIONS ET FUSION ---
@@ -372,7 +420,6 @@ Events.on(engine, 'collisionStart', (event) => {
 
         if (bodyA.label === 'slime' && bodyB.label === 'slime') {
             if (bodyA.slimeLevel === bodyB.slimeLevel && bodyA.slimeLevel < SLIMES.length) {
-                
                 if (bodyA.isMerging || bodyB.isMerging) continue;
                 bodyA.isMerging = true;
                 bodyB.isMerging = true;
@@ -389,6 +436,7 @@ Events.on(engine, 'collisionStart', (event) => {
                     density: 0.001 + (slimeData.level * 0.0005),
                     label: 'slime',
                     slimeLevel: newLevel,
+                    createdAt: Date.now() - 2000, // Un slime fusionné compte immédiatement
                     render: getRenderOptions(slimeData, false)
                 });
 
@@ -399,27 +447,35 @@ Events.on(engine, 'collisionStart', (event) => {
                     x: (bodyA.velocity.x + bodyB.velocity.x) / 2, 
                     y: -4 
                 });
+
+                // Combo en chaîne (si fusion < 1.2s après la précédente)
+                const now = Date.now();
+                comboCount = (now - lastMergeTime < 1200) ? comboCount + 1 : 1;
+                lastMergeTime = now;
+                const earnedPoints = slimeData.points * comboCount;
                 
-                updateScore(slimeData.points);
+                updateScore(earnedPoints);
                 playSound('merge', newLevel);
-                createEffects(midX, midY, slimeData.points, slimeData);
+                createEffects(midX, midY, earnedPoints, slimeData, comboCount);
             }
         }
     }
 });
 
-// --- GAME OVER : ANTI-SPAM SYSTEM ---
+// --- GAME OVER : ANTI-SPAM FIABILISÉ ---
 Events.on(engine, 'beforeUpdate', () => {
     if (isGameOver) return;
+    const now = Date.now();
     const bodies = Composite.allBodies(world);
     let slimeAboveLine = false;
 
     for (let i = 0; i < bodies.length; i++) {
         const body = bodies[i];
         if (body.label === 'slime') {
-            // Tolérance augmentée à 2.5 pour ignorer les sursauts.
-            // (Un nouveau slime qui tombe aura une vélocité bien plus grande que 2.5 en arrivant à cette ligne)
-            if (body.position.y < loseLineY && body.velocity.y > -2.5 && body.velocity.y < 2.5) {
+            // Ignore les slimes lâchés depuis moins de 1,5 seconde (en train de tomber)
+            if (body.createdAt && (now - body.createdAt < 1500)) continue;
+
+            if (body.position.y - body.circleRadius * 0.4 < loseLineY && body.velocity.y > -2.5 && body.velocity.y < 2.5) {
                 slimeAboveLine = true;
                 break;
             }
@@ -428,28 +484,49 @@ Events.on(engine, 'beforeUpdate', () => {
 
     if (slimeAboveLine) {
         overflowTimer++;
-        if (overflowTimer > 90) { // Environ 1.5 secondes pleines au-dessus de la ligne
+        if (overflowTimer > 90) { // ~1.5 seconde continue en danger
             gameOver();
         }
     } else {
-        // Redescend doucement, empêche le reset brutal avec le spam
         if (overflowTimer > 0) overflowTimer -= 2;
         if (overflowTimer < 0) overflowTimer = 0;
     }
 });
 
+// --- RENDU LIGNE DE VISÉE & LIGNE DE DÉFAITE ---
 Events.on(render, 'afterRender', () => {
     const context = render.context;
-    
+
+    // 1. Ligne de visée verticale sous le slime fantôme
+    if (currentSlime && canDrop && !isGameOver) {
+        context.beginPath();
+        context.moveTo(currentSlime.position.x, currentSlime.position.y + currentSlime.circleRadius);
+        context.lineTo(currentSlime.position.x, GAME_HEIGHT);
+        context.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        context.lineWidth = 2;
+        context.setLineDash([6, 8]);
+        context.stroke();
+        context.setLineDash([]);
+    }
+
+    // 2. Ligne rouge de défaite (clignote en danger)
+    const dangerRatio = Math.min(overflowTimer / 90, 1);
     context.beginPath();
     context.moveTo(0, loseLineY);
     context.lineTo(GAME_WIDTH, loseLineY);
-    context.strokeStyle = 'rgba(233, 69, 96, 0.7)';
-    context.lineWidth = 2;
+    if (dangerRatio > 0) {
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 80);
+        context.strokeStyle = `rgba(255, 50, 80, ${0.65 + pulse * 0.35})`;
+        context.lineWidth = 2 + dangerRatio * 3;
+    } else {
+        context.strokeStyle = 'rgba(233, 69, 96, 0.7)';
+        context.lineWidth = 2;
+    }
     context.setLineDash([10, 10]);
     context.stroke();
     context.setLineDash([]);
 
+    // 3. Fallback numéros si images non chargées
     const bodies = Composite.allBodies(world);
     context.textAlign = "center";
     context.textBaseline = "middle";
@@ -468,8 +545,35 @@ Events.on(render, 'afterRender', () => {
 
 function gameOver() {
     isGameOver = true;
+    playSound('gameover');
+    document.getElementById('final-score').innerText = score;
+    document.getElementById('final-best').innerText = bestScore;
     document.getElementById('game-over').classList.remove('hidden');
-    if (currentSlime) Composite.remove(world, currentSlime); 
+    if (currentSlime) {
+        Composite.remove(world, currentSlime);
+        currentSlime = null;
+    }
+}
+
+function restartGame() {
+    const bodies = Composite.allBodies(world);
+    bodies.forEach(b => {
+        if (b.label === 'slime' || b.label === 'ghost') {
+            Composite.remove(world, b);
+        }
+    });
+    currentSlime = null;
+    score = 0;
+    overflowTimer = 0;
+    comboCount = 0;
+    isGameOver = false;
+    canDrop = true;
+    lastDropX = GAME_WIDTH / 2;
+
+    document.getElementById('score').innerText = '0';
+    document.getElementById('game-over').classList.add('hidden');
+    nextSlimeLevel = Math.floor(Math.random() * 3) + 1;
+    spawnGhostSlime(GAME_WIDTH / 2);
 }
 
 setTimeout(() => spawnGhostSlime(GAME_WIDTH / 2), 500);
