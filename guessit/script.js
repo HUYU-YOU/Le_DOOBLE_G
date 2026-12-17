@@ -79,7 +79,7 @@ function setLanguage(lang) {
 // --- GESTION PARAMÈTRES & TAILLES ---
 function setGameSize(size) {
     const container = document.getElementById('game-container');
-    const btns = document.querySelectorAll('.setting-item:nth-child(2) .btn-size');
+    const btns = document.querySelectorAll('#btn-sz-classic, #btn-sz-wide, #btn-sz-full');
     btns.forEach(b => b.classList.remove('active'));
 
     container.classList.remove('size-classic', 'size-wide', 'size-full');
