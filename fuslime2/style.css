@@ -204,7 +204,7 @@ body.dark-mode #game-container {
 /* --- LE CADRE MAGIQUE --- */
 #game-frame {
     position: absolute !important;
-    top: 50% !important; 
+    top: 53.5% !important; 
     left: 50% !important;
     width: 118% !important; 
     height: 122% !important; 
