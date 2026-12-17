@@ -20,7 +20,8 @@
     <div id="settings-modal">
         <div class="settings-content">
             <h2 style="margin-top: 0; color: var(--p1); text-transform: uppercase; letter-spacing: 2px;">Paramètres</h2>
-            <div class="setting-item" style="flex-direction: column; gap: 15px; margin-bottom: 30px;">
+            
+            <div class="setting-item">
                 <span>Format de l'Écran 🖥️</span>
                 <div class="size-options">
                     <button id="btn-sz-classic" class="btn-size" data-size="classic">Petit</button>
@@ -28,6 +29,14 @@
                     <button id="btn-sz-full" class="btn-size" data-size="full">Plein Écran</button>
                 </div>
             </div>
+
+            <div class="setting-item">
+                <span>Effets Sonores 🔊</span>
+                <div class="size-options">
+                    <button id="btn-toggle-sound" class="btn-size active">Son : Activé</button>
+                </div>
+            </div>
+
             <button id="close-settings-btn" class="close-btn">Fermer</button>
         </div>
     </div>
@@ -36,13 +45,11 @@
         
         <div id="hud">
             <div id="ui-container-center">
-                <div class="hud-box" id="combo-box" style="border-color: var(--perfect); opacity: 0; transition: 0.3s;">
+                <div class="hud-box" id="combo-box" style="border-color: var(--perfect); opacity: 0; transition: 0.25s;">
                     <div class="hud-title" style="color:var(--perfect)">Combo</div>
                     <div class="hud-val" id="ui-combo" style="color:var(--perfect); text-shadow: 0 0 10px var(--perfect);">x0</div>
                 </div>
-                <div id="wind-warning" style="opacity: 0; color: white; margin-top: 10px; font-weight: bold; text-shadow: 0 0 10px white; transition: 0.3s;">
-                    ⚠️ ATTENTION AU VENT ⚠️
-                </div>
+                <div id="wind-warning">💨 VENT</div>
             </div>
             
             <div id="ui-container-left">
@@ -66,9 +73,9 @@
         <canvas id="gameCanvas" width="500" height="700"></canvas>
 
         <div class="overlay" id="game-over" style="display: none;">
-            <h2 id="end-message" style="font-size: 4em; margin-bottom: 10px; color: var(--p2); text-shadow: 0 0 20px var(--p2); text-transform: uppercase;">TOUR EFFONDRÉE</h2>
-            <p style="font-size: 1.8em; color: #fff; margin-bottom: 10px;">Score Final : <span id="final-score" style="color:var(--gold)">0</span></p>
-            <p style="font-size: 1.2em; color: #aaa; margin-bottom: 30px;">Hauteur atteinte : <span id="final-height">0</span> blocs</p>
+            <h2 id="end-message" style="font-size: 3.5em; margin-bottom: 10px; color: var(--p2); text-shadow: 0 0 20px var(--p2); text-transform: uppercase;">TOUR EFFONDRÉE</h2>
+            <p style="font-size: 1.8em; color: #fff; margin: 5px 0;">Score Final : <span id="final-score" style="color:var(--gold)">0</span></p>
+            <p style="font-size: 1.2em; color: #aaa; margin-bottom: 25px;">Hauteur atteinte : <span id="final-height">0</span> blocs</p>
             <button class="btn-main" id="btn-replay">Rejouer</button>
         </div>
 
