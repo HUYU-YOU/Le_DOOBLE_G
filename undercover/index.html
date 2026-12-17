@@ -3,178 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Undercover - Cyber-Spy</title>
+    <title>Cyber-Spy (Undercover)</title>
 
-    <!-- Librairie PeerJS pour le multijoueur -->
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <!-- Polices Slimesques (DynaPuff + Nunito) -->
+    <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@500;600;700&family=Nunito:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
-    <h1 class="game-title">Undercover</h1>
+    <!-- Bulles de slime flottantes en arrière-plan -->
+    <div class="slime-bg" aria-hidden="true">
+        <span class="slime-blob blob-1"></span>
+        <span class="slime-blob blob-2"></span>
+        <span class="slime-blob blob-3"></span>
+    </div>
 
-    <div id="game-container" class="size-wide">
+    <!-- Lecteur YouTube invisible pour la musique -->
+    <div id="youtube-audio" style="display:none;"></div>
 
-        <a href="../index.html" class="hub-link">⬅ Retour au Hub</a>
+    <!-- Bouton Retour au Hub (Image harmonisée avec les autres jeux) -->
+    <a href="../index.html" class="hub-link">
+        <img src="../img/retourhub.png" alt="Retour au Hub" id="hub-img">
+    </a>
 
-        <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
-            <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
-        </div>
+    <!-- Bouton Paramètres + Orbite -->
+    <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
+        <div class="orbit-container"><div class="orbit-slime"></div></div>
+        <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
+    </div>
 
-        <!-- MENU MULTIJOUEUR -->
-        <div class="overlay" id="network-menu">
-            <h2 style="color: var(--p1); font-size: 2.5em; margin-bottom: 5px; text-transform: uppercase;">Undercover</h2>
-            <div class="menu-title" style="font-size: 1.2em; margin-bottom: 18px; color: #aaa;">Connexion Multijoueur (3 à 6 joueurs)</div>
-
-            <input type="text" id="pseudo" placeholder="Ton Pseudo" maxlength="16" required>
-
-            <p style="margin-top: 15px; margin-bottom: 5px;">
-                Code de ton salon : <span id="my-id" style="color:#0ff; font-weight:bold; font-size:1.5em;">Génération...</span>
-            </p>
-            <button class="btn-main" id="host-btn" onclick="autoFullscreen(); hostGame()">Héberger une partie</button>
-
-            <!-- Zone Salon d'attente (visible une fois hébergé ou rejoint) -->
-            <div id="lobby-panel" style="display: none;">
-                <div class="lobby-header">
-                    <span>Agents dans le salon : <strong id="lobby-count" style="color:var(--p1);">0 / 6</strong></span>
-                </div>
-                <div id="lobby-players" class="lobby-players"></div>
-
-                <!-- Options réservées à l'hôte -->
-                <div id="host-options" style="display: none;">
-                    <div class="host-selects">
-                        <select id="lang-select" onchange="updateLobbyOptions()">
-                            <option value="fr">🇫🇷 Français</option>
-                            <option value="en">🇬🇧 English</option>
-                        </select>
-                        <select id="category-select" onchange="updateLobbyOptions()"></select>
-                    </div>
-                    <button class="btn-main green" id="start-net-btn" onclick="startGame()" disabled>
-                        Commencer (min 3 joueurs)
-                    </button>
-                </div>
-            </div>
-
-            <!-- Zone Rejoindre (cachée une fois dans un salon) -->
-            <div id="join-section">
-                <p style="margin: 15px 0; color: #888; font-weight: bold;">--- OU ---</p>
-                <input type="text" id="join-id" placeholder="Code du salon (ex: SPY1234)" style="text-transform: uppercase;">
-                <br>
-                <button class="btn-main red" id="join-btn" onclick="autoFullscreen(); joinGame()">Rejoindre</button>
-            </div>
-
-            <p id="status-text" style="color: var(--p3); margin-top: 15px; font-weight: bold; font-size: 1.15em;"></p>
-        </div>
-
-        <!-- ZONE DE JEU -->
-        <div id="game-area" style="display: none;">
-
-            <!-- Bandeau Haut : Tour & Log -->
-            <div id="top-hud">
-                <div class="round-pill" id="round-display">MANCHE 1</div>
-                <div id="game-log">La mission démarre...</div>
-                <div class="room-pill" id="room-badge">SALON</div>
-            </div>
-
-            <!-- Grille des Agents (jusqu'à 6 cartes) -->
-            <div id="players-grid"></div>
-
-            <!-- Zone Bas : Ton Mot Secret + Action (Indice ou Vote) -->
-            <div id="bottom-bar">
-                <div id="secret-word-card" onclick="toggleWordVisibility()" title="Cliquer pour masquer / afficher">
-                    <span class="secret-label">TON MOT SECRET (cliquer pour cacher)</span>
-                    <div id="my-word-display">???</div>
-                </div>
-
-                <!-- Panel d'envoi d'indice -->
-                <div id="clue-panel" class="action-box" style="display: none;">
-                    <div class="action-title" style="color: var(--p4);">⚡ C'EST TON TOUR — DONNE UN INDICE</div>
-                    <div class="clue-input-row">
-                        <input type="text" id="clue-input" placeholder="Un mot ou indice court..." maxlength="28">
-                        <button class="btn-main small" onclick="sendClue()">Envoyer</button>
-                    </div>
-                </div>
-
-                <!-- Panel d'attente -->
-                <div id="wait-panel" class="action-box" style="display: none;">
-                    <div id="wait-text" style="color: #aaa; font-size: 1.15rem; font-weight: bold;">En attente...</div>
-                </div>
-
-                <!-- Panel de vote -->
-                <div id="vote-panel" class="action-box" style="display: none;">
-                    <div class="action-title" style="color: var(--p2);">🗳️ PHASE DE VOTE — QUI EST L'UNDERCOVER ?</div>
-                    <div class="vote-row">
-                        <span id="selected-target-label">Clique sur un agent suspect au-dessus</span>
-                        <button class="btn-main red small" id="confirm-vote-btn" onclick="sendVote()" disabled>Voter</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- OVERLAY RÉVÉLATION D'ÉLIMINATION -->
-        <div class="overlay" id="reveal-overlay" style="display: none;">
-            <div class="reveal-card">
-                <div class="menu-title" id="reveal-title" style="margin-bottom: 10px;">RÉSULTAT DU VOTE</div>
-                <div id="reveal-target" style="font-size: 2.2em; font-weight: bold; margin: 5px 0;"></div>
-                <div id="reveal-role-badge" class="role-badge"></div>
-                <p id="reveal-msg" style="color: #ccc; font-size: 1.2em; margin: 12px 0;"></p>
-                <div id="reveal-votes-detail" class="votes-detail"></div>
-                <button class="btn-main green" id="btn-next-round" style="display: none;" onclick="nextRound()">Tour suivant</button>
-                <p id="wait-host-next" style="color: #888; font-weight: bold; margin-top: 10px;">En attente de l'hôte...</p>
-            </div>
-        </div>
-
-        <!-- ÉCRAN DE FIN DE PARTIE -->
-        <div class="overlay" id="game-over-overlay" style="display: none;">
-            <div class="gameover-card">
-                <div class="menu-title" id="winner-text" style="font-size: 2.5em; margin-bottom: 8px;">FIN DE MISSION</div>
-                <p id="winner-sub" style="color: #ccc; font-size: 1.2em; margin-top: 0;"></p>
-
-                <div class="words-recap">
-                    <div class="recap-box civil-box">
-                        <span>MOT DES CIVILS</span>
-                        <strong id="final-civil-word">—</strong>
-                    </div>
-                    <div class="recap-box uc-box">
-                        <span>MOT UNDERCOVER</span>
-                        <strong id="final-uc-word">—</strong>
-                    </div>
-                </div>
-
-                <div id="final-roles-list" class="final-roles-list"></div>
-
-                <div class="gameover-actions">
-                    <button class="btn-main green" id="btn-replay-host" style="display: none;" onclick="startGame()">Rejouer une manche</button>
-                    <button class="btn-main red" onclick="location.reload()">Quitter le salon</button>
-                </div>
-            </div>
-        </div>
-
-    </div> <!-- FIN DU GAME CONTAINER -->
-
-    <!-- MODAL PARAMÈTRES -->
-    <div id="settings-modal">
+    <!-- Modal Paramètres -->
+    <div id="settings-modal" onclick="if(event.target === this) toggleSettings()">
         <div class="settings-content">
-            <h2 style="margin-top: 0; color: var(--p1); text-transform: uppercase; letter-spacing: 2px;">Paramètres</h2>
-            <div class="setting-item" style="flex-direction: column; gap: 15px; margin-bottom: 20px;">
+            <h2>⚙️ Paramètres</h2>
+
+            <div class="setting-item setting-column">
                 <span>Format de l'Écran 🖥️</span>
                 <div class="size-options">
                     <button id="btn-sz-classic" class="btn-size" onclick="setGameSize('classic')">Classique</button>
-                    <button id="btn-sz-wide" class="btn-size active" onclick="setGameSize('wide')">Plein Page</button>
+                    <button id="btn-sz-wide" class="btn-size active" onclick="setGameSize('wide')">Pleine Page</button>
                     <button id="btn-sz-full" class="btn-size" onclick="setGameSize('full')">Plein Écran</button>
                 </div>
             </div>
-            <div class="setting-item" style="margin-bottom: 20px;">
-                <button id="btn-mute" class="btn-size active" onclick="toggleMute()">🔊 Effets Sonores : ON</button>
+
+            <div class="setting-item">
+                <span>Musique (ON/OFF) 🎵</span>
+                <label class="switch">
+                    <input type="checkbox" id="music-toggle" onchange="toggleMusic()">
+                    <span class="slider"></span>
+                </label>
             </div>
+
+            <div class="setting-item">
+                <span>Effets Sonores 🔊</span>
+                <label class="switch">
+                    <input type="checkbox" id="sfx-toggle" checked onchange="toggleSfx()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
             <button onclick="toggleSettings()" class="close-btn">Fermer</button>
         </div>
     </div>
 
-    <!-- IMPORTANT : mots.js DOIT être chargé avant undercover.js -->
+    <h1 class="main-title">Cyber-Spy</h1>
+
+    <div id="game-container" class="size-wide no-swipe">
+
+        <!-- 1. Écran : Connexion -->
+        <div id="screen-login" class="screen active-screen">
+            <h2>Connexion Réseau</h2>
+            <input type="text" id="player-name" placeholder="Votre Pseudo" maxlength="12">
+            <button class="btn btn-cyan" id="btn-host">🧪 Créer une partie</button>
+            <hr>
+            <input type="text" id="join-id" placeholder="Code de la partie (ex: SPY5945)">
+            <button class="btn btn-pink" id="btn-join">🕵️ Rejoindre</button>
+            <p class="status-msg" id="login-error"></p>
+        </div>
+
+        <!-- 2. Écran : Salle d'attente -->
+        <div id="screen-lobby" class="screen">
+            <h2>Salle d'attente</h2>
+            <p class="share-code-text">
+                Cliquez sur le code pour le copier :<br>
+                <span id="my-id" class="share-code-val" title="Cliquer pour copier">Génération...</span>
+                <span id="copy-feedback" class="copy-feedback"></span>
+            </p>
+
+            <div class="player-box">
+                <h4>Joueurs Connectés (<span id="lobby-player-count">0</span>/8)</h4>
+                <div id="players-list-container" class="players-container"></div>
+            </div>
+
+            <div id="host-config" style="display: none;">
+                <div class="host-settings-card">
+                    <h4>Réglages de la partie</h4>
+                    <div class="host-settings-grid">
+                        <div class="host-field">
+                            <label for="host-lang-select">Langue des mots</label>
+                            <select id="host-lang-select">
+                                <option value="fr">🇫🇷 Français</option>
+                                <option value="en">🇬🇧 English</option>
+                                <option value="dual">🌍 Bilingue (FR + EN)</option>
+                            </select>
+                        </div>
+                        <div class="host-field">
+                            <label for="host-rounds-select">Tours d'indices</label>
+                            <select id="host-rounds-select">
+                                <option value="2" selected>2 tours</option>
+                                <option value="1">1 tour (Rapide)</option>
+                            </select>
+                        </div>
+                        <div class="host-field">
+                            <label for="host-glitch-select">Rôle Glitch</label>
+                            <select id="host-glitch-select">
+                                <option value="auto" selected>Auto (5+ joueurs)</option>
+                                <option value="on">Activé (4+ joueurs)</option>
+                                <option value="off">Désactivé</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="min-players-msg">(En attente d'au moins 3 joueurs)</p>
+                <button id="btn-start" class="btn btn-slime" style="display:none;">🚀 Démarrer la partie</button>
+            </div>
+            <p id="waiting-host-msg" style="display:none;">En attente du lancement par l'hôte...</p>
+        </div>
+
+        <!-- 3. Écran : Partie en cours -->
+        <div id="screen-game" class="screen">
+
+            <div class="panel-header">
+                <span>🧪 INFILTRATION EN COURS</span>
+                <span id="game-player-rpc"></span>
+            </div>
+
+            <!-- Bloc Rôle Secret -->
+            <div id="role-container">
+                <button class="btn btn-pink" id="btn-reveal-role">👁️ Découvrir mon mot secret</button>
+                <div id="role-display" style="display:none;">
+                    <p class="role-label">Votre mot secret est :</p>
+                    <div id="secret-word" class="word-display">...</div>
+                </div>
+            </div>
+
+            <!-- Bloc Suivi (Joueurs + Chat) -->
+            <div class="game-layout">
+                <div class="list-section">
+                    <h3 class="section-title">Agents</h3>
+                    <ul id="game-players-list" class="player-list"></ul>
+                </div>
+                <div class="history-section">
+                    <h3 class="section-title">Historique des indices</h3>
+                    <div id="chat-area"></div>
+                </div>
+            </div>
+
+            <!-- Bloc d'Action Dynamique -->
+            <div id="action-zone-container" class="action-zone">
+                <h3 id="action-title">ATTENTE</h3>
+                <p class="game-status-text" id="game-status">Attente des autres joueurs...</p>
+
+                <!-- Input Description -->
+                <div id="chat-input-area" class="action-module">
+                    <input type="text" id="chat-input" placeholder="Saisissez un mot indice..." maxlength="30">
+                    <button class="btn btn-slime" id="btn-send-desc">Envoyer</button>
+                </div>
+
+                <!-- Input Vote -->
+                <div id="voting-zone" class="action-module">
+                    <div id="vote-progress" class="vote-progress"></div>
+                    <div id="vote-buttons-container"></div>
+                </div>
+
+                <!-- Input Glitch -->
+                <div id="glitch-guess-zone" class="action-module">
+                    <input type="text" id="glitch-guess-input" placeholder="Quel était le mot des Civils ?">
+                    <button class="btn btn-pink" id="btn-glitch-submit">⚡ Tenter le piratage</button>
+                </div>
+            </div>
+
+            <!-- Écran de Fin -->
+            <div id="game-over-screen">
+                <h2 id="winner-text">...</h2>
+                <p id="winner-desc"></p>
+
+                <div id="end-game-reveal">
+                    <p><strong>Mot Civil :</strong> <span id="end-civil" class="txt-cyan"></span></p>
+                    <p><strong>Mot Anomalie :</strong> <span id="end-undercover" class="txt-pink"></span></p>
+                    <p><strong>Anomalie(s) :</strong> <span id="end-undercover-names" class="txt-pink"></span></p>
+                    <p id="end-glitch-row"><strong>Glitch :</strong> <span id="end-glitch-name" class="txt-slime"></span></p>
+                </div>
+
+                <button class="btn btn-slime" id="btn-restart" style="display:none;">🔄 Relancer avec ce groupe</button>
+                <p id="waiting-restart-msg" style="display:none;">En attente du choix de l'hôte...</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Dictionnaire de mots externe (inchangé) -->
     <script src="mots.js"></script>
-    <script src="undercover.js"></script>
+    <!-- Logique complète du jeu -->
+    <script src="script.js?v=2"></script>
 </body>
 </html>
