@@ -6,7 +6,7 @@
     <title>TetriSlime - Solo & Versus</title>
     
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -74,10 +74,6 @@
         <div id="game-ui" style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; gap: 20px; flex-direction: row; padding: 20px; box-sizing: border-box;">
             
             <div class="side-panel left-panel">
-                <div class="panel-box box-hold">
-                    <div class="panel-title" style="color:var(--p3); font-size: 1.5vh;">HOLD</div>
-                    <canvas id="hold-canvas" width="120" height="120"></canvas>
-                </div>
                 <div class="panel-box box-score">
                     <div class="panel-val" id="score">0</div>
                     <div class="best-score-text">BEST: <span id="best-score">0</span></div>
@@ -104,7 +100,6 @@
 
             <div id="mobile-controls">
                 <div class="mobile-row">
-                    <button class="m-btn m-btn-small" ontouchstart="holdBtn(event)">🎒</button>
                     <button class="m-btn m-btn-small" ontouchstart="rotate(event)">↻</button>
                     <button class="m-btn m-btn-small" ontouchstart="doHardDrop(event)">💥</button>
                 </div>
@@ -128,6 +123,6 @@
         </div>
 
     </div>
-    <script src="tetrislime.js"></script>
+    <script src="tetrislime.js?v=2"></script>
 </body>
 </html>
