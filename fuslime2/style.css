@@ -205,6 +205,21 @@ body.dark-mode #game-container {
     filter: drop-shadow(0 0 15px rgba(0,0,0,0.9)); 
 }
 
+/* --- APERÇU DU PROCHAIN SLIME (DANS LE SOCLE DU CADRE) --- */
+#next-slime-slot {
+    position: absolute;
+    left: 32.5%;
+    bottom: -11%; /* Suit la descente du socle pour centrer le petit slime dedans */
+    transform: translateX(-50%);
+    width: 11.5%;
+    aspect-ratio: 1 / 1;
+    z-index: 105;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
 /* Effets Visuels (Particules et Textes) */
 #effects-container {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
