@@ -7,13 +7,13 @@
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <!-- Police "Chewy" pour un effet 100% Slime -->
     <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
-    <!-- BOUTON RETOUR HUB AVEC DOUBLE SÉCURITÉ DE CHEMIN -->
+    <!-- BOUTON RETOUR HUB (Aligné comme sur les autres jeux) -->
     <a href="../index.html" class="hub-link">
-        <img src="../img/returbhub.png" onerror="this.onerror=null; this.src='Le_DOOBLE_G/img/returbhub.png';" alt="Return to Hub" class="hub-img">
+        <img src="../img/retourhub.png" onerror="this.onerror=null; this.src='../img/returbhub.png';" alt="Retour au Hub" class="hub-img">
     </a>
 
     <!-- BOUTON PARAMÈTRES -->
@@ -23,10 +23,11 @@
     </div>
 
     <!-- MODAL PARAMÈTRES -->
-    <div id="settings-modal">
+    <div id="settings-modal" onclick="if(event.target === this) toggleSettings()">
         <div class="settings-content">
             <h2 style="margin-top: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px;">Settings</h2>
-            <div class="setting-item" style="flex-direction: column; gap: 15px; margin-bottom: 30px;">
+            
+            <div class="setting-item" style="flex-direction: column; gap: 12px; margin-bottom: 22px;">
                 <span>Screen Format 🖥️</span>
                 <div class="size-options">
                     <button id="btn-sz-classic" class="btn-size" onclick="setGameSize('classic')">Small</button>
@@ -34,6 +35,14 @@
                     <button id="btn-sz-full" class="btn-size" onclick="setGameSize('full')">Fullscreen</button>
                 </div>
             </div>
+
+            <div class="setting-item" style="flex-direction: column; gap: 12px; margin-bottom: 25px;">
+                <span>Sound Effects 🔊</span>
+                <div class="size-options">
+                    <button id="btn-toggle-sfx" class="btn-size active" onclick="toggleSfx()">SFX : ON</button>
+                </div>
+            </div>
+
             <button onclick="toggleSettings()" class="close-btn">Close</button>
         </div>
     </div>
@@ -41,27 +50,24 @@
     <!-- GAME CONTAINER -->
     <div id="game-container" class="size-wide">
         
-        <!-- MENU PRINCIPAL AVEC LES 5 SKINS (Sécurisés avec onerror) -->
+        <!-- MENU PRINCIPAL -->
         <div class="overlay" id="main-menu" style="background: var(--bg) url('img/backgroundwos.png') no-repeat center center / cover;">
             
-            <!-- Titre Image -->
             <img src="img/choose.png" onerror="this.onerror=null; this.src='Le_DOOBLE_G/edgeofwar/img/choose.png';" alt="CHOOSE YOUR BATTLE" class="menu-title-img">
             
-            <!-- Boutons Images -->
             <div id="solo-buttons" class="image-buttons-container">
                 <img src="img/solo.png" onerror="this.onerror=null; this.src='Le_DOOBLE_G/edgeofwar/img/solo.png';" alt="Solo Campaign" class="menu-img-btn" onclick="autoFullscreen(); startSolo('solo')">
                 <img src="img/survival.png" onerror="this.onerror=null; this.src='Le_DOOBLE_G/edgeofwar/img/survival.png';" alt="Extreme Survival" class="menu-img-btn red-glow" onclick="autoFullscreen(); startSolo('hardcore')">
                 <img src="img/local.png" onerror="this.onerror=null; this.src='Le_DOOBLE_G/edgeofwar/img/local.png';" alt="Local Versus" class="menu-img-btn purple-glow" onclick="autoFullscreen(); startLocal()">
             </div>
             
-            <hr id="menu-separator" style="width: 50%; border: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
+            <hr id="menu-separator" style="width: 50%; border: 1px solid rgba(255,255,255,0.2); margin: 20px 0;">
             
             <div id="net-button" style="width:100%; display:flex; justify-content:center;">
                 <button class="btn-main green" onclick="autoFullscreen(); showNetworkMenu()">🌐 Network War (PVP)</button>
             </div>
         </div>
 
-        <!-- Script de fallback pour le background du menu -->
         <script>
             let bgTest = new Image();
             bgTest.src = 'img/backgroundwos.png';
@@ -83,71 +89,78 @@
                 <input type="text" id="join-id" class="net-input" placeholder="TRANSMISSION CODE">
                 <button class="btn-main red" onclick="joinGame()" style="width: 100%; margin: 10px 0; padding: 12px;">Infiltrate</button>
             </div>
-            <p id="status-text" style="color: #ccc; margin-top: 20px; font-weight:bold; font-size: 1.3em;"></p>
-            <button class="btn-main" style="border: none; box-shadow:none; color: #888; background:transparent;" onclick="hideOnlineMenu()">Cancel</button>
+            <p id="status-text" style="color: #e2e8f0; margin-top: 20px; font-weight:bold; font-size: 1.3em;"></p>
+            <button class="btn-main" style="border: none; box-shadow:none; color: #cbd5e1; background:transparent;" onclick="hideOnlineMenu()">Cancel</button>
         </div>
 
         <!-- ÉCRAN FIN DE JEU -->
         <div class="overlay" id="game-over" style="display: none;">
             <h2 id="end-message" style="font-size: 4em; margin-bottom: 10px; text-transform: uppercase; text-align: center;"></h2>
-            <p id="end-stats" style="font-size: 1.5em; color: #aaa; margin-bottom: 30px;"></p>
-            <button class="btn-main" onclick="location.reload()">New Battle</button>
+            <p id="end-stats" style="font-size: 1.6em; color: #e2e8f0; margin-bottom: 30px;"></p>
+            <button class="btn-main green" onclick="location.reload()">New Battle</button>
         </div>
 
-        <!-- HUD -->
+        <!-- HUD (Placé proprement ENTRE le bouton Hub et le bouton Paramètres) -->
         <div class="hud" id="game-hud" style="visibility: hidden;">
             
             <!-- WEST BASE -->
             <div class="base-stats">
-                <button id="btn-evolve-p1" class="btn-evolve" onclick="sendAction(1, 'evolve', null)">TECH UP!</button>
-                <!-- Aligné à DROITE (vers le centre) -->
-                <div class="base-name player-name" style="text-align: right; width: 100%;">WEST BASE (T<span id="p1-age">1</span>)</div>
-                <div class="health-bar-container" style="position: relative;">
-                    <div class="health-bar" id="p1-hp-bar"></div>
-                    <div id="p1-hp-text" class="bar-pct-text">100%</div>
+                <div class="base-top-row">
+                    <button id="btn-evolve-p1" class="btn-evolve" onclick="sendAction(1, 'evolve', null)">⚡ TECH UP!</button>
+                    <div class="base-name player-name">WEST BASE <span class="tech-pill">T<span id="p1-age">1</span></span></div>
                 </div>
-                <div class="xp-container" style="position: relative;">
+                <div class="health-bar-container">
+                    <div class="health-bar" id="p1-hp-bar"></div>
+                    <div id="p1-hp-text" class="bar-pct-text">1000 / 1000 (100%)</div>
+                </div>
+                <div class="xp-container">
                     <div id="p1-xp-bar" class="xp-fill"></div>
-                    <div id="p1-xp-text" class="bar-pct-text xp-pct-text">0%</div>
+                    <div id="p1-xp-text" class="bar-pct-text xp-pct-text">XP 0%</div>
                 </div>
             </div>
             
             <div class="economy">
                 <div class="eco-box" id="p1-gold-container">
-                    <div class="gold"><span id="p1-gold">50</span> 💰</div>
+                    <div class="gold"><span id="p1-gold">75</span> 💰</div>
                     <div class="income" id="p1-income-txt">+3/s</div>
                 </div>
                 <div class="eco-box p2-eco" id="p2-gold-container" style="display:none;">
-                    <div class="gold p2-gold-text"><span id="p2-gold">50</span> 💰</div>
+                    <div class="gold p2-gold-text"><span id="p2-gold">75</span> 💰</div>
                     <div class="income" id="p2-income-txt">+3/s</div>
                 </div>
             </div>
             
             <!-- EAST BASE -->
             <div class="base-stats">
-                <button id="btn-evolve-p2" class="btn-evolve" onclick="sendAction(2, 'evolve', null)">TECH UP!</button>
-                <!-- Aligné à GAUCHE (vers le centre) -->
-                <div class="base-name enemy-name" style="text-align: left; width: 100%;">EAST BASE (T<span id="p2-age">1</span>)</div>
-                <div class="health-bar-container" style="position: relative;">
-                    <div class="health-bar" id="p2-hp-bar"></div>
-                    <div id="p2-hp-text" class="bar-pct-text">100%</div>
+                <div class="base-top-row east-top-row">
+                    <div class="base-name enemy-name">EAST BASE <span class="tech-pill enemy-pill">T<span id="p2-age">1</span></span></div>
+                    <button id="btn-evolve-p2" class="btn-evolve" onclick="sendAction(2, 'evolve', null)">⚡ TECH UP!</button>
                 </div>
-                <div class="xp-container" id="p2-xp-container" style="position: relative;">
+                <div class="health-bar-container">
+                    <div class="health-bar" id="p2-hp-bar"></div>
+                    <div id="p2-hp-text" class="bar-pct-text">1000 / 1000 (100%)</div>
+                </div>
+                <div class="xp-container" id="p2-xp-container">
                     <div id="p2-xp-bar" class="xp-fill"></div>
-                    <div id="p2-xp-text" class="bar-pct-text xp-pct-text">0%</div>
+                    <div id="p2-xp-text" class="bar-pct-text xp-pct-text">XP 0%</div>
                 </div>
             </div>
         </div>
 
         <!-- CANVAS -->
         <div class="canvas-wrapper">
-            <canvas id="gameCanvas" width="900" height="300"></canvas>
+            <canvas id="gameCanvas" width="1150" height="320"></canvas>
             <div id="enemy-alert" onclick="jumpToEnemy()">⚠️ ENEMIES ▶</div>
+            <div class="cam-quick-btns">
+                <button class="cam-btn" onclick="focusCamera('west')" title="Base Ouest">🏰 WEST</button>
+                <button class="cam-btn" onclick="jumpToFront()" title="Front de bataille (Espace)">⚔️ FRONT</button>
+                <button class="cam-btn" onclick="focusCamera('east')" title="Base Est">EAST 🏰</button>
+            </div>
         </div>
         
         <div class="controls-container" id="deployment-controls"></div>
     </div>
 
-    <script src="game.js"></script>
+    <script src="game.js?v=2"></script>
 </body>
 </html>
