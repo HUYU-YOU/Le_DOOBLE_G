@@ -661,6 +661,7 @@ function spawnEntity(data, team, x, y, forceId = null) {
     // NOUVEAU : On utilise l'ID envoyé par le réseau s'il existe
     const entityId = forceId || Math.random().toString(36).substr(2, 9);
     el.dataset.id = entityId;
+    el.dataset.cardType = data.id;
 
     activeEntities.push({
         id: entityId, 
