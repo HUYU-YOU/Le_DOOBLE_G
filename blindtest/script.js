@@ -487,13 +487,13 @@ function broadcast(data) {
 }
 
 // ==========================================
-// FETCH DYNAMIQUE DE LA PLAYLIST (ITUNES)
+// FETCH DYNAMIQUE DE LA PLAYLIST (DEEZER + SECOURS ITUNES)
 // ==========================================
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-function fetchItunesJSONP(term, timeoutMs = 5000) {
+function loadJSONP(urlPrefix, timeoutMs = 5000) {
     return new Promise((resolve) => {
-        const cbName = 'itunes_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const cbName = 'music_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
         const script = document.createElement('script');
         let finished = false;
 
@@ -506,6 +506,7 @@ function fetchItunesJSONP(term, timeoutMs = 5000) {
         };
 
         const timer = setTimeout(() => {
+            console.warn("Timeout JSONP :", urlPrefix);
             cleanup();
             resolve(null);
         }, timeoutMs);
@@ -516,35 +517,52 @@ function fetchItunesJSONP(term, timeoutMs = 5000) {
         };
 
         script.onerror = () => {
+            console.warn("Erreur réseau/bloqueur JSONP :", urlPrefix);
             cleanup();
             resolve(null);
         };
 
-        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20&callback=${cbName}`;
+        script.src = urlPrefix + encodeURIComponent(cbName);
         document.head.appendChild(script);
     });
 }
 
-async function fetchTrackWithTimeout(term, timeoutMs = 4500) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const res = await fetch(
-            `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20`,
-            { signal: controller.signal }
-        );
-        clearTimeout(timeout);
-        if (res.ok) {
-            return await res.json();
-        }
-        console.warn(`iTunes fetch HTTP ${res.status} sur "${term}", tentative JSONP...`);
-    } catch (err) {
-        clearTimeout(timeout);
-        console.warn(`iTunes fetch échoué sur "${term}", tentative JSONP...`, err);
-    }
+async function fetchFromDeezer(term) {
+    const url = `https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=15&output=jsonp&callback=`;
+    const data = await loadJSONP(url, 5000);
+    if (!data || data.error || !Array.isArray(data.data)) return null;
+    return data.data.map(t => ({
+        trackName: t.title || '',
+        artistName: (t.artist && t.artist.name) ? t.artist.name : '',
+        previewUrl: t.preview || ''
+    }));
+}
 
-    // Fallback JSONP (fonctionne aussi en file:// ou si CORS bloque)
-    return await fetchItunesJSONP(term, timeoutMs);
+async function fetchFromItunes(term) {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20&callback=`;
+    const data = await loadJSONP(url, 5000);
+    if (!data || !Array.isArray(data.results)) return null;
+    return data.results.map(t => ({
+        trackName: t.trackName || '',
+        artistName: t.artistName || '',
+        previewUrl: t.previewUrl || ''
+    }));
+}
+
+function pickValidTrack(results) {
+    if (!results || results.length === 0) return null;
+    let validTracks = results.filter(t => {
+        if (!t.previewUrl) return false;
+        const n = t.trackName.toLowerCase();
+        const a = t.artistName.toLowerCase();
+        if (/cover|tribute|karaoke|instrumental|8-bit|lullaby|remix/i.test(n)) return false;
+        if (/cover|tribute|karaoke/i.test(a)) return false;
+        return true;
+    });
+    if (validTracks.length === 0) {
+        validTracks = results.filter(t => t.previewUrl);
+    }
+    return validTracks.length > 0 ? validTracks[0] : null;
 }
 
 function shuffleArray(arr) {
@@ -576,10 +594,15 @@ async function launchGame(cat) {
     const selectedTracks = [];
     const usedKeys = new Set();
     const shuffled = shuffleArray(catalogs[cat]);
-    let consecutiveErrors = 0;
+
+    let deezerDown = false;
+    let itunesDown = false;
+    let deezerFails = 0;
+    let itunesFails = 0;
 
     for (let i = 0; i < shuffled.length; i++) {
         if (selectedTracks.length >= 10) break;
+        if (deezerDown && itunesDown) break;
 
         loadingText.innerText = currentLang === 'FR'
             ? `Génération en cours... (${selectedTracks.length}/10)`
@@ -590,62 +613,58 @@ async function launchGame(cat) {
         if (usedKeys.has(uniqueKey)) continue;
 
         const searchTerm = searchItem.search || searchItem;
-        const data = await fetchTrackWithTimeout(searchTerm);
+        let rTrack = null;
 
-        if (!data) {
-            consecutiveErrors++;
-            if (consecutiveErrors >= 5) {
-                console.error("Trop d'erreurs consécutives sur l'API iTunes, arrêt du chargement.");
-                break;
-            }
-            await sleep(400);
-            continue;
-        }
-
-        consecutiveErrors = 0;
-
-        if (data.results && data.results.length > 0) {
-            let validTracks = data.results.filter(t => {
-                if (!t.previewUrl) return false;
-                const n = (t.trackName || '').toLowerCase();
-                const a = (t.artistName || '').toLowerCase();
-                if (/cover|tribute|karaoke|instrumental|8-bit|lullaby|remix/i.test(n)) return false;
-                if (/cover|tribute|karaoke/i.test(a)) return false;
-                return true;
-            });
-
-            if (validTracks.length === 0) {
-                validTracks = data.results.filter(t => t.previewUrl);
-            }
-
-            if (validTracks.length > 0) {
-                const rTrack = validTracks[0];
-                usedKeys.add(uniqueKey);
-
-                if (cat === 'ANIME') {
-                    selectedTracks.push({ animeName: searchItem.anime, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
-                } else if (cat === 'FILMS') {
-                    selectedTracks.push({ filmName: searchItem.film, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
-                } else if (cat === 'DISNEY') {
-                    selectedTracks.push({ disneyName: searchItem.disney, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
-                } else {
-                    selectedTracks.push({
-                        artistName: searchItem.artist || rTrack.artistName,
-                        trackName: rTrack.trackName,
-                        previewUrl: rTrack.previewUrl,
-                        aliases: searchItem.aliases || []
-                    });
-                }
+        // 1. Essai via Deezer
+        if (!deezerDown) {
+            const dzResults = await fetchFromDeezer(searchTerm);
+            if (dzResults === null) {
+                deezerFails++;
+                if (deezerFails >= 3) deezerDown = true;
+            } else {
+                deezerFails = 0;
+                rTrack = pickValidTrack(dzResults);
             }
         }
 
-        await sleep(300); // Pause pour éviter la limite de requêtes iTunes (429)
+        // 2. Secours via iTunes si Deezer n'a rien trouvé
+        if (!rTrack && !itunesDown) {
+            const itResults = await fetchFromItunes(searchTerm);
+            if (itResults === null) {
+                itunesFails++;
+                if (itunesFails >= 3) itunesDown = true;
+            } else {
+                itunesFails = 0;
+                rTrack = pickValidTrack(itResults);
+            }
+        }
+
+        if (rTrack) {
+            usedKeys.add(uniqueKey);
+
+            if (cat === 'ANIME') {
+                selectedTracks.push({ animeName: searchItem.anime, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
+            } else if (cat === 'FILMS') {
+                selectedTracks.push({ filmName: searchItem.film, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
+            } else if (cat === 'DISNEY') {
+                selectedTracks.push({ disneyName: searchItem.disney, aliases: searchItem.aliases || [], previewUrl: rTrack.previewUrl });
+            } else {
+                selectedTracks.push({
+                    artistName: searchItem.artist || rTrack.artistName,
+                    trackName: rTrack.trackName,
+                    previewUrl: rTrack.previewUrl,
+                    aliases: searchItem.aliases || []
+                });
+            }
+        }
+
+        await sleep(250);
     }
 
     if (selectedTracks.length === 0) {
         alert(currentLang === 'FR'
-            ? "Erreur : Impossible de contacter la base de données musicale iTunes. Réessayez dans quelques instants."
-            : "Error: Cannot reach iTunes music database. Please try again shortly.");
+            ? "Erreur : Impossible de contacter Deezer ou iTunes. Vérifiez votre connexion ou désactivez votre bloqueur de pub."
+            : "Error: Cannot reach Deezer or iTunes. Check your connection or disable your adblocker.");
         document.getElementById('loading-api').style.display = 'none';
         document.getElementById('cat-buttons').style.display = 'grid';
         document.getElementById('playlist-title').style.display = 'block';
