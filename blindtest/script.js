@@ -24,7 +24,7 @@ function changeLanguage(lang) {
         hubImg.src = '../img/retourhub.png';
 
         if (playlistTitle) playlistTitle.innerText = "SÉLECTION DE LA PLAYLIST";
-        if (lobbyCount) lobbyCount.innerText = `\${count} joueur(s) dans le salon`;
+        if (lobbyCount) lobbyCount.innerText = `${count} joueur(s) dans le salon`;
         document.getElementById('btn-replay').innerText = "Rejouer une partie";
         document.getElementById('btn-close-settings').innerText = "Fermer";
         document.getElementById('btn-send').innerText = "ENVOYER";
@@ -54,7 +54,7 @@ function changeLanguage(lang) {
         hubImg.src = '../img/returbhub.png';
 
         if (playlistTitle) playlistTitle.innerText = "PLAYLIST SELECTION";
-        if (lobbyCount) lobbyCount.innerText = `\${count} player(s) in lobby`;
+        if (lobbyCount) lobbyCount.innerText = `${count} player(s) in lobby`;
         document.getElementById('btn-replay').innerText = "Play Again";
         document.getElementById('btn-close-settings').innerText = "Close";
         document.getElementById('btn-send').innerText = "SEND";
@@ -261,9 +261,27 @@ function hostGame(retryCount = 0) {
                 const newPid = nextPid++;
                 c.pid = newPid;
                 scores[newPid] = 0;
-                playerNames[newPid] = (data.name || `Joueur ${newPid}`).substring(0, 15); conns.push(c);  const totalPlayers = Object.keys(scores).length; status.style.color = "var(--sys)"; status.innerText = currentLang === 'FR' ? `${totalPlayers} joueur(s) connectés !`
-                    : `${totalPlayers} player(s) connected!`; updateLobbyCount();  c.send({ type: 'init', pid: newPid, playerNames: playerNames, scores: scores, category: currentCategory });  const msg = currentLang === 'FR' ? `${playerNames[newPid]} a rejoint la partie !`
-                    : `\${playerNames[newPid]} joined the game!`;
+                playerNames[newPid] = (data.name || `Joueur ${newPid}`).substring(0, 15);
+                conns.push(c);
+
+                const totalPlayers = Object.keys(scores).length;
+                status.style.color = "var(--sys)";
+                status.innerText = currentLang === 'FR'
+                    ? `${totalPlayers} joueur(s) connectés !`
+                    : `${totalPlayers} player(s) connected!`;
+                updateLobbyCount();
+
+                c.send({
+                    type: 'init',
+                    pid: newPid,
+                    playerNames: playerNames,
+                    scores: scores,
+                    category: currentCategory
+                });
+
+                const msg = currentLang === 'FR'
+                    ? `${playerNames[newPid]} a rejoint la partie !`
+                    : `${playerNames[newPid]} joined the game!`;
                 broadcast({ type: 'sys', msg: msg, playerNames: playerNames, scores: scores });
                 displaySys(msg);
                 updateScoreUI();
@@ -276,8 +294,14 @@ function hostGame(retryCount = 0) {
 
         c.on('close', () => {
             if (!c.pid) return;
-            const leftName = playerNames[c.pid] || `Joueur ${c.pid}`; conns = conns.filter(conn => conn !== c); delete scores[c.pid]; delete playerNames[c.pid];  const msg = currentLang === 'FR' ? `⚠️ ${leftName} s'est déconnecté.`
-                : `⚠️ \${leftName} disconnected.`;
+            const leftName = playerNames[c.pid] || `Joueur ${c.pid}`;
+            conns = conns.filter(conn => conn !== c);
+            delete scores[c.pid];
+            delete playerNames[c.pid];
+
+            const msg = currentLang === 'FR'
+                ? `⚠️ ${leftName} s'est déconnecté.`
+                : `⚠️ ${leftName} disconnected.`;
             displaySys(msg);
             updateScoreUI();
             updateLobbyCount();
@@ -298,8 +322,8 @@ function hostGame(retryCount = 0) {
         }
         status.style.color = "var(--p2)";
         status.innerText = currentLang === 'FR'
-            ? `Erreur serveur (\${err.type}). Réessayez.`
-            : `Server error (\${err.type}). Try again.`;
+            ? `Erreur serveur (${err.type}). Réessayez.`
+            : `Server error (${err.type}). Try again.`;
     });
 }
 
@@ -308,8 +332,8 @@ function updateLobbyCount() {
     const el = document.getElementById('lobby-count');
     if (el) {
         el.innerText = currentLang === 'FR'
-            ? `\${count} joueur(s) dans le salon`
-            : `\${count} player(s) in lobby`;
+            ? `${count} joueur(s) dans le salon`
+            : `${count} player(s) in lobby`;
     }
 }
 
@@ -401,8 +425,8 @@ function joinGame() {
             if (data.type === 'start_game') {
                 setupUIForCategory(data.category);
                 document.getElementById('waiting-text').innerText = currentLang === 'FR'
-                    ? `Playlist \${data.category} sélectionnée ! Chargement des musiques...`
-                    : `Playlist \${data.category} selected! Loading tracks...`;
+                    ? `Playlist ${data.category} sélectionnée ! Chargement des musiques...`
+                    : `Playlist ${data.category} selected! Loading tracks...`;
             }
             if (data.type === 'start_round') {
                 clientStartRound(data.track, data.round, data.totalRounds || 10);
@@ -448,8 +472,65 @@ function joinGame() {
                 : "Room code not found! Check the host code.";
         } else {
             status.innerText = currentLang === 'FR'
-                ? `Erreur réseau (\${err.type}).`
-                : `Network error (${err.type}).`; } }); }  function broadcast(data) { conns.forEach(c => { if (c && c.open) { try { c.send(data); } catch (e) { console.error("Erreur broadcast :", e); } } }); }  // ========================================== // FETCH DYNAMIQUE DE LA PLAYLIST (ITUNES) // ========================================== const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));  function fetchItunesJSONP(term, timeoutMs = 5000) { return new Promise((resolve) => { const cbName = 'itunes_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000); const script = document.createElement('script'); let finished = false;  const cleanup = () => { if (finished) return; finished = true; clearTimeout(timer); try { delete window[cbName]; } catch (e) { window[cbName] = undefined; } if (script.parentNode) script.parentNode.removeChild(script); };  const timer = setTimeout(() => { cleanup(); resolve(null); }, timeoutMs);  window[cbName] = (data) => { cleanup(); resolve(data); };  script.onerror = () => { cleanup(); resolve(null); };  script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20&callback=${cbName}`; document.head.appendChild(script); }); }  async function fetchTrackWithTimeout(term, timeoutMs = 4500) { const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), timeoutMs); try { const res = await fetch( `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20`,
+                ? `Erreur réseau (${err.type}).`
+                : `Network error (${err.type}).`;
+        }
+    });
+}
+
+function broadcast(data) {
+    conns.forEach(c => {
+        if (c && c.open) {
+            try { c.send(data); } catch (e) { console.error("Erreur broadcast :", e); }
+        }
+    });
+}
+
+// ==========================================
+// FETCH DYNAMIQUE DE LA PLAYLIST (ITUNES)
+// ==========================================
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function fetchItunesJSONP(term, timeoutMs = 5000) {
+    return new Promise((resolve) => {
+        const cbName = 'itunes_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let finished = false;
+
+        const cleanup = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+            cleanup();
+            resolve(null);
+        }, timeoutMs);
+
+        window[cbName] = (data) => {
+            cleanup();
+            resolve(data);
+        };
+
+        script.onerror = () => {
+            cleanup();
+            resolve(null);
+        };
+
+        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20&callback=${cbName}`;
+        document.head.appendChild(script);
+    });
+}
+
+async function fetchTrackWithTimeout(term, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const res = await fetch(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=fr&media=music&entity=song&limit=20`,
             { signal: controller.signal }
         );
         clearTimeout(timeout);
@@ -459,7 +540,7 @@ function joinGame() {
         console.warn(`iTunes fetch HTTP ${res.status} sur "${term}", tentative JSONP...`);
     } catch (err) {
         clearTimeout(timeout);
-        console.warn(`iTunes fetch échoué sur "\${term}", tentative JSONP...`, err);
+        console.warn(`iTunes fetch échoué sur "${term}", tentative JSONP...`, err);
     }
 
     // Fallback JSONP (fonctionne aussi en file:// ou si CORS bloque)
@@ -501,8 +582,8 @@ async function launchGame(cat) {
         if (selectedTracks.length >= 10) break;
 
         loadingText.innerText = currentLang === 'FR'
-            ? `Génération en cours... (\${selectedTracks.length}/10)`
-            : `Generating tracks... (\${selectedTracks.length}/10)`;
+            ? `Génération en cours... (${selectedTracks.length}/10)`
+            : `Generating tracks... (${selectedTracks.length}/10)`;
 
         const searchItem = shuffled[i];
         const uniqueKey = (searchItem.anime || searchItem.film || searchItem.disney || searchItem.artist || searchItem.search).toLowerCase();
@@ -583,13 +664,13 @@ async function launchGame(cat) {
         broadcast({
             type: 'sys',
             msg: currentLang === 'FR'
-                ? `L'hôte a lancé la catégorie \${cat} !`
-                : `Host launched category \${cat}!`
+                ? `L'hôte a lancé la catégorie ${cat} !`
+                : `Host launched category ${cat}!`
         });
     }
     displaySys(currentLang === 'FR'
-        ? `🎵 DÉBUT DE LA PARTIE (\${playlist.length} Manches) 🎵`
-        : `🎵 GAME START (\${playlist.length} Rounds) 🎵`);
+        ? `🎵 DÉBUT DE LA PARTIE (${playlist.length} Manches) 🎵`
+        : `🎵 GAME START (${playlist.length} Rounds) 🎵`);
 
     setTimeout(startNextRound, 2000);
 }
@@ -641,8 +722,8 @@ function startNextRound() {
     }
 
     displaySys(currentLang === 'FR'
-        ? `▶️ MANCHE ${currentTrackIndex + 1} /${playlist.length}`
-        : `▶️ ROUND ${currentTrackIndex + 1} /${playlist.length}`);
+        ? `▶️ MANCHE ${currentTrackIndex + 1} / ${playlist.length}`
+        : `▶️ ROUND ${currentTrackIndex + 1} / ${playlist.length}`);
 
     clearInterval(roundInterval);
     roundInterval = setInterval(() => {
@@ -698,8 +779,8 @@ function clientStartRound(track, round, totalRounds) {
 
     isRoundActive = true;
     displaySys(currentLang === 'FR'
-        ? `▶️ MANCHE ${round} /${totalRounds}`
-        : `▶️ ROUND ${round} /${totalRounds}`);
+        ? `▶️ MANCHE ${round} / ${totalRounds}`
+        : `▶️ ROUND ${round} / ${totalRounds}`);
 }
 
 function clientUpdateState(stateData) {
@@ -1002,7 +1083,7 @@ function displayChat(msg, pid) {
 }
 
 function hexToRgb(hex) {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})\$/i.exec(hex);
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '255, 255, 255';
 }
 
@@ -1124,4 +1205,49 @@ function handleSwipeGesture() {
 function navigateGames(direction) {
     const currentPath = window.location.pathname;
     const currentIndex = gamesHubList.findIndex(game => {
-        const folderName = game.
+        const folderName = game.split('/')[1];
+        return currentPath.includes(folderName);
+    });
+    if (currentIndex === -1) return;
+    const nextIndex = (currentIndex + direction + gamesHubList.length) % gamesHubList.length;
+    window.location.href = gamesHubList[nextIndex];
+}
+
+function isExcludedElement(target) {
+    const tag = target.tagName.toLowerCase();
+    if (tag === 'input' || tag === 'button' || tag === 'canvas' || tag === 'select') return true;
+    if (target.closest('#game-container') || target.closest('#chat-messages') || target.closest('#settings-modal')) return true;
+    return false;
+}
+
+document.addEventListener('touchstart', e => {
+    if (isExcludedElement(e.target)) return;
+    globalTouchStartX = e.changedTouches[0].screenX;
+    globalTouchStartY = e.changedTouches[0].screenY;
+}, { passive: true });
+
+document.addEventListener('touchend', e => {
+    if (isExcludedElement(e.target)) return;
+    globalTouchEndX = e.changedTouches[0].screenX;
+    globalTouchEndY = e.changedTouches[0].screenY;
+    handleSwipeGesture();
+}, { passive: true });
+
+let isMouseDown = false;
+document.addEventListener('mousedown', e => {
+    if (isExcludedElement(e.target)) return;
+    isMouseDown = true;
+    globalTouchStartX = e.screenX;
+    globalTouchStartY = e.screenY;
+});
+
+document.addEventListener('mouseup', e => {
+    if (isExcludedElement(e.target) || !isMouseDown) {
+        isMouseDown = false;
+        return;
+    }
+    isMouseDown = false;
+    globalTouchEndX = e.screenX;
+    globalTouchEndY = e.screenY;
+    handleSwipeGesture();
+});
