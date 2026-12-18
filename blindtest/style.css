@@ -13,15 +13,20 @@
 body { 
     font-family: var(--font-main); 
     background-color: var(--bg); 
-    /* Fond Local (Corrigé) */
     background-image: url('img/backgroundBLD.png');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
     color: #fff; 
-    margin: 0; padding: 20px; /* Retour à des px pour un padding de base sûr */
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 100vh; overflow-x: hidden; 
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+    box-sizing: border-box;
 }
 
 /* --- BOUTON RETOUR HUB (Fluide) --- */
@@ -52,7 +57,7 @@ body {
 }
 .settings-btn { 
     width: 100%; height: 100%; 
-    background-image: url('../img/setting.png'); /* Asset Global */
+    background-image: url('../img/setting.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
@@ -83,19 +88,19 @@ body {
 .btn-size { background: #222; color: #fff; border: 1px solid var(--sys); padding: 10px 20px; border-radius: 5px; cursor: pointer; font-family: var(--font-main); font-size: 1.2em; transition: 0.2s; }
 .btn-size:hover { background: rgba(57, 255, 20, 0.2); }
 .btn-size.active { background: var(--sys); color: #000; box-shadow: 0 0 15px var(--sys); }
-.close-btn { margin-top: 25px; background: var(--p1); color: #000; border: none; padding: 10px 20px; font-size: 1.2rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; text-transform: uppercase; font-family: var(--font-main);}
+.close-btn { margin-top: 25px; background: var(--p1); color: #000; border: none; padding: 10px 20px; font-size: 1.2rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; text-transform: uppercase; font-family: var(--font-main); }
 .close-btn:hover { box-shadow: 0 0 20px var(--p1); transform: scale(1.05); }
 
-/* --- CONTENEUR DE JEU (Responsive !) --- */
+/* --- CONTENEUR DE JEU --- */
 #game-container { 
     position: relative; 
     width: 100%; max-width: 850px; 
-    height: auto; /* Autoriser l'expansion verticale si nécessaire */
-    min-height: 80vh; /* S'assurer qu'il prend une bonne partie de l'écran par défaut */
+    height: auto;
+    min-height: 80vh;
     display: flex; flex-direction: column; 
-    /* overflow: hidden;  <-- On retire ça pour éviter de couper le contenu si ça déborde en zoomant */
     transition: all 0.4s ease;
-    padding-top: 60px; /* Laisser de la place pour les boutons du haut en cas de petit écran/zoom */
+    padding-top: 60px;
+    box-sizing: border-box;
 }
 
 #game-container.playing {
@@ -103,40 +108,35 @@ body {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(0, 240, 255, 0.05); 
     padding: 25px; border: 1px solid var(--panel-border); 
     backdrop-filter: blur(12px);
-    margin-top: 20px; /* Séparer des boutons du haut quand on joue */
+    margin-top: 20px;
 }
 
 .overlay { 
-    /* On change de 'absolute' à 'flex' normal quand ce n'est pas caché pour gérer le flux de la page plus naturellement */
-    position: relative; /* Au lieu de absolute pour éviter les chevauchements et les coupures */
+    position: relative;
     width: 100%; height: auto; min-height: 100%;
     background: transparent; 
     display: flex; flex-direction: column; 
     align-items: center; justify-content: center; 
     z-index: 10; text-align: center; 
     padding: 20px; box-sizing: border-box; 
-    flex-grow: 1; /* Prendre l'espace restant */
+    flex-grow: 1;
 }
 
-/* Cacher les overlays quand ils ne sont pas nécessaires */
 #category-menu[style*="display: none"],
 #network-menu[style*="display: none"], 
 #waiting-menu[style*="display: none"], 
 #end-screen[style*="display: none"] {
-    position: absolute; /* Revenir à absolute quand caché pour ne pas prendre de place */
+    position: absolute;
     opacity: 0;
     pointer-events: none;
 }
 
-/* On ajuste le padding au lieu de forcer une hauteur massive */
-#category-menu { padding-top: 15vh; } /* Utiliser vh ici aide à positionner par rapport à l'écran, pas au conteneur */
+#category-menu { padding-top: 15vh; }
 
-/* Fonds d'overlay spécifiques cachés par défaut */
 #network-menu, #waiting-menu, #end-screen { 
     background: rgba(5,5,8,0.85); 
     backdrop-filter: blur(10px); 
     display: none; 
-    /* Si on les affiche, on veut qu'ils recouvrent tout l'écran */
     position: fixed; 
     top: 0; left: 0; width: 100vw; height: 100vh;
     z-index: 9000;
@@ -144,12 +144,12 @@ body {
 
 .menu-title { 
     font-family: var(--font-title);
-    font-size: clamp(2em, 5vw, 3.5em); /* Taille de police adaptative : min 2em, max 3.5em, idéale autour de 5vw */
+    font-size: clamp(2em, 5vw, 3.5em);
     margin: 0 0 15px 0;
     color: #7FFF00; 
     text-transform: uppercase; letter-spacing: 5px; 
     text-shadow: 0 0 20px rgba(127, 255, 0, 0.8);
-    word-wrap: break-word; /* Éviter que le texte ne dépasse de l'écran */
+    word-wrap: break-word;
 }
 
 #net-title { color: var(--p2); text-shadow: 0 0 15px var(--p2); }
@@ -158,9 +158,9 @@ body {
 .waiting-text { font-size:1.8em; color:#fff; font-weight:600; font-family: var(--font-main); }
 .status-text { margin-top: 15px; font-weight: 700; font-size: 1.2em; font-family: var(--font-main); transition: 0.3s; text-align: center; }
 
-/* --- BOUTONS CATÉGORIES ET MULTI (Responsive) --- */
+/* --- BOUTONS CATÉGORIES ET MULTI --- */
 .cat-grid { 
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Grille ultra-flexible */
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 15px; 
     width: 100%; max-width: 650px; 
 }
@@ -169,8 +169,8 @@ body {
     background-color: transparent; background-size: contain; background-repeat: no-repeat; background-position: center;
     border: none; cursor: pointer; outline: none;
     width: 100%; 
-    height: auto; /* Laisser la hauteur s'adapter */
-    aspect-ratio: 3 / 1; /* Maintenir la proportion des images de boutons (environ 3:1) */
+    height: auto;
+    aspect-ratio: 3 / 1;
     min-height: 60px; max-height: 100px;
     transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), filter 0.2s;
 }
@@ -180,37 +180,39 @@ body {
     background-color: transparent; background-size: contain; background-repeat: no-repeat; background-position: center;
     border: none; cursor: pointer; outline: none;
     width: 100%; max-width: 650px; 
-    height: auto; aspect-ratio: 5 / 1; /* Adapter le ratio pour le grand bouton */
+    height: auto; aspect-ratio: 5 / 1;
     min-height: 70px; max-height: 120px;
     margin-top: 20px; transition: transform 0.2s, filter 0.2s;
 }
 .btn-multi:hover { transform: scale(1.05) translateY(-3px); filter: drop-shadow(0 8px 15px rgba(255, 0, 127, 0.4)) brightness(1.1); }
 
-/* --- MENU RÉSEAU (Flexbox) --- */
+/* --- MENU RÉSEAU --- */
 .network-container {
     background: rgba(10, 15, 25, 0.9); padding: 30px; border-radius: 20px;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; align-items: center;
     border: 1px solid rgba(255, 0, 127, 0.4); width: 95%; max-width: 700px;
-    overflow-y: auto; /* Permettre le scroll à l'intérieur du modal si l'écran est trop petit */
-    max-height: 90vh; /* Ne pas dépasser la hauteur de l'écran */
+    overflow-y: auto;
+    max-height: 90vh;
+    box-sizing: border-box;
 }
 .net-pseudo-box {
     background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; border: 1px solid var(--gold); 
-    width: 100%; max-width: 400px; margin-bottom: 20px; text-align: center;
+    width: 100%; max-width: 400px; margin-bottom: 20px; text-align: center; box-sizing: border-box;
 }
 .net-pseudo-box h3 { color: #fff; margin-top: 0; font-size: 1.2em; font-family: var(--font-main); }
 .net-flex { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; width: 100%; }
 .net-box {
     background: rgba(0,0,0,0.6); padding: 20px; border-radius: 15px; text-align: center;
-    flex: 1 1 300px; /* S'adapter à la largeur disponible, min 300px */
+    flex: 1 1 260px;
     margin-bottom: 15px;
+    box-sizing: border-box;
 }
 .box-cyan { border: 1px solid var(--p1); box-shadow: 0 0 20px rgba(0, 240, 255, 0.1); }
 .box-pink { border: 1px solid var(--p2); box-shadow: 0 0 20px rgba(255, 0, 127, 0.1); }
 .net-box h3 { color: #fff; margin-top: 0; font-size: 1.4em; font-weight: 700; font-family: var(--font-main); }
 .net-box p { color: #aaa; font-size: 1.1em; margin-bottom: 15px; font-family: var(--font-main); }
 
-.net-id-text { color: var(--p1); font-weight:700; font-size:2.2em; letter-spacing: 4px; margin: 15px 0; min-height: 40px; text-shadow: 0 0 15px var(--p1); font-family: var(--font-main); word-wrap: break-word;}
+.net-id-text { color: var(--p1); font-weight:700; font-size:2.2em; letter-spacing: 4px; margin: 15px 0; min-height: 40px; text-shadow: 0 0 15px var(--p1); font-family: var(--font-main); word-wrap: break-word; }
 
 /* --- INPUTS ET BOUTONS --- */
 .input-pseudo {
@@ -240,7 +242,7 @@ body {
 #in-game-ui { display: none; flex-direction: column; height: 100%; width: 100%; flex-grow: 1; }
 
 #game-header { 
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; /* Gérer les petits écrans */
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
     background: rgba(0,0,0,0.4); padding: 15px 20px; border-radius: 12px; 
     border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
 }
@@ -261,17 +263,9 @@ body {
 .mystery-box.found::before { display: none; }
 #box-anime { padding: 20px; font-size: 1.8em; }
 
-#chat-container { flex-grow: 1; background: rgba(5,5,8,0.8); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.8); min-height: 200px; }
+#chat-container { flex-grow: 1; background: rgba(5,5,8,0.8); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.8); min-height: 200px; max-height: 45vh; }
 #chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-#chat-input-area { display: flex; flex-wrap: wrap; /* Pour petits écrans */ background: rgba(20,25,35,0.9); padding: 15px; border-top: 1px solid rgba(0, 240, 255, 0.2); gap: 10px;}
-#guess-input { flex-grow: 1; padding: 10px 15px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.6); color: #fff; font-size: 1.2em; font-family: var(--font-main); outline: none; transition: 0.3s; letter-spacing: 1px; min-width: 150px;}
+#chat-input-area { display: flex; flex-wrap: wrap; background: rgba(20,25,35,0.9); padding: 15px; border-top: 1px solid rgba(0, 240, 255, 0.2); gap: 10px; }
+#guess-input { flex-grow: 1; padding: 10px 15px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.6); color: #fff; font-size: 1.2em; font-family: var(--font-main); outline: none; transition: 0.3s; letter-spacing: 1px; min-width: 150px; }
 #guess-input:focus { border-color: var(--p1); box-shadow: 0 0 15px rgba(0, 240, 255, 0.3); }
-#btn-send { width: auto; padding: 10px 20px; font-size: 1.2em; margin-top: 0; flex-shrink: 0;}
-
-.loader { border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--p1); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 20px auto; }
-@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-.loading-box { display: none; flex-direction: column; align-items: center; margin-top: 20px; }
-
-.msg { padding: 10px 15px; border-radius: 10px; max-width: 85%; word-wrap: break-word; font-size: 1.1em; backdrop-filter: blur(4px); font-family: var(--font-main);}
-.msg-sys { background: rgba(57, 255, 20, 0.05); color: var(--sys); align-self: center; border: 1px solid rgba(57, 255, 20, 0.3); text-align: center; width: 90%; margin-top: 5px; box-shadow: 0 0 10px rgba(57, 255, 20, 0.1); }
-#final-scores-text { font-size: 1.5em; margin-bottom: 30px; line-height: 1.5; font-family: var(--font-main); word-wrap: break-word; }
+#btn-send { width: auto; padding: 10px 20px; font-size: 1.2em; margin-top: 0; flex-shrink: 0; }
