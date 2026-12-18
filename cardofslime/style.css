@@ -1,206 +1,199 @@
-@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Luckiest+Guy&family=Roboto:wght@400;700&family=Rajdhani:wght@500;700&display=swap');
+// ==========================================
+// BASE DE DONNÉES MUSICALE - CYBER BLIND TEST
+// ==========================================
 
-* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-body { background: radial-gradient(circle at center, #2a3d7a 0%, #110e2d 100%); color: white; font-family: 'Roboto', sans-serif; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; overflow: hidden; transition: background 0.3s; }
-body.dark-mode { background: radial-gradient(circle at center, #1a1a2e 0%, #0d0d1a 100%); }
-
-/* --- EN-TÊTE : Retour Hub à gauche, Titre centré, Réglages à droite --- */
-.game-header {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    min-height: 54px;
-    padding: 8px 72px 8px 160px;
-    margin-bottom: 12px;
-    z-index: 100;
-}
-.game-title {
-    font-family: 'Creepster', cursive;
-    color: #39ff14;
-    text-shadow: 3px 3px 0px #000;
-    font-size: clamp(1.8em, 4.5vw, 3.2em);
-    letter-spacing: 4px;
-    margin: 0;
-    text-align: center;
-    line-height: 1.05;
-}
-
-.hub-btn-wrapper {
-    position: fixed;
-    top: 14px;
-    left: 18px;
-    cursor: pointer;
-    transition: transform 0.2s ease;
-    width: clamp(95px, 14vw, 136px);
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    z-index: 150;
-}
-#hub-btn-img { width: 100%; height: auto; filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.6)); }
-.hub-btn-wrapper:hover { transform: scale(1.08); }
-
-.settings-btn-wrapper {
-    position: fixed;
-    top: 14px;
-    right: 22px;
-    width: clamp(38px, 6vw, 46px);
-    height: auto;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 150;
-}
-.settings-btn { width: 100%; height: auto; object-fit: contain; transition: transform 0.2s ease; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.8)); }
-.settings-btn-wrapper:hover .settings-btn { transform: scale(1.15); }
-
-/* --- MENUS ET OVERLAYS --- */
-.menu-subtitle { font-family: 'Creepster', cursive; font-size: clamp(2em, 5vw, 3em); color: #39ff14; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 2px; text-shadow: 2px 2px 5px #000; }
-#settings-modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); z-index: 999; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(5px); }
-#settings-modal.show { opacity: 1; pointer-events: auto; }
-.settings-content { background: rgba(15, 20, 30, 0.95); border: 2px solid #00e5ff; border-radius: 15px; padding: 5%; color: white; text-align: center; box-shadow: 0 0 30px rgba(0,229,255,0.4); width: 90%; max-width: 400px; font-family: sans-serif; transition: all 0.3s ease; }
-.settings-content h2 { font-family: 'Creepster', cursive; margin-top: 0; color: #00e5ff; font-size: 2.5em; letter-spacing: 2px; }
-.setting-item { display: flex; justify-content: space-between; align-items: center; margin: 25px 0; font-size: clamp(1rem, 3vw, 1.2rem); font-weight: bold; }
-.close-btn { background: #00e5ff; border: none; color: #000; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 15px; font-weight: bold; font-size: 1.1em; width: 100%; transition: 0.2s; }
-.close-btn:hover { transform: scale(1.05); box-shadow: 0 0 10px #00e5ff; }
-
-.switch { position: relative; display: inline-block; width: 50px; height: 26px; flex: 0 0 auto; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 34px; }
-.slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-input:checked + .slider { background-color: #00e5ff; }
-input:checked + .slider:before { transform: translateX(24px); }
-
-/* --- CONTENEUR DE JEU (Responsive) --- */
-#game-container { background: url('assets/skins/mapday.jpeg') center bottom / cover no-repeat; border: 2px solid #39ff14; border-radius: 20px; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 0 20px rgba(57, 255, 20, 0.3); }
-body.dark-mode #game-container { background: url('assets/skins/mapnight.png') center bottom / cover no-repeat; }
-
-.size-classic { width: 100vw; height: 100vh; max-width: 400px; max-height: 700px; }
-.size-wide { width: 95vw; height: 85vh; max-width: 900px; max-height: 800px; border-radius: 10px; }
-.size-full { width: 100vw; height: 100vh; border: none; border-radius: 0; }
-
-#game-timer { position: absolute; top: 2%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 1% 3%; border-radius: 10px; border: 2px solid #fff; font-family: 'Luckiest Guy', cursive; font-size: clamp(1.2em, 3vw, 1.5em); z-index: 20; color: white; }
-.timer-danger { color: #ff3366 !important; border-color: #ff3366 !important; animation: pulse 1s infinite; }
-#alert-message { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: 'Creepster', cursive; font-size: clamp(2em, 8vw, 4em); color: #ff3366; text-shadow: 0 0 20px #000; z-index: 50; animation: flash 2s ease-out forwards; pointer-events: none; letter-spacing: 2px; text-align: center; width: 100%;}
-@keyframes flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
-@keyframes pulse { 0% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } 100% { transform: translateX(-50%) scale(1); } }
-
-#emote-panel { position: absolute; left: 2%; top: 35%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2vh; z-index: 20; }
-#emote-panel button { background: rgba(0,0,0,0.6); border: 2px solid #888; border-radius: 50%; width: clamp(35px, 6vw, 45px); height: clamp(35px, 6vw, 45px); cursor: pointer; transition: 0.2s; overflow: hidden; padding: 5px; }
-#emote-panel button img { width: 100%; height: 100%; object-fit: contain; }
-#emote-panel button:hover { background: #39ff14; transform: scale(1.2); }
-.emote-bubble { position: absolute; width: clamp(40px, 8vw, 60px); height: clamp(40px, 8vw, 60px); background: white; border-radius: 50%; padding: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); z-index: 30; animation: floatEmote 2s forwards; pointer-events: none; display: flex; justify-content: center; align-items: center;}
-.emote-bubble img { width: 100%; height: 100%; object-fit: contain; }
-@keyframes floatEmote { 0% { opacity: 0; transform: translate(-50%, 0) scale(0); } 20% { opacity: 1; transform: translate(-50%, -30px) scale(1.2); } 80% { opacity: 1; transform: translate(-50%, -40px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(0.5); } }
-
-.menu-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 25, 0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; text-align: center; }
-
-/* BOUTONS PNG DU MENU (Pourcentages) */
-.menu-img-btn { width: 50%; max-width: 240px; height: auto; object-fit: contain; cursor: pointer; margin: 2vh; background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; transition: transform 0.2s ease, filter 0.2s ease; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
-.menu-img-btn:hover { transform: scale(1.08); filter: drop-shadow(0 0 15px #39ff14); }
-.menu-img-btn:active { transform: scale(0.95); }
-
-.btn-main { background: #39ff14; color: #000; border: none; padding: 12px 25px; font-size: clamp(1rem, 3vw, 1.3em); font-family: 'Rajdhani', sans-serif; font-weight: bold; cursor: pointer; border-radius: 10px; margin: 8px; transition: 0.2s; text-transform: uppercase; width: 60%; max-width: 260px; box-shadow: 0 4px 0 #1f8a0e; }
-.btn-main.red { background: #ff3366; box-shadow: 0 4px 0 #a11335; color: white; }
-.btn-main.green { background: #00ffcc; box-shadow: 0 4px 0 #00997a; color: black; }
-.btn-main:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
-.btn-main:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
-
-/* DECK BUILDER EN POURCENTAGES */
-.card-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2%; padding: 2%; width: 90%; max-width: 500px; max-height: 50vh; overflow-y: auto; }
-.card-select-item { width: 100%; aspect-ratio: 0.7; height: auto; background-color: #222; border: 2px solid #555; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; position: relative; transition: 0.2s; }
-.card-select-item.selected { border-color: #39ff14; box-shadow: 0 0 15px #39ff14; transform: translateY(-5px); }
-
-/* --- L'ARÈNE --- */
-#arena { flex: 1; position: relative; margin: 0; border: none; background: transparent; overflow: hidden; cursor: crosshair; }
-#river { position: absolute; top: 45%; left: 0; width: 100%; height: 10%; background: transparent; z-index: 1; pointer-events: none;}
-.bridge { position: absolute; top: 45%; height: 10%; width: 15%; background: transparent; z-index: 2; pointer-events: none;}
-.left-bridge { left: 20%; } .right-bridge { right: 20%; }
-#deploy-zone { position: absolute; bottom: 0; left: 0; width: 100%; height: 45%; background: rgba(57, 255, 20, 0.15); border-top: 2px dashed #39ff14; z-index: 10; display: flex; justify-content: center; align-items: center; color: rgba(255,255,255,0.7); font-family: 'Rajdhani'; font-size: clamp(1.2em, 4vw, 1.5em); pointer-events: none; }
-
-/* UI DES CARTES (Responsive) */
-#ui-container { height: 22%; min-height: 120px; background: rgba(10, 15, 30, 0.6); backdrop-filter: blur(8px); border-top: 2px solid #39ff14; padding: 2%; display: flex; flex-direction: column; justify-content: space-between; z-index: 10; }
-#next-card-zone { position: absolute; bottom: 24%; left: 2%; background: rgba(0,0,0,0.7); padding: 5px; border-radius: 10px; font-size: clamp(9px, 2vw, 12px); text-align: center; color: #ccc; z-index: 10; font-family: 'Rajdhani'; width: 12%; max-width: 60px; }
-#hand { display: flex; justify-content: space-around; align-items: flex-end; height: 65%; width: 100%; margin: 0 auto; max-width: 500px;}
-
-.card { width: 22%; max-width: 75px; aspect-ratio: 0.7; height: auto; background-color: #222; border: 2px solid #888; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: transform 0.1s, border-color 0.2s; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
-.card.selected { border-color: #39ff14; transform: translateY(-15%); box-shadow: 0 0 15px #39ff14; }
-.card.disabled { opacity: 0.4; filter: grayscale(100%); cursor: not-allowed; }
-.card.mini { width: 100%; aspect-ratio: 0.7; height: auto; margin-top: 5px; pointer-events: none; }
-.card .cost { position: absolute; top: -8px; left: -8px; background: #39ff14; color: #000; width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-family: 'Luckiest Guy', cursive; border: 2px solid #111; z-index: 2; font-size: 14px;}
-
-#slime-bar-container { height: 20%; min-height: 15px; max-height: 25px; background: #222; border-radius: 12px; border: 2px solid #555; position: relative; overflow: hidden; margin-top: 2%; width: 100%; max-width: 600px; align-self: center;}
-#slime-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1f8a0e, #39ff14); transition: width 0.3s linear; }
-#slime-count { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; font-weight: bold; text-shadow: 1px 1px 2px #000; font-family: 'Luckiest Guy', cursive; font-size: clamp(10px, 3vw, 14px); letter-spacing: 1px; }
-
-/* === ENTITÉS ET SKINS EN POURCENTAGE (S'adapte à l'écran) === */
-.entity { 
-    position: absolute; 
-    width: 8%; 
-    aspect-ratio: 1; 
-    height: auto; 
-    color: transparent; 
-    transform: translate(-50%, -50%); 
-    background-size: contain; 
-    background-repeat: no-repeat; 
-    background-position: center; 
-    z-index: 4; 
-    transition: left 0.1s linear, top 0.1s linear, filter 0.2s;
-    animation: spawnPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important; 
-}
-@keyframes spawnPop {
-    0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-}
-
-.entity.building { display: flex; justify-content: center; align-items: center; z-index: 3; }
-
-/* Tailles proportionnelles (Slime, Slimeuse, Hélicoton réduits >= 2x, Slime Marais encore plus petit) */
-.entity[data-card-type="mega"] { width: 12%; }
-.entity[data-card-type="slime"] { width: 4%; }
-.entity[data-card-type="slimeuse"] { width: 3.2%; }
-.entity[data-card-type="helicoton"] { width: 4%; }
-.entity[data-card-type="slime_marais"] { width: 2.2%; }
-
-.entity.is-flying { filter: drop-shadow(0 15px 5px rgba(0,0,0,0.5)); z-index: 6; }
-.entity.stunned { filter: brightness(1.5) drop-shadow(0 0 10px yellow) !important; animation: shake 0.2s infinite; }
-.entity.slowed { filter: sepia(1) hue-rotate(180deg) saturate(3) !important; }
-
-.turret { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; background-size: contain; background-repeat: no-repeat; background-position: center; transform-origin: center center; transform: translate(-50%, -50%); z-index: 5; }
-.stacked-top { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 5; pointer-events: none; }
-
-/* Barre de vie qui s'adapte à l'unité */
-.entity-hp-container { position: absolute; top: -15%; left: 50%; transform: translateX(-50%); width: 80%; height: 6px; background: #222; border: 1px solid #000; border-radius: 3px; overflow: hidden; z-index: 7;}
-.entity-hp-fill { height: 100%; background: #39ff14; width: 100%; transition: width 0.1s linear; }
-.team-enemy .entity-hp-fill { background: #ff3366; }
-
-.projectile { position: absolute; width: 3%; aspect-ratio: 1; height: auto; background-size: contain; background-repeat: no-repeat; background-position: center; transform: translate(-50%, -50%); z-index: 6; }
-.team-enemy .projectile { filter: hue-rotate(180deg); }
-
-.dmg-text { position: absolute; color: white; font-weight: bold; font-size: clamp(12px, 3vw, 18px); text-shadow: 1px 1px 0 #000; transform: translate(-50%, -50%); z-index: 10; animation: floatUp 1s ease-out forwards; pointer-events: none; font-family: 'Luckiest Guy'; }
-.team-player .dmg-text { color: #ff3366; } 
-.team-enemy .dmg-text { color: #39ff14; }
-
-@keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
-@keyframes shake { 0% { transform: translate(-52%, -50%); } 50% { transform: translate(-48%, -50%); } 100% { transform: translate(-50%, -50%); } }
-
-.spell-throw-anim { position: absolute; width: 6%; aspect-ratio: 1; height: auto; background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 15; pointer-events: none; filter: drop-shadow(0 20px 10px rgba(0,0,0,0.5));}
-.spell-anim { position: absolute; transform: translate(-50%, -50%); background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 10; pointer-events: none; }
-.spell-puddle { position: absolute; background-size: contain; background-repeat: no-repeat; background-position: center; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; }
-
-#game-over-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: flex; justify-content: center; align-items: center; z-index: 2000; flex-direction: column; }
-.game-over-content { text-align: center; }
-#game-over-title { font-family: 'Creepster', cursive; font-size: clamp(3em, 10vw, 5em); margin-bottom: 20px; text-shadow: 2px 2px 10px #000; letter-spacing: 4px; }
-
-.particle { position: absolute; width: 1.5%; aspect-ratio: 1; height: auto; border-radius: 50%; pointer-events: none; z-index: 5; animation: splatter 0.5s ease-out forwards; }
-@keyframes splatter { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; } }
-
-@media (max-width: 600px) {
-    .game-header { padding: 8px 54px 8px 108px; min-height: 46px; }
-}
+const catalogs = {
+    ANIME: [
+        { anime: "Naruto", aliases: ["naruto shippuden"], search: "Silhouette Kana-Boon" },
+        { anime: "Naruto", aliases: ["naruto shippuden"], search: "Blue Bird Ikimonogakari" },
+        { anime: "One Piece", aliases: ["onepiece"], search: "We Are! Hiroshi Kitadani" },
+        { anime: "One Piece", aliases: ["onepiece"], search: "Hope Namie Amuro" },
+        { anime: "Bleach", aliases: ["bleachanime"], search: "Asterisk Orange Range" },
+        { anime: "Bleach", aliases: ["bleachanime"], search: "Ranbu no Melody SID" },
+        { anime: "Dragon Ball Z", aliases: ["dbz", "dragonball", "dragon ball"], search: "Cha La Head Cha La Hironobu Kageyama" },
+        { anime: "Hunter x Hunter", aliases: ["hxh"], search: "Departure Ono Masatoshi" },
+        { anime: "Fairy Tail", aliases: ["fairytail"], search: "Snow Fairy FUNKIST" },
+        { anime: "Gintama", aliases: ["gin tama"], search: "Tougenkyou Alien" },
+        { anime: "Fullmetal Alchemist", aliases: ["fma", "full metal alchemist", "fmab", "brotherhood"], search: "Again YUI" },
+        { anime: "Death Note", aliases: ["deathnote"], search: "the WORLD Nightmare" },
+        { anime: "Death Note", aliases: ["deathnote"], search: "Zetsubou Billy Maximum the Hormone" },
+        { anime: "Attack on Titan", aliases: ["snk", "shingeki no kyojin", "aot"], search: "Guren no Yumiya Linked Horizon" },
+        { anime: "Attack on Titan", aliases: ["snk", "shingeki no kyojin", "aot"], search: "The Rumbling SiM" },
+        { anime: "Demon Slayer", aliases: ["kimetsu no yaiba"], search: "Gurenge LiSA" },
+        { anime: "Jujutsu Kaisen", aliases: ["jjk"], search: "Kaikai Kitan Eve" },
+        { anime: "My Hero Academia", aliases: ["mha", "boku no hero academia"], search: "Peace Sign Kenshi Yonezu" },
+        { anime: "Chainsaw Man", aliases: ["csm"], search: "Kick Back Kenshi Yonezu" },
+        { anime: "Oshi no Ko", aliases: ["oshinoko"], search: "Idol Yoasobi" },
+        { anime: "Spy x Family", aliases: ["spyxfamily", "sxf"], search: "Mixed Nuts Official Hige Dandism" },
+        { anime: "Mashle", aliases: ["mashle magic and muscles"], search: "Bling-Bang-Bang-Born Creepy Nuts" },
+        { anime: "Solo Leveling", aliases: ["sololeveling"], search: "LEveL SawanoHiroyuki" },
+        { anime: "Tokyo Revengers", aliases: ["tokyorevengers"], search: "Cry Baby Official Hige Dandism" },
+        { anime: "Jojo's Bizarre Adventure", aliases: ["jojo", "jojos", "jjba"], search: "Bloody Stream Coda" },
+        { anime: "Jojo's Bizarre Adventure", aliases: ["jojo", "jojos", "jjba"], search: "Il vento d'oro Yugo Kanno" },
+        { anime: "Evangelion", aliases: ["neon genesis evangelion", "nge"], search: "A Cruel Angels Thesis Yoko Takahashi" },
+        { anime: "Cowboy Bebop", aliases: ["cowboybebop"], search: "Tank Seatbelts" },
+        { anime: "Great Teacher Onizuka", aliases: ["gto"], search: "Drivers High L'Arc-en-Ciel" },
+        { anime: "Pokemon", aliases: ["pocket monsters"], search: "Gotta Catch Em All Theme Pokemon" },
+        { anime: "Sword Art Online", aliases: ["sao"], search: "Crossing Field LiSA" },
+        { anime: "Tokyo Ghoul", aliases: ["tokyoghoul"], search: "Unravel TK" },
+        { anime: "One Punch Man", aliases: ["opm"], search: "The Hero JAM Project" },
+        { anime: "Cyberpunk Edgerunners", aliases: ["cyberpunk", "edgerunners"], search: "This Fffire Franz Ferdinand" },
+        { anime: "Your Name", aliases: ["kimi no na wa"], search: "Zenzenzense Radwimps" },
+        { anime: "Steins;Gate", aliases: ["steins gate"], search: "Hacking to the Gate Kanako Itou" },
+        { anime: "Code Geass", aliases: ["codegeass"], search: "Colors Flow" },
+        { anime: "Your Lie in April", aliases: ["shigatsu wa kimi no uso"], search: "Hikaru Nara Goose house" },
+        { anime: "Moi, quand je me réincarne en Slime", aliases: ["tensura", "that time i got reincarnated as a slime", "slime"], search: "Nameless Story Takuma Terashima" },
+        { anime: "Black Clover", aliases: ["blackclover"], search: "Black Rover Vickeblanka" },
+        { anime: "Saint Seiya", aliases: ["les chevaliers du zodiaque"], search: "Pegasus Fantasy Make-Up" },
+        { anime: "Sailor Moon", aliases: ["sailormoon"], search: "Moonlight Densetsu" },
+        { anime: "Goldorak", aliases: ["ufo robot grendizer"], search: "Goldorak Noam" },
+        { anime: "Captain Tsubasa", aliases: ["olive et tom"], search: "Moete Hero" }
+    ],
+    FILMS: [
+        { film: "Interstellar", aliases: ["interstellar"], search: "Cornfield Chase Hans Zimmer" },
+        { film: "Inception", aliases: ["inception"], search: "Time Hans Zimmer" },
+        { film: "Gladiator", aliases: ["gladiator"], search: "Now We Are Free Hans Zimmer" },
+        { film: "The Dark Knight", aliases: ["dark knight", "batman", "the dark knight"], search: "Why So Serious Hans Zimmer" },
+        { film: "Le Roi Lion", aliases: ["lion king", "le roi lion"], search: "This Land Hans Zimmer" },
+        { film: "Pirates des Caraïbes", aliases: ["pirates of the caribbean", "pirate des caraibes"], search: "He's a Pirate Klaus Badelt" },
+        { film: "Dune", aliases: ["dune part 1", "dune part 2", "dune"], search: "Paul's Dream Hans Zimmer" },
+        { film: "Le Dernier Samouraï", aliases: ["the last samurai", "dernier samourai"], search: "A Way of Life Hans Zimmer" },
+        { film: "Star Wars", aliases: ["starwars", "star war"], search: "The Imperial March John Williams" },
+        { film: "Star Wars", aliases: ["starwars", "star war"], search: "Duel of the Fates John Williams" },
+        { film: "Harry Potter", aliases: ["harrypotter"], search: "Hedwig's Theme John Williams" },
+        { film: "Jurassic Park", aliases: ["jurassicpark"], search: "Theme from Jurassic Park John Williams" },
+        { film: "Indiana Jones", aliases: ["indiana jones", "les aventuriers de l'arche perdue"], search: "Raiders March John Williams" },
+        { film: "Les Dents de la Mer", aliases: ["jaws", "dents de la mer"], search: "Theme From Jaws John Williams" },
+        { film: "Le Seigneur des Anneaux", aliases: ["lord of the rings", "lotr", "lsda", "seigneur des anneaux"], search: "The Shire Howard Shore" },
+        { film: "Game of Thrones", aliases: ["got", "game of throne"], search: "Game of Thrones Ramin Djawadi" },
+        { film: "Avengers", aliases: ["avenger", "marvel avengers", "the avengers"], search: "The Avengers Alan Silvestri" },
+        { film: "Retour vers le futur", aliases: ["back to the future", "retour vers le futur"], search: "Back to the Future Alan Silvestri" },
+        { film: "Forrest Gump", aliases: ["forrestgump", "forrest gump"], search: "Forrest Gump Suite Alan Silvestri" },
+        { film: "Oppenheimer", aliases: ["oppenheimer"], search: "Can You Hear The Music Ludwig Goransson" },
+        { film: "Rocky", aliases: ["rocky", "rocky balboa"], search: "Gonna Fly Now Bill Conti" },
+        { film: "Rocky", aliases: ["rocky", "rocky balboa"], search: "Eye of the Tiger Survivor" },
+        { film: "Terminator", aliases: ["terminator"], search: "The Terminator Theme Brad Fiedel" },
+        { film: "Mission Impossible", aliases: ["mission impossible"], search: "Mission Impossible Lalo Schifrin" },
+        { film: "James Bond", aliases: ["james bond", "007"], search: "James Bond Theme Monty Norman" },
+        { film: "Le Bon, la Brute et le Truand", aliases: ["the good the bad and the ugly", "le bon la brute"], search: "The Good The Bad Ennio Morricone" },
+        { film: "Titanic", aliases: ["titanic"], search: "My Heart Will Go On Celine Dion" },
+        { film: "Matrix", aliases: ["the matrix"], search: "Clubbed to Death Rob Dougan" },
+        { film: "Top Gun", aliases: ["topgun"], search: "Danger Zone Kenny Loggins" },
+        { film: "Ghostbusters", aliases: ["sos fantomes"], search: "Ghostbusters Ray Parker Jr" },
+        { film: "Pulp Fiction", aliases: ["pulpfiction"], search: "Misirlou Dick Dale" },
+        { film: "Requiem for a Dream", aliases: ["requiem"], search: "Lux Aeterna Clint Mansell" },
+        { film: "Le Fabuleux Destin d'Amélie Poulain", aliases: ["amelie poulain"], search: "Comptine d'un autre été Yann Tiersen" },
+        { film: "Kill Bill", aliases: ["killbill"], search: "Battle Without Honor Or Humanity Tomoyasu Hotei" }
+    ],
+    DISNEY: [
+        { disney: "Le Roi Lion", aliases: ["roi lion", "the lion king"], search: "L'histoire de la vie Debbie Davis" },
+        { disney: "Le Roi Lion", aliases: ["roi lion", "the lion king"], search: "Je voudrais déjà être roi" },
+        { disney: "Aladdin", aliases: ["aladin"], search: "Ce rêve bleu Paolo Domingo" },
+        { disney: "Aladdin", aliases: ["aladin"], search: "Prince Ali Richard Darbois" },
+        { disney: "La Reine des Neiges", aliases: ["reine des neiges", "frozen"], search: "Libérée délivrée Anaïs Delva" },
+        { disney: "Mulan", aliases: [], search: "Comme un homme Patrick Fiori" },
+        { disney: "Tarzan", aliases: [], search: "Enfant de l'homme Phil Collins" },
+        { disney: "Hercule", aliases: [], search: "Le Gospel Pur" },
+        { disney: "Vaiana", aliases: ["moana", "la legende du bout du monde"], search: "Le bleu lumière Cerise Calixte" },
+        { disney: "La Petite Sirène", aliases: ["petite sirene", "little mermaid"], search: "Sous l'océan Henri Salvador" },
+        { disney: "Le Livre de la Jungle", aliases: ["livre de la jungle", "jungle book"], search: "Il en faut peu pour être heureux Jean Stout" },
+        { disney: "Le Livre de la Jungle", aliases: ["livre de la jungle", "jungle book"], search: "Etre un homme comme vous" },
+        { disney: "Raiponce", aliases: ["tangled"], search: "Où est la vraie vie" },
+        { disney: "Pocahontas", aliases: [], search: "L'air du vent Laura Mayne" },
+        { disney: "La Belle et la Bête", aliases: ["belle et la bete", "beauty and the beast"], search: "Histoire éternelle" },
+        { disney: "Le Bossu de Notre-Dame", aliases: ["bossu de notre dame", "hunchback"], search: "Rien qu'un jour" },
+        { disney: "Frère des Ours", aliases: ["frere des ours", "brother bear"], search: "Je m'en vais Phil Collins" },
+        { disney: "Encanto", aliases: [], search: "Ne parlons pas de Bruno" },
+        { disney: "Toy Story", aliases: [], search: "Je suis ton ami CharlÉlie Couture" },
+        { disney: "Coco", aliases: [], search: "Ne m'oublie pas Coco Andrea Santamaria" },
+        { disney: "Lilo et Stitch", aliases: ["lilo & stitch", "lilo and stitch"], search: "Hawaiian Roller Coaster Ride" },
+        { disney: "Les Aristochats", aliases: ["aristochats", "aristocats"], search: "Tout le monde veut devenir un cat" },
+        { disney: "Blanche-Neige", aliases: ["blanche neige", "snow white"], search: "Un jour mon prince viendra" },
+        { disney: "La Princesse et la Grenouille", aliases: ["princesse et la grenouille"], search: "Au bout du rêve" },
+        { disney: "Peter Pan", aliases: ["peterpan"], search: "Tu t'envoles" },
+        { disney: "Zootopie", aliases: ["zootopia"], search: "Try Everything Shakira" },
+        { disney: "Cars", aliases: ["cars 4 roues"], search: "Life is a Highway Rascal Flatts" }
+    ],
+    RAP: [
+        { search: "Orelsan", artist: "Orelsan" }, { search: "Booba", artist: "Booba" }, { search: "PNL", artist: "PNL" },
+        { search: "Damso", artist: "Damso" }, { search: "Nekfeu", artist: "Nekfeu" }, { search: "Alpha Wann", artist: "Alpha Wann" },
+        { search: "Freeze Corleone", artist: "Freeze Corleone" }, { search: "Kaaris", artist: "Kaaris" }, { search: "SCH", artist: "SCH" },
+        { search: "IAM rap", artist: "IAM" }, { search: "Supreme NTM", artist: "Suprême NTM", aliases: ["ntm", "supreme ntm"] },
+        { search: "Vald", artist: "Vald" }, { search: "Hugo TSR", artist: "Hugo TSR", aliases: ["hugo (tsr)", "tsr crew"] },
+        { search: "Lino Arsenik", artist: "Lino" }, { search: "Despo Rutti", artist: "Despo Rutti" }, { search: "Ninho", artist: "Ninho" },
+        { search: "Gazo", artist: "Gazo" }, { search: "Koba LaD", artist: "Koba LaD" }, { search: "Josman", artist: "Josman" },
+        { search: "Dinos Punchlinovic", artist: "Dinos", aliases: ["dinos punchlinovic"] }, { search: "Disiz", artist: "Disiz", aliases: ["disiz la peste"] },
+        { search: "1995 rap", artist: "1995" }, { search: "Fonky Family", artist: "Fonky Family", aliases: ["ff", "la fonky family"] },
+        { search: "Rohff", artist: "Rohff" }, { search: "La Fouine", artist: "La Fouine" }, { search: "Kalash Criminel", artist: "Kalash Criminel" },
+        { search: "Niska", artist: "Niska" }, { search: "Gradur", artist: "Gradur" }, { search: "Mac Tyer", artist: "Mac Tyer" },
+        { search: "Kery James", artist: "Kery James" }, { search: "Sniper rap", artist: "Sniper" }, { search: "113 rap", artist: "113" },
+        { search: "Mafia K'1 Fry", artist: "Mafia K'1 Fry", aliases: ["mafia k1 fry"] }, { search: "Lunatic Booba", artist: "Lunatic" },
+        { search: "Sexion d'Assaut", artist: "Sexion d'Assaut", aliases: ["sexion dassaut"] }, { search: "PLK", artist: "PLK" },
+        { search: "Ziak", artist: "Ziak" }, { search: "Seth Gueko", artist: "Seth Gueko" }, { search: "Youssoupha", artist: "Youssoupha" },
+        { search: "Medine rap", artist: "Medine" }, { search: "Sinik", artist: "Sinik" }, { search: "Diam's", artist: "Diam's", aliases: ["diams"] },
+        { search: "Jul rap", artist: "Jul" }, { search: "Werenoi", artist: "Werenoi" }, { search: "Tiakola", artist: "Tiakola" },
+        { search: "SDM", artist: "SDM" }, { search: "Maes", artist: "Maes" }, { search: "Alkpote", artist: "Alkpote" },
+        { search: "Bosh rap", artist: "Bosh" }, { search: "Niro rap", artist: "Niro" }, { search: "Lomepal", artist: "Lomepal" },
+        { search: "Romeo Elvis", artist: "Romeo Elvis" }, { search: "Laylow", artist: "Laylow" }, { search: "Djadja Dinaz", artist: "Djadja & Dinaz" },
+        { search: "MC Solaar", artist: "MC Solaar" }, { search: "Gims", artist: "Gims", aliases: ["maitre gims"] }, { search: "Black M", artist: "Black M" },
+        { search: "Soprano", artist: "Soprano" }, { search: "Zola rap", artist: "Zola" }, { search: "Leto rap", artist: "Leto" },
+        { search: "Heuss l'enfoiré", artist: "Heuss l'Enfoiré" }, { search: "Lorenzo rap", artist: "Lorenzo" }
+    ],
+    FR: [
+        { search: "Georges Brassens", artist: "Georges Brassens" }, { search: "Barbara aigle", artist: "Barbara" },
+        { search: "Charles Aznavour", artist: "Charles Aznavour" }, { search: "Jacques Brel", artist: "Jacques Brel" },
+        { search: "Edith Piaf", artist: "Edith Piaf" }, { search: "Renaud mistral", artist: "Renaud" },
+        { search: "Francis Cabrel", artist: "Francis Cabrel" }, { search: "Jean-Jacques Goldman", artist: "Jean-Jacques Goldman", aliases: ["jjg", "jean jacques goldman"] },
+        { search: "Claude Francois", artist: "Claude Francois", aliases: ["cloclo"] }, { search: "Daniel Balavoine", artist: "Daniel Balavoine" },
+        { search: "Michel Sardou", artist: "Michel Sardou" }, { search: "Johnny Hallyday", artist: "Johnny Hallyday" },
+        { search: "Joe Dassin", artist: "Joe Dassin" }, { search: "Mylene Farmer", artist: "Mylene Farmer" },
+        { search: "France Gall", artist: "France Gall" }, { search: "Michel Berger", artist: "Michel Berger" },
+        { search: "Serge Gainsbourg", artist: "Serge Gainsbourg" }, { search: "Leo Ferre", artist: "Leo Ferre" },
+        { search: "Georges Moustaki", artist: "Georges Moustaki" }, { search: "Dalida", artist: "Dalida" },
+        { search: "Christophe aline", artist: "Christophe" }, { search: "Michel Polnareff", artist: "Michel Polnareff" },
+        { search: "Laurent Voulzy", artist: "Laurent Voulzy" }, { search: "Alain Souchon", artist: "Alain Souchon" },
+        { search: "Julien Clerc", artist: "Julien Clerc" }, { search: "Maxime Le Forestier", artist: "Maxime Le Forestier" },
+        { search: "Nino Ferrer", artist: "Nino Ferrer" }, { search: "Sheila francais", artist: "Sheila" },
+        { search: "Sylvie Vartan", artist: "Sylvie Vartan" }, { search: "Michel Delpech", artist: "Michel Delpech" },
+        { search: "Alain Bashung", artist: "Alain Bashung" }, { search: "Jacques Dutronc", artist: "Jacques Dutronc" },
+        { search: "Eddy Mitchell", artist: "Eddy Mitchell" }, { search: "Pierre Bachelet", artist: "Pierre Bachelet" },
+        { search: "Gilbert Becaud", artist: "Gilbert Bécaud" }, { search: "Claude Nougaro", artist: "Claude Nougaro" },
+        { search: "Juliette Greco", artist: "Juliette Gréco" }, { search: "Charles Trenet", artist: "Charles Trenet" },
+        { search: "Yves Montand", artist: "Yves Montand" }, { search: "Jean Ferrat", artist: "Jean Ferrat" },
+        { search: "Henri Salvador", artist: "Henri Salvador" }, { search: "Bourvil chanson", artist: "Bourvil" },
+        { search: "Carlos", artist: "Carlos" }, { search: "Annie Cordy", artist: "Annie Cordy" },
+        { search: "Richard Anthony", artist: "Richard Anthony" }, { search: "Dick Rivers", artist: "Dick Rivers" },
+        { search: "Celine Dion", artist: "Celine Dion" }, { search: "Indochine", artist: "Indochine" },
+        { search: "Telephone groupe", artist: "Telephone" }, { search: "Les Rita Mitsouko", artist: "Les Rita Mitsouko", aliases: ["rita mitsouko"] }
+    ],
+    POP: [
+        { search: "Michael Jackson", artist: "Michael Jackson" }, { search: "Queen", artist: "Queen" }, { search: "The Weeknd", artist: "The Weeknd" },
+        { search: "Dua Lipa", artist: "Dua Lipa" }, { search: "Daft Punk", artist: "Daft Punk" }, { search: "Bruno Mars", artist: "Bruno Mars" },
+        { search: "Lady Gaga", artist: "Lady Gaga" }, { search: "Ed Sheeran", artist: "Ed Sheeran" }, { search: "Coldplay", artist: "Coldplay" },
+        { search: "Rihanna", artist: "Rihanna" }, { search: "Eminem", artist: "Eminem" }, { search: "Gorillaz", artist: "Gorillaz" },
+        { search: "Beyonce", artist: "Beyonce" }, { search: "Katy Perry", artist: "Katy Perry" }, { search: "Maroon 5", artist: "Maroon 5" },
+        { search: "Adele", artist: "Adele" }, { search: "Taylor Swift", artist: "Taylor Swift" }, { search: "Justin Timberlake", artist: "Justin Timberlake" },
+        { search: "Britney Spears", artist: "Britney Spears" }, { search: "Shakira", artist: "Shakira" }, { search: "Madonna", artist: "Madonna" },
+        { search: "Elton John", artist: "Elton John" }, { search: "David Bowie", artist: "David Bowie" }, { search: "Prince", artist: "Prince" },
+        { search: "Sia", artist: "Sia" }, { search: "ABBA", artist: "ABBA" }, { search: "The Beatles", artist: "The Beatles" },
+        { search: "The Rolling Stones", artist: "The Rolling Stones" }, { search: "AC/DC", artist: "AC/DC" }, { search: "U2", artist: "U2" },
+        { search: "Oasis", artist: "Oasis" }, { search: "Nirvana", artist: "Nirvana" }, { search: "Red Hot Chili Peppers", artist: "Red Hot Chili Peppers" },
+        { search: "Linkin Park", artist: "Linkin Park" }, { search: "The Black Eyed Peas", artist: "The Black Eyed Peas", aliases: ["black eyed peas"] },
+        { search: "Justin Bieber", artist: "Justin Bieber" }, { search: "Ariana Grande", artist: "Ariana Grande" }, { search: "Billie Eilish", artist: "Billie Eilish" },
+        { search: "Harry Styles", artist: "Harry Styles" }, { search: "Miley Cyrus", artist: "Miley Cyrus" }, { search: "Kylie Minogue", artist: "Kylie Minogue" },
+        { search: "Spice Girls", artist: "Spice Girls" }, { search: "Backstreet Boys", artist: "Backstreet Boys" }, { search: "NSYNC", artist: "NSYNC" },
+        { search: "Destiny's Child", artist: "Destiny's Child" }, { search: "Avril Lavigne", artist: "Avril Lavigne" }, { search: "Pink", artist: "Pink" },
+        { search: "Gwen Stefani", artist: "Gwen Stefani" }, { search: "Alicia Keys", artist: "Alicia Keys" }, { search: "Usher", artist: "Usher" },
+        { search: "50 Cent", artist: "50 Cent" }, { search: "Imagine Dragons", artist: "Imagine Dragons" }, { search: "Charlie Puth", artist: "Charlie Puth" },
+        { search: "Shawn Mendes", artist: "Shawn Mendes" }, { search: "The Killers", artist: "The Killers" }, { search: "Muse", artist: "Muse" },
+        { search: "Arctic Monkeys", artist: "Arctic Monkeys" }, { search: "Radiohead", artist: "Radiohead" }, { search: "Post Malone", artist: "Post Malone" },
+        { search: "Whitney Houston", artist: "Whitney Houston" }, { search: "Mariah Carey", artist: "Mariah Carey" }, { search: "Cher", artist: "Cher" },
+        { search: "Cyndi Lauper", artist: "Cyndi Lauper" }, { search: "George Michael", artist: "George Michael" }, { search: "Eurythmics", artist: "Eurythmics" },
+        { search: "A-ha", artist: "A-ha", aliases: ["aha"] }, { search: "The Police", artist: "The Police" }, { search: "Ricky Martin", artist: "Ricky Martin" },
+        { search: "Jennifer Lopez", artist: "Jennifer Lopez", aliases: ["jlo"] }, { search: "Christina Aguilera", artist: "Christina Aguilera" },
+        { search: "Kelly Clarkson", artist: "Kelly Clarkson" }, { search: "The Cranberries", artist: "The Cranberries" },
+        { search: "Alanis Morissette", artist: "Alanis Morissette" }, { search: "Tears for Fears", artist: "Tears for Fears" },
+        { search: "Phil Collins", artist: "Phil Collins" }, { search: "Genesis", artist: "Genesis" }, { search: "Bon Jovi", artist: "Bon Jovi" },
+        { search: "Aerosmith", artist: "Aerosmith" }, { search: "No Doubt", artist: "No Doubt" }, { search: "Enrique Iglesias", artist: "Enrique Iglesias" }
+    ]
+};
