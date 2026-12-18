@@ -6,22 +6,30 @@
     <title>Card of Slime - Final Polish</title>
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Luckiest+Guy&family=Roboto:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body onclick="startMusic()">
     
-    <!-- EN-TÊTE : Retour Hub à gauche, Titre au centre, Réglages à droite -->
-    <header class="game-header">
-        <a href="../index.html" class="hub-btn-wrapper">
-            <img src="../img/retourhub.png" alt="Retour au Hub" id="hub-btn-img">
-        </a>
-
-        <h1 class="game-title">Card of Slime</h1>
-
-        <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
-            <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
+    <!-- EN-TÊTE FLEXIBLE : Boutons à gauche, Titre au centre -->
+    <div class="game-header">
+        <div class="left-controls">
+            <!-- Bouton Retour -->
+            <a href="../index.html" class="hub-btn-wrapper">
+                <img src="../img/retourhub.png" alt="Retour au Hub" id="hub-btn-img">
+            </a>
+            
+            <!-- Bouton Paramètres -->
+            <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
+                <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
+            </div>
         </div>
-    </header>
+        
+        <!-- Titre au centre -->
+        <h1 class="game-title">Card of Slime</h1>
+        
+        <!-- Espace pour centrer correctement le titre -->
+        <div class="right-spacer"></div>
+    </div>
 
     <div id="settings-modal">
         <div class="settings-content">
@@ -126,6 +134,6 @@
     <audio id="sfx-hit" src="assets/audio/hit.mp3"></audio>
     <audio id="sfx-die" src="assets/audio/die.mp3"></audio>
 
-    <script src="script.js?v=2"></script>
+    <script src="script.js"></script>
 </body>
 </html>
