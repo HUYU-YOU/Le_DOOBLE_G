@@ -3,27 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Slime Tactics — V2</title>
+  <title>Slime Tactics — PvM Edition</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
 <header>
-  <div class="logo">🧪 SLIME TACTICS <span class="ver">V2</span></div>
+  <div class="logo">🧪 SLIME TACTICS</div>
   <div class="resources">
     <div class="res-pill">🟡 Gelée : <span id="res-gold">0</span></div>
-    <div class="res-pill">🎴 Boosters : <span id="res-boosters">0</span></div>
+    <div class="res-pill">🎴 Vélins : <span id="res-boosters">0</span></div>
+    <div class="res-pill">☯️ L&D : <span id="res-ld">0</span></div>
     <div class="res-pill">💎 Runes : <span id="res-runes">0</span></div>
-    <div class="res-pill">🏰 Donjon : Étage <span id="res-pvm">1</span></div>
-    <div class="res-pill">⚔️ Arène : <span id="res-arena">1000</span> pts</div>
   </div>
 </header>
 
 <nav>
   <button class="active" onclick="switchTab('deck')">🃏 Deck & Slimes</button>
   <button onclick="switchTab('runes')">💎 Runes</button>
-  <button onclick="switchTab('booster')">✨ Boosters</button>
-  <button onclick="switchTab('battle')">⚔️ Combat & Loop</button>
+  <button onclick="switchTab('booster')">✨ Invocations</button>
+  <button onclick="switchTab('battle')">🏰 Donjons & Loop</button>
 </nav>
 
 <main>
@@ -37,7 +36,9 @@
       <div class="deck-slots" id="deck-slots"></div>
     </div>
 
-    <h3 class="section-title">Ta Collection de Slimes</h3>
+    <div id="essences-bar" class="essences-bar"></div>
+
+    <h3 class="section-title">Ta Collection de Slimes (<span id="col-count">0</span>)</h3>
     <div class="grid" id="collection-grid"></div>
   </section>
 
@@ -62,40 +63,72 @@
     </div>
   </section>
 
-  <!-- TAB 3: BOOSTERS -->
+  <!-- TAB 3: INVOCATIONS (VÉLINS) -->
   <section id="tab-booster" class="tab">
     <div class="booster-zone">
-      <h2>Booster Gluant</h2>
+      <h2>Autel d'Invocation</h2>
       <p class="muted-sm" style="margin-top:6px;">
-        Taux : <span class="c-r3">3★ (72%)</span> •
-        <span class="c-r4">4★ (23%)</span> •
-        <span class="c-r5">5★ Natif (5%)</span>
+        Taux officiels : <span class="c-r3">3★ (89.5%)</span> •
+        <span class="c-r4">4★ (1/10 — 10%)</span> •
+        <span class="c-r5">5★ Natif (1/200 — 0.5%)</span>
       </p>
 
-      <div id="booster-pack" class="booster-pack" onclick="openBoosters(1)">
-        <div style="font-size:2.4rem;">🧪</div>
-        <div>BOOSTER</div>
-        <div style="font-size:0.75rem; opacity:0.85;">Cliquer pour ouvrir</div>
+      <div class="boosters-row">
+        <!-- VÉLIN CLASSIQUE -->
+        <div>
+          <div id="pack-classic" class="booster-pack" onclick="openBooster('classic', 1)">
+            <div style="font-size:2.4rem;">🧪</div>
+            <div>CLASSIQUE</div>
+            <div style="font-size:0.72rem; opacity:0.9;">Feu • Eau • Vent</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-gold btn-sm" onclick="openBooster('classic', 1)">Ouvrir x1</button>
+            <button class="btn btn-gold btn-sm" onclick="openBooster('classic', 10)">Ouvrir x10</button>
+          </div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-sm" onclick="buyBooster('classic')">Acheter (150 🟡)</button>
+          </div>
+        </div>
+
+        <!-- VÉLIN NOIR & BLANC (L&D) -->
+        <div>
+          <div id="pack-ld" class="booster-pack booster-ld" onclick="openBooster('ld', 1)">
+            <div style="font-size:2.4rem;">☯️</div>
+            <div>NOIR & BLANC</div>
+            <div style="font-size:0.72rem; opacity:0.9;">Lumière • Ténèbres</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-gold btn-sm" onclick="openBooster('ld', 1)">Ouvrir x1</button>
+          </div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-sm" onclick="buyBooster('ld')">Acheter (600 🟡)</button>
+          </div>
+        </div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn btn-gold" onclick="openBoosters(1)">Ouvrir x1</button>
-        <button class="btn btn-gold" onclick="openBoosters(5)">Ouvrir x5</button>
-        <button class="btn" onclick="buyBooster()">Acheter 1 Booster (150 🟡)</button>
-      </div>
-
+      <div id="summon-msg" style="font-weight:800; color:var(--gold); min-height:24px; margin-top:10px;"></div>
       <div id="pull-results" class="pull-results"></div>
     </div>
   </section>
 
-  <!-- TAB 4: BATTLE & LOOP -->
+  <!-- TAB 4: DONJONS PvM & LOOP -->
   <section id="tab-battle" class="tab">
     <div class="battle-header">
       <div class="btn-row">
-        <button class="btn btn-green" onclick="startBattle('pvm', 1)">🏰 Donjon x1</button>
-        <button class="btn btn-gold" onclick="startBattle('pvm', 5)">🔁 Loop Donjon x5</button>
-        <button class="btn btn-gold" onclick="startBattle('pvm', 10)">🔁 Loop Donjon x10</button>
-        <button class="btn btn-red" onclick="startBattle('pvp', 1)">⚔️ Arène PvP</button>
+        <select id="dungeon-select" class="btn btn-sm" style="background:#242b4d;" onchange="updateDungeonUI()">
+          <option value="giant">🗿 Géant (Vitesse / Désespoir / Énergie)</option>
+          <option value="dragon">🐉 Dragon (Violent / Fatal)</option>
+          <option value="hall_fire">🔥 Hall du Feu (Essences Feu)</option>
+          <option value="hall_water">💧 Hall de l’Eau (Essences Eau)</option>
+          <option value="hall_wind">🍃 Hall du Vent (Essences Vent)</option>
+          <option value="hall_light">✨ Hall de Lumière (Essences Lumière)</option>
+          <option value="hall_dark">🌑 Hall des Ténèbres (Essences Ténèbres)</option>
+        </select>
+        <select id="floor-select" class="btn btn-sm" style="background:#242b4d;"></select>
+
+        <button class="btn btn-green" onclick="startBattle(1)">🏰 Lancer x1</button>
+        <button class="btn btn-gold" onclick="startBattle(5)">🔁 Loop x5</button>
+        <button class="btn btn-gold" onclick="startBattle(10)">🔁 Loop x10</button>
       </div>
       <div class="btn-row">
         <button id="btn-stop-loop" class="btn btn-red btn-sm" style="display:none;" onclick="stopLoop()">⏹️ Stop Loop</button>
@@ -104,8 +137,9 @@
       </div>
     </div>
 
+    <div id="dungeon-info" class="muted-sm" style="text-align:center; margin-bottom:8px;"></div>
     <div id="loop-banner" class="loop-banner" style="display:none;"></div>
-    <div id="battle-status" class="battle-status">Choisis un mode de combat ci-dessus !</div>
+    <div id="battle-status" class="battle-status">Choisis un donjon ci-dessus et lance le combat !</div>
 
     <div class="battle-field">
       <div class="team-col">
@@ -113,7 +147,7 @@
         <div id="allies-list" class="team-col"></div>
       </div>
       <div class="team-col">
-        <div class="team-title">💀 Ennemis (Clique pour cibler)</div>
+        <div class="team-title">💀 Boss & Cristaux (Clique pour cibler)</div>
         <div id="enemies-list" class="team-col"></div>
       </div>
     </div>
