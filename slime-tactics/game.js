@@ -1,8 +1,10 @@
 // ==========================================
 // 1. ÉTAT DU JOUEUR & SAUVEGARDE
 // ==========================================
+const SAVE_KEY = 'slime_tactics_arena_v1';
 let state = loadState();
 let selectedRuneSlimeUid = null;
+let currentFilter = 'all';
 let isSummoning = false;
 
 function defaultState() {
@@ -16,12 +18,16 @@ function defaultState() {
     awakened: false,
     runes: [null, null, null, null]
   }));
+
   return {
-    gold: 600,
-    boosters: 10,     // 10 Vélins Classiques offerts au démarrage !
-    ldBoosters: 1,    // + 1 Vélin Noir & Blanc offert !
+    gold: 650,
+    boosters: 10,     // 10 Vélins Classiques offerts dès la 1ère partie
+    ldBoosters: 1,    // + 1 Vélin Noir & Blanc offert
     essences: { fire: 0, water: 0, wind: 0, light: 0, dark: 0 },
-    dungeonProgress: { giant: 1, dragon: 1, hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1 },
+    dungeonProgress: {
+      giant: 1, dragon: 1,
+      hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1
+    },
     nextUid: 20,
     nextRuneId: 1,
     collection: starters,
@@ -42,26 +48,49 @@ function createRune(forceSet = null, forceStat = null, forceVal = null) {
   const mainStat = forceStat || stats[Math.floor(Math.random() * stats.length)];
   const baseVals = { hp: 110, atk: 16, def: 15, spd: 7 };
   const val = forceVal || Math.round(baseVals[mainStat] * (0.85 + Math.random() * 0.5));
-  return { rid: 'r_' + (state ? ++state.nextRuneId : Math.random().toString(36).slice(2, 7)), set, mainStat, val };
+  const idNum = (typeof state !== 'undefined' && state) ? ++state.nextRuneId : Math.random().toString(36).slice(2, 7);
+  return { rid: 'r_' + idNum, set, mainStat, val };
 }
 
 function loadState() {
   try {
-    const raw = localStorage.getItem('slime_tactics_pvm_v1');
-    return raw ? JSON.parse(raw) : defaultState();
-  } catch { return defaultState(); }
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+
+    // Sécurité pour compléter les champs manquants d'une ancienne sauvegarde
+    parsed.essences = Object.assign({ fire: 0, water: 0, wind: 0, light: 0, dark: 0 }, parsed.essences || {});
+    parsed.dungeonProgress = Object.assign(
+      { giant: 1, dragon: 1, hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1 },
+      parsed.dungeonProgress || {}
+    );
+    if (typeof parsed.ldBoosters !== 'number') parsed.ldBoosters = 1;
+    if (!Array.isArray(parsed.runes)) parsed.runes = [];
+    (parsed.collection || []).forEach(c => {
+      if (!Array.isArray(c.runes)) c.runes = [null, null, null, null];
+      if (typeof c.skillLvl !== 'number') c.skillLvl = 0;
+      if (typeof c.awakened !== 'boolean') c.awakened = false;
+    });
+    return parsed;
+  } catch {
+    return defaultState();
+  }
 }
 
 function saveState() {
-  localStorage.setItem('slime_tactics_pvm_v1', JSON.stringify(state));
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   updateHeader();
 }
 
-function getSlimeData(id) { return SLIME_DB.find(s => s.id === id) || SLIME_DB[0]; }
+function getSlimeData(id) {
+  return SLIME_DB.find(s => s.id === id) || SLIME_DB[0];
+}
 
 function getActiveSets(inst) {
   const counts = {};
-  (inst.runes || []).forEach(r => { if (r) counts[r.set] = (counts[r.set] || 0) + 1; });
+  (inst.runes || []).forEach(r => {
+    if (r) counts[r.set] = (counts[r.set] || 0) + 1;
+  });
   const active = [];
   Object.entries(counts).forEach(([setId, count]) => {
     const req = RUNE_SETS[setId].req;
@@ -72,9 +101,7 @@ function getActiveSets(inst) {
 
 function getUnitStats(inst) {
   const base = getSlimeData(inst.id);
-  const lvlMult = 1 + (inst.level - 1) * 0.08;
-  const starMult = 1 + (inst.stars - base.stars) * 0.18;
-  const mult = lvlMult * starMult;
+  const mult = (1 + (inst.level - 1) * 0.08) * (1 + (inst.stars - base.stars) * 0.18);
 
   let hp = Math.round(base.hp * mult);
   let atk = Math.round(base.atk * mult);
@@ -89,7 +116,7 @@ function getUnitStats(inst) {
     spd += 8;
   }
 
-  // Runes
+  // Bonus plats des Runes
   (inst.runes || []).forEach(r => {
     if (!r) return;
     if (r.mainStat === 'hp') hp += r.val;
@@ -98,6 +125,7 @@ function getUnitStats(inst) {
     if (r.mainStat === 'spd') spd += r.val;
   });
 
+  // Bonus de Sets
   const sets = getActiveSets(inst);
   sets.forEach(s => {
     if (s === 'energy') hp = Math.round(hp * 1.25);
@@ -109,38 +137,27 @@ function getUnitStats(inst) {
 }
 
 // ==========================================
-// 2. VISUEL SLIME (PNG ÉVEILLÉ -> PNG -> SVG)
+// 2. VISUEL GEMME / LOSANGE (ASSETS + FALLBACK SVG)
 // ==========================================
-function renderSlimeVisual(slime, size = 80, awakened = false) {
-  const basePath = `assets/${slime.family}_${slime.elem}.png`;
-  const imgPath = awakened ? `assets/${slime.family}_${slime.elem}_awakened.png` : basePath;
-  const onErr = awakened
-    ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${basePath}';}else{this.style.display='none';this.nextElementSibling.style.display='block';}`
-    : `this.style.display='none'; this.nextElementSibling.style.display='block';`;
+function renderGemVisual(unitData, awakened = false, extraClass = '') {
+  const url = (typeof getAssetUrl === 'function') ? getAssetUrl(unitData.id, awakened) : null;
+  const col = ELEMENTS[unitData.elem]?.color || '#6c5ce7';
 
-  const col = ELEMENTS[slime.elem].color;
-  const crown = slime.stars === 5
-    ? `<polygon points="32,26 38,14 46,22 54,14 60,26" fill="#feca57" stroke="#d35400" stroke-width="2"/>`
-    : slime.stars === 4 ? `<circle cx="46" cy="18" r="5" fill="#fff" opacity="0.85"/>` : '';
-
-  const fallbackSvg = `
-    <svg style="display:none;" width="${size}" height="${size}" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="46" cy="80" rx="30" ry="7" fill="rgba(0,0,0,0.35)"/>
-      <path d="M16,66 C16,38 28,24 46,24 C64,24 76,38 76,66 C76,76 64,79 46,79 C28,79 16,76 16,66 Z"
-            fill="${col}" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
-      <ellipse cx="33" cy="40" rx="8" ry="4" transform="rotate(-25 33 40)" fill="rgba(255,255,255,0.45)"/>
+  const svg = `
+    <svg style="${url ? 'display:none;' : ''}" width="80%" height="80%" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
+      <path d="M16,66 C16,38 28,24 46,24 C64,24 76,38 76,66 C76,76 64,79 46,79 C28,79 16,76 16,66 Z" fill="${col}"/>
       <circle cx="35" cy="54" r="5" fill="#111"/>
       <circle cx="57" cy="54" r="5" fill="#111"/>
-      <circle cx="33.5" cy="52.5" r="1.8" fill="#fff"/>
-      <circle cx="55.5" cy="52.5" r="1.8" fill="#fff"/>
-      <path d="M40,63 Q46,68 52,63" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      ${crown}
+      <path d="M40,63 Q46,68 52,63" stroke="#111" stroke-width="2.5" fill="none"/>
     </svg>`;
 
+  const imgTag = url
+    ? `<img src="${url}" alt="${unitData.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />`
+    : '';
+
   return `
-    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
-      <img src="${imgPath}" alt="${slime.name}" onerror="${onErr}" />
-      ${fallbackSvg}
+    <div class="gem-frame ${awakened ? 'awakened-aura' : ''} ${extraClass}">
+      <div class="gem-inner">${imgTag}${svg}</div>
     </div>`;
 }
 
@@ -153,9 +170,15 @@ function switchTab(name) {
   document.getElementById('tab-' + name).classList.add('active');
   const idx = { deck: 0, runes: 1, booster: 2, battle: 3 }[name];
   document.querySelectorAll('nav button')[idx].classList.add('active');
+
   if (name === 'deck') renderDeckAndCollection();
   if (name === 'runes') renderRunesTab();
   if (name === 'battle') updateDungeonUI();
+}
+
+function setFilter(elem) {
+  currentFilter = elem;
+  renderDeckAndCollection();
 }
 
 function updateHeader() {
@@ -168,7 +191,9 @@ function updateHeader() {
 function findSkillUpFood(inst) {
   const fam = getSlimeData(inst.id).family;
   return state.collection.find(c =>
-    c.uid !== inst.uid && !state.deck.includes(c.uid) && getSlimeData(c.id).family === fam
+    c.uid !== inst.uid &&
+    !state.deck.includes(c.uid) &&
+    getSlimeData(c.id).family === fam
   );
 }
 
@@ -177,6 +202,8 @@ function skillUpUnit(uid) {
   if (!inst || (inst.skillLvl || 0) >= 5) return;
   const food = findSkillUpFood(inst);
   if (!food) return alert('Aucun doublon de la même famille disponible hors deck !');
+
+  // Récupère les runes du doublon avant de le consommer
   (food.runes || []).forEach(r => { if (r) state.runes.push(r); });
   state.collection = state.collection.filter(c => c.uid !== food.uid);
   inst.skillLvl = (inst.skillLvl || 0) + 1;
@@ -199,6 +226,9 @@ function awakenUnit(uid) {
 }
 
 function renderDeckAndCollection() {
+  // Nettoie d'éventuels slots invalides
+  state.deck = state.deck.filter(uid => state.collection.some(c => c.uid === uid));
+
   document.getElementById('deck-count').textContent = state.deck.length;
   document.getElementById('col-count').textContent = state.collection.length;
 
@@ -214,8 +244,8 @@ function renderDeckAndCollection() {
       const data = getSlimeData(inst.id);
       slotsEl.innerHTML += `
         <div class="deck-slot filled" onclick="toggleDeck('${inst.uid}')">
-          <div class="unit-svg ${inst.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(data, 50, inst.awakened)}</div>
-          <div style="font-weight:800; margin-top:4px; font-size:0.78rem;">${data.name}</div>
+          <div style="width:58px;height:58px;">${renderGemVisual(data, inst.awakened)}</div>
+          <div style="font-weight:800; margin-top:4px; font-size:0.76rem;">${data.name}</div>
           <div style="font-size:0.72rem;" class="${inst.awakened ? 'stars-awakened' : ''}">
             Nv.${inst.level} • ${'★'.repeat(inst.stars)}
           </div>
@@ -226,10 +256,12 @@ function renderDeckAndCollection() {
   }
 
   const grid = document.getElementById('collection-grid');
-  grid.innerHTML = '';
-  const sorted = [...state.collection].sort((a, b) => b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level);
+  const filtered = state.collection.filter(inst => currentFilter === 'all' || getSlimeData(inst.id).elem === currentFilter);
+  const sorted = [...filtered].sort((a, b) =>
+    b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level
+  );
 
-  sorted.forEach(inst => {
+  grid.innerHTML = sorted.map(inst => {
     const data = getSlimeData(inst.id);
     const st = getUnitStats(inst);
     const inDeck = state.deck.includes(inst.uid);
@@ -240,11 +272,11 @@ function renderDeckAndCollection() {
     const awCost = AWAKEN_COST[data.stars] || 15;
     const canAwaken = !inst.awakened && (state.essences[data.elem] || 0) >= awCost;
 
-    grid.innerHTML += `
+    return `
       <div class="card r${data.stars} ${inDeck ? 'in-deck' : ''} ${inst.awakened ? 'awakened' : ''}">
         <span class="card-elem" style="background:${ELEMENTS[data.elem].color};">${ELEMENTS[data.elem].name}</span>
         <span class="card-stars ${inst.awakened ? 'stars-awakened' : ''}">${'★'.repeat(inst.stars)}</span>
-        <div class="card-svg ${inst.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(data, 84, inst.awakened)}</div>
+        <div class="card-visual">${renderGemVisual(data, inst.awakened)}</div>
         <div class="card-name">${data.name}</div>
         <div class="card-role">${data.role} • Nv.${inst.level} • Skill +${skLvl}/5</div>
         <div class="card-passive"><b>Passif :</b> ${data.passive.desc}</div>
@@ -273,12 +305,13 @@ function renderDeckAndCollection() {
             </button>` : ''}
         </div>
       </div>`;
-  });
+  }).join('');
 }
 
 function toggleDeck(uid) {
-  if (state.deck.includes(uid)) state.deck = state.deck.filter(id => id !== uid);
-  else {
+  if (state.deck.includes(uid)) {
+    state.deck = state.deck.filter(id => id !== uid);
+  } else {
     if (state.deck.length >= 5) return alert('Deck plein (5/5) !');
     state.deck.push(uid);
   }
@@ -288,6 +321,7 @@ function toggleDeck(uid) {
 
 function levelUp(uid) {
   const inst = state.collection.find(c => c.uid === uid);
+  if (!inst) return;
   const cost = inst.level * 40;
   if (state.gold < cost) return;
   state.gold -= cost;
@@ -298,6 +332,7 @@ function levelUp(uid) {
 
 function evolveUnit(uid) {
   const inst = state.collection.find(c => c.uid === uid);
+  if (!inst) return;
   const cost = inst.stars * 200;
   if (inst.stars >= 6 || state.gold < cost) return;
   state.gold -= cost;
@@ -310,14 +345,16 @@ function evolveUnit(uid) {
 // 4. SYSTÈME DE RUNES
 // ==========================================
 function renderRunesTab() {
-  if (!selectedRuneSlimeUid && state.collection.length > 0) selectedRuneSlimeUid = state.collection[0].uid;
+  if (!selectedRuneSlimeUid && state.collection.length > 0) {
+    selectedRuneSlimeUid = state.collection[0].uid;
+  }
 
   document.getElementById('rune-slime-list').innerHTML = state.collection.map(inst => {
     const data = getSlimeData(inst.id);
     const sel = inst.uid === selectedRuneSlimeUid ? 'selected' : '';
     return `
       <div class="rune-slime-item ${sel}" onclick="selectRuneSlime('${inst.uid}')">
-        <div class="unit-svg" style="width:40px;height:40px;">${renderSlimeVisual(data, 40, inst.awakened)}</div>
+        <div style="width:44px;height:44px;flex-shrink:0;">${renderGemVisual(data, inst.awakened)}</div>
         <div>
           <div style="font-weight:700; font-size:0.84rem;">${data.name}</div>
           <div class="muted-sm">Nv.${inst.level} • ${(inst.runes || []).filter(Boolean).length}/4 Runes</div>
@@ -327,9 +364,9 @@ function renderRunesTab() {
 
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
+
   const data = getSlimeData(inst.id);
   const sets = getActiveSets(inst);
-
   document.getElementById('rune-selected-title').textContent = `Runes de ${data.name}`;
   document.getElementById('rune-active-sets').textContent = sets.length
     ? 'Sets actifs : ' + sets.map(s => RUNE_SETS[s].name).join(', ')
@@ -340,7 +377,7 @@ function renderRunesTab() {
     const rs = RUNE_SETS[r.set];
     return `
       <div class="rune-slot equipped" onclick="unequipRune(${i})">
-        <div style="color:${rs.color}; font-weight:800;">${rs.name}</div>
+        <div style="color:${rs.color};font-weight:800;">${rs.name}</div>
         <div style="font-weight:700;">+${r.val} ${r.mainStat.toUpperCase()}</div>
         <div class="muted-sm">(Retirer)</div>
       </div>`;
@@ -353,20 +390,25 @@ function renderRunesTab() {
         const rs = RUNE_SETS[r.set];
         return `
           <div class="rune-card" onclick="equipRune('${r.rid}')">
-            <div style="color:${rs.color}; font-weight:800;">💎 ${rs.name}</div>
-            <div style="font-weight:700; margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
+            <div style="color:${rs.color};font-weight:800;">💎 ${rs.name}</div>
+            <div style="font-weight:700;margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
             <div class="muted-sm">${rs.desc}</div>
           </div>`;
       }).join('');
 }
 
-function selectRuneSlime(uid) { selectedRuneSlimeUid = uid; renderRunesTab(); }
+function selectRuneSlime(uid) {
+  selectedRuneSlimeUid = uid;
+  renderRunesTab();
+}
 
 function equipRune(rid) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
+  if (!Array.isArray(inst.runes)) inst.runes = [null, null, null, null];
   const emptyIdx = inst.runes.findIndex(r => r === null);
-  if (emptyIdx === -1) return alert('Les 4 slots de runes sont pleins !');
+  if (emptyIdx === -1) return alert('Les 4 slots sont pleins ! Retire une rune d’abord.');
+
   const rIdx = state.runes.findIndex(r => r.rid === rid);
   if (rIdx === -1) return;
   inst.runes[emptyIdx] = state.runes.splice(rIdx, 1)[0];
@@ -376,7 +418,7 @@ function equipRune(rid) {
 
 function unequipRune(slotIdx) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
-  if (!inst || !inst.runes[slotIdx]) return;
+  if (!inst || !inst.runes || !inst.runes[slotIdx]) return;
   state.runes.push(inst.runes[slotIdx]);
   inst.runes[slotIdx] = null;
   saveState();
@@ -384,7 +426,7 @@ function unequipRune(slotIdx) {
 }
 
 // ==========================================
-// 5. INVOCATIONS (CLASSIQUE & L&D + ÉTINCELLES)
+// 5. INVOCATIONS (1/200 5★, 1/10 4★, L&D & ÉTINCELLES)
 // ==========================================
 function buyBooster(type) {
   const cost = type === 'ld' ? 600 : 150;
@@ -406,6 +448,7 @@ function spawnSparks(el, color, count = 20) {
   const rect = el.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
+
   for (let i = 0; i < count; i++) {
     const s = document.createElement('div');
     s.className = 'spark';
@@ -439,10 +482,15 @@ function openBooster(type, count) {
     let pool = SLIME_DB.filter(s => elemFilter.includes(s.elem) && s.stars === rarity);
     if (pool.length === 0) pool = SLIME_DB.filter(s => elemFilter.includes(s.elem));
     const pulled = pool[Math.floor(Math.random() * pool.length)];
+
     pulls.push(pulled);
     state.collection.push({
       uid: 'u_' + (++state.nextUid),
-      id: pulled.id, level: 1, stars: pulled.stars, skillLvl: 0, awakened: false,
+      id: pulled.id,
+      level: 1,
+      stars: pulled.stars,
+      skillLvl: 0,
+      awakened: false,
       runes: [null, null, null, null]
     });
   }
@@ -479,13 +527,15 @@ function openBooster(type, count) {
     clearInterval(sparkInterval);
     packEl.classList.remove('shake', 'lightning-4', 'lightning-5');
     if (maxStars >= 4) spawnSparks(packEl, maxStars === 5 ? '#ffeaa7' : '#d980fa', 35);
-    msgEl.textContent = maxStars === 5 ? '🌟 INCROYABLE ! 5★ NATIF OBTENU ! 🌟' : maxStars === 4 ? '✨ Superbe 4★ obtenu !' : '';
+    msgEl.textContent = maxStars === 5
+      ? '🌟 INCROYABLE ! 5★ NATIF OBTENU ! 🌟'
+      : maxStars === 4 ? '✨ Superbe 4★ obtenu !' : '';
 
     resultsEl.innerHTML = pulls.map(pulled => `
       <div class="card r${pulled.stars}" style="width:175px;">
         <span class="card-elem" style="background:${ELEMENTS[pulled.elem].color};">${ELEMENTS[pulled.elem].name}</span>
         <span class="card-stars">${'★'.repeat(pulled.stars)}</span>
-        <div class="card-svg">${renderSlimeVisual(pulled, 84, false)}</div>
+        <div class="card-visual">${renderGemVisual(pulled, false)}</div>
         <div class="card-name">${pulled.name}</div>
         <div class="card-role">${pulled.role}</div>
         ${pulled.stars === 5 ? '<div style="color:var(--gold);font-weight:900;font-size:0.8rem;">✨ 5★ NATIF ! ✨</div>' : ''}
@@ -497,7 +547,7 @@ function openBooster(type, count) {
 }
 
 // ==========================================
-// 6. DONJONS PvM, LOOP & MOTEUR DE COMBAT
+// 6. ARÈNE 3 VAGUES ANIMÉE + LOOP
 // ==========================================
 const STATUS_INFO = {
   defBreak: { label: 'BRK DEF', type: 'debuff' },
@@ -508,7 +558,12 @@ const STATUS_INFO = {
 };
 
 let loopState = { active: false, current: 0, total: 0, wins: 0, gold: 0, loot: 0 };
-let battle = { active: false, dungeonId: 'giant', floor: 1, allies: [], enemies: [], turnUnit: null, targetId: null, auto: false, speed: 1, timer: null };
+let battle = {
+  active: false, dungeonId: 'giant', floor: 1, wave: 1,
+  allies: [], enemies: [],
+  turnUnit: null, targetId: null,
+  auto: false, speed: 1, timer: null
+};
 
 function updateDungeonUI() {
   const dId = document.getElementById('dungeon-select')?.value || 'giant';
@@ -522,14 +577,15 @@ function updateDungeonUI() {
     floorSel.innerHTML += `<option value="${f}" ${f === Math.min(prev, maxFloor) ? 'selected' : ''}>Étage B${f}</option>`;
   }
   document.getElementById('dungeon-info').textContent = DUNGEONS[dId].desc;
+  document.getElementById('arena-stage').className = `arena-stage theme-${DUNGEONS[dId].elem}`;
 }
 
-function makeBattleUnit(inst, side, idx) {
+function makeAllyUnit(inst, idx) {
   const data = getSlimeData(inst.id);
   const st = getUnitStats(inst);
   const u = {
-    bid: `${side}_${idx}`, side, name: data.name, elem: data.elem, data,
-    awakened: !!inst.awakened, skillLvl: inst.skillLvl || 0,
+    bid: `ally_${idx}`, side: 'ally', name: data.name, elem: data.elem, data,
+    awakened: !!inst.awakened, skillLvl: inst.skillLvl || 0, isBoss: false,
     maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, spd: st.spd,
     sets: st.sets || [], hitCounter: 0,
     atb: Math.random() * 12, cds: [0, 0, 0], statuses: {}
@@ -539,8 +595,43 @@ function makeBattleUnit(inst, side, idx) {
   return u;
 }
 
+function makeEnemyUnit(tpl, idx, scale, floor) {
+  return {
+    bid: `enemy_${idx}`, side: 'enemy', name: tpl.name, elem: tpl.elem, data: tpl,
+    awakened: false, skillLvl: 0, isBoss: !!tpl.isBoss,
+    maxHp: Math.round(tpl.hp * scale), hp: Math.round(tpl.hp * scale),
+    atk: Math.round(tpl.atk * scale), def: Math.round(tpl.def * scale),
+    spd: Math.round(tpl.spd + floor * 2),
+    sets: [], hitCounter: 0,
+    atb: Math.random() * 10, cds: [0, 0, 0], statuses: {}
+  };
+}
+
+function spawnFloatText(bid, text, cls = 'ft-dmg') {
+  const el = document.getElementById('fighter_' + bid);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const div = document.createElement('div');
+  div.className = `float-txt ${cls}`;
+  div.textContent = text;
+  div.style.left = (r.left + r.width / 2 + (Math.random() * 24 - 12)) + 'px';
+  div.style.top = (r.top + 16) + 'px';
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 980);
+}
+
+function triggerFighterAnim(bid, cls) {
+  const el = document.getElementById('fighter_' + bid);
+  if (!el) return;
+  el.classList.remove('anim-lunge-right', 'anim-lunge-left', 'anim-hit');
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
 function startBattle(loopCount = 1) {
+  state.deck = state.deck.filter(uid => state.collection.some(c => c.uid === uid));
   if (state.deck.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
+
   if (loopCount > 1) {
     loopState = { active: true, current: 1, total: loopCount, wins: 0, gold: 0, loot: 0 };
     battle.auto = true;
@@ -567,37 +658,45 @@ function updateLoopBanner() {
   b.textContent = `🔁 REPEAT BATTLE : Combat ${loopState.current}/${loopState.total} • Victoires : ${loopState.wins} • Butin : +${loopState.gold}🟡, +${loopState.loot} drops`;
 }
 
+function loadWave(waveNum) {
+  const d = DUNGEONS[battle.dungeonId];
+  const scale = 1 + (battle.floor - 1) * 0.28;
+  battle.wave = waveNum;
+
+  let templates = [];
+  if (waveNum === 1) templates = d.wave1;
+  else if (waveNum === 2) templates = d.wave2;
+  else templates = [d.crystals[0], d.boss, d.crystals[1]];
+
+  battle.enemies = templates.map((tpl, i) => makeEnemyUnit(tpl, i, scale, battle.floor));
+  battle.targetId = (waveNum === 3) ? 'enemy_1' : 'enemy_0';
+
+  battle.allies.forEach(a => {
+    if (a.hp > 0) a.atb = Math.min(40, a.atb + 15);
+  });
+
+  document.getElementById('wave-badge').textContent = waveNum === 3 ? 'VAGUE 3/3 — BOSS !' : `VAGUE ${waveNum}/3`;
+  logMsg(waveNum === 3 ? `🔥 VAGUE 3/3 : ${d.boss.name} apparaît !` : `⚔️ Vague ${waveNum}/3 — Ennemis en vue !`);
+  renderArena();
+}
+
 function launchSingleFight() {
   clearTimeout(battle.timer);
   const dungeonId = document.getElementById('dungeon-select').value;
   const floor = parseInt(document.getElementById('floor-select').value, 10) || 1;
-  const d = DUNGEONS[dungeonId];
-  const scale = 1 + (floor - 1) * 0.28;
-
-  const allies = state.deck.map((uid, i) => makeBattleUnit(state.collection.find(c => c.uid === uid), 'ally', i));
-  const makeBossOrCrystal = (tpl, idx) => ({
-    bid: `enemy_${idx}`, side: 'enemy', name: tpl.name, elem: tpl.elem, data: tpl,
-    awakened: false, skillLvl: 0, sets: [], hitCounter: 0,
-    maxHp: Math.round(tpl.hp * scale), hp: Math.round(tpl.hp * scale),
-    atk: Math.round(tpl.atk * scale), def: Math.round(tpl.def * scale),
-    spd: Math.round(tpl.spd + floor * 2),
-    atb: Math.random() * 10, cds: [0, 0, 0], statuses: {}
-  });
-
-  const enemies = [
-    makeBossOrCrystal(d.crystals[0], 0),
-    makeBossOrCrystal(d.boss, 1),
-    makeBossOrCrystal(d.crystals[1], 2)
-  ];
+  const allies = state.deck.map((uid, i) => makeAllyUnit(state.collection.find(c => c.uid === uid), i));
 
   battle = {
-    active: true, dungeonId, floor, allies, enemies,
-    turnUnit: null, targetId: 'enemy_1',
+    active: true, dungeonId, floor, wave: 1,
+    allies, enemies: [],
+    turnUnit: null, targetId: null,
     auto: battle.auto, speed: battle.speed, timer: null
   };
+
+  document.getElementById('arena-stage').className = `arena-stage theme-${DUNGEONS[dungeonId].elem}`;
   document.getElementById('battle-log').innerHTML = '';
-  logMsg(`🏰 ${d.name} — Étage B${floor} !`);
-  renderBattle();
+  logMsg(`🏰 ${DUNGEONS[dungeonId].name} — Étage B${floor} !`);
+  loadWave(1);
   nextTurn();
 }
 
@@ -612,7 +711,9 @@ function logMsg(txt) {
 function toggleAuto() {
   battle.auto = !battle.auto;
   document.getElementById('btn-auto').textContent = `🤖 Auto : ${battle.auto ? 'ON' : 'OFF'}`;
-  if (battle.active && battle.auto && battle.turnUnit && battle.turnUnit.side === 'ally') runAI(battle.turnUnit);
+  if (battle.active && battle.auto && battle.turnUnit && battle.turnUnit.side === 'ally') {
+    runAI(battle.turnUnit);
+  }
 }
 
 function toggleSpeed() {
@@ -624,15 +725,25 @@ function nextTurn(forcedActor = null) {
   if (!battle.active) return;
   const aliveAllies = battle.allies.filter(u => u.hp > 0);
   const aliveEnemies = battle.enemies.filter(u => u.hp > 0);
-  if (aliveEnemies.length === 0) return endBattle(true);
+
   if (aliveAllies.length === 0) return endBattle(false);
+  if (aliveEnemies.length === 0) {
+    if (battle.wave < 3) {
+      document.getElementById('battle-status').textContent = `✅ Vague ${battle.wave} nettoyée ! Avancée...`;
+      battle.timer = setTimeout(() => { loadWave(battle.wave + 1); nextTurn(); }, 800 / battle.speed);
+      return;
+    }
+    return endBattle(true);
+  }
 
   let actor = forcedActor;
   if (!actor) {
     const allAlive = [...aliveAllies, ...aliveEnemies];
     let ready = allAlive.filter(u => u.atb >= 100);
     while (ready.length === 0) {
-      allAlive.forEach(u => { u.atb += (u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08; });
+      allAlive.forEach(u => {
+        u.atb += (u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08;
+      });
       ready = allAlive.filter(u => u.atb >= 100);
     }
     ready.sort((a, b) => b.atb - a.atb);
@@ -643,28 +754,32 @@ function nextTurn(forcedActor = null) {
   battle.turnUnit = actor;
   actor.cds = actor.cds.map(c => Math.max(0, c - 1));
 
+  // Passif début de tour : Aura Vitale / Royale
   if (actor.data.passive.id === 'royal_aura') {
     const team = actor.side === 'ally' ? aliveAllies : aliveEnemies;
     const lowest = [...team].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
     if (lowest && lowest.hp < lowest.maxHp) {
       const heal = Math.round(lowest.maxHp * 0.12);
       lowest.hp = Math.min(lowest.maxHp, lowest.hp + heal);
-      logMsg(`✨ [Passif] ${actor.name} soigne ${lowest.name} (+${heal} PV)`);
+      spawnFloatText(lowest.bid, `+${heal}`, 'ft-heal');
     }
   }
 
-  if (!aliveEnemies.some(e => e.bid === battle.targetId)) battle.targetId = aliveEnemies[0].bid;
-  renderBattle();
+  if (!aliveEnemies.some(e => e.bid === battle.targetId)) {
+    battle.targetId = aliveEnemies[0].bid;
+  }
+  renderArena();
 
   if (actor.statuses.stun) {
+    spawnFloatText(actor.bid, 'STUN!', 'ft-info');
     logMsg(`💫 ${actor.name} est étourdi !`);
     tickStatuses(actor);
-    battle.timer = setTimeout(() => nextTurn(), 550 / battle.speed);
+    battle.timer = setTimeout(() => nextTurn(), 520 / battle.speed);
     return;
   }
 
   if (actor.side === 'enemy' || battle.auto) {
-    battle.timer = setTimeout(() => runAI(actor), 450 / battle.speed);
+    battle.timer = setTimeout(() => runAI(actor), 420 / battle.speed);
   } else {
     document.getElementById('battle-status').textContent = `Tour de ${actor.name} !`;
   }
@@ -674,42 +789,58 @@ function runAI(actor) {
   if (!battle.active || battle.turnUnit !== actor) return;
   let skillIdx = actor.cds[2] === 0 ? 2 : actor.cds[1] === 0 ? 1 : 0;
   const opponents = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
-  const target = (actor.side === 'ally' && battle.enemies.find(e => e.bid === 'enemy_1' && e.hp > 0))
-    || opponents.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+  const boss = actor.side === 'ally' ? battle.enemies.find(e => e.isBoss && e.hp > 0) : null;
+  const target = boss || opponents.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   executeSkill(actor, skillIdx, target);
 }
 
 function playerCast(skillIdx) {
   const actor = battle.turnUnit;
   if (!battle.active || !actor || actor.side !== 'ally' || actor.cds[skillIdx] > 0) return;
-  const target = battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0) || battle.enemies.find(e => e.hp > 0);
+  const target = battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0)
+    || battle.enemies.find(e => e.hp > 0);
   executeSkill(actor, skillIdx, target);
 }
 
 function executeSkill(actor, skillIdx, target) {
   const skill = actor.data.skills[skillIdx];
   const skillPowerMult = 1 + (actor.skillLvl || 0) * 0.10;
-  const cdReduction = (skillIdx === 2 && actor.skillLvl >= 5) ? 1 : 0;
-  actor.cds[skillIdx] = Math.max(0, skill.cd - cdReduction);
+  actor.cds[skillIdx] = Math.max(0, skill.cd - (skillIdx === 2 && actor.skillLvl >= 5 ? 1 : 0));
 
   const allies = (actor.side === 'ally' ? battle.allies : battle.enemies).filter(u => u.hp > 0);
   const enemies = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
   logMsg(`▶ ${actor.name} lance [${skill.name}]`);
 
+  triggerFighterAnim(actor.bid, actor.side === 'ally' ? 'anim-lunge-right' : 'anim-lunge-left');
+
   if (skill.type === 'allies') {
     allies.forEach(a => {
-      if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k].type === 'debuff') delete a.statuses[k]; });
-      if (skill.healPct) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * skill.healPct * skillPowerMult));
-      if (skill.atbBoost) a.atb = Math.min(100, a.atb + skill.atbBoost);
+      if (skill.cleanse) {
+        Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k].type === 'debuff') delete a.statuses[k]; });
+      }
+      if (skill.healPct) {
+        const heal = Math.round(a.maxHp * skill.healPct * skillPowerMult);
+        a.hp = Math.min(a.maxHp, a.hp + heal);
+        spawnFloatText(a.bid, `+${heal}`, 'ft-heal');
+      }
+      if (skill.atbBoost) {
+        a.atb = Math.min(100, a.atb + skill.atbBoost);
+        spawnFloatText(a.bid, '+ATB', 'ft-info');
+      }
       if (skill.buff) a.statuses[skill.buff.id] = skill.buff.dur;
     });
   } else {
     const targets = skill.type === 'aoe' ? enemies : [target];
-    if (skill.teamBuff) allies.forEach(a => a.statuses[skill.teamBuff.id] = skill.teamBuff.dur);
+    if (skill.teamBuff) {
+      allies.forEach(a => a.statuses[skill.teamBuff.id] = skill.teamBuff.dur);
+    }
 
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
-      if (skill.strip) Object.keys(t.statuses).forEach(k => { if (STATUS_INFO[k].type === 'buff') delete t.statuses[k]; });
+
+      if (skill.strip) {
+        Object.keys(t.statuses).forEach(k => { if (STATUS_INFO[k].type === 'buff') delete t.statuses[k]; });
+      }
 
       let atkVal = actor.atk * (actor.statuses.atkUp ? 1.5 : 1.0);
       if (actor.data.passive.id === 'solar_burn' && actor.hp > actor.maxHp * 0.5) atkVal *= 1.15;
@@ -720,30 +851,38 @@ function executeSkill(actor, skillIdx, target) {
 
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
       let isCrit = false;
-      if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) { bonus += 0.50; isCrit = true; }
+      if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) {
+        bonus += 0.50;
+        isCrit = true;
+      }
 
       let rawDmg = (atkVal * skill.mult * elemMult * bonus) * (150 / (150 + defVal));
       if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
 
       const finalDmg = Math.max(15, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
       t.hp = Math.max(0, t.hp - finalDmg);
+      triggerFighterAnim(t.bid, 'anim-hit');
+      spawnFloatText(t.bid, isCrit ? `CRIT -${finalDmg}` : `-${finalDmg}`, isCrit ? 'ft-crit' : 'ft-dmg');
       logMsg(`   💥 ${t.name} -${finalDmg} PV${isCrit ? ' (CRIT!)' : ''}${t.hp === 0 ? ' ☠️' : ''}`);
 
+      // Contre-attaque du Géant tous les 5 coups
       if (t.hp > 0 && t.data.passive.id === 'giant_counter') {
         t.hitCounter = (t.hitCounter || 0) + 1;
         if (t.hitCounter >= 5) {
           t.hitCounter = 0;
           logMsg(`   🗿 [CONTRE-ATTAQUE] ${t.name} frappe toute ton équipe !`);
           battle.allies.filter(a => a.hp > 0).forEach(a => {
-            const cDmg = Math.max(20, Math.round(t.atk * 0.9 * (150 / (150 + a.def))));
+            const cDmg = Math.max(20, Math.round(t.atk * 0.85 * (150 / (150 + a.def))));
             a.hp = Math.max(0, a.hp - cDmg);
+            spawnFloatText(a.bid, `-${cDmg}`, 'ft-dmg');
           });
         }
       }
 
+      // Passif Moisson (+50% ATB sur K.O.)
       if (t.hp === 0 && actor.data.passive.id === 'reaper') {
         actor.atb = Math.min(100, actor.atb + 50);
-        logMsg(`   ⚡ [Passif] ${actor.name} gagne +50% ATB !`);
+        spawnFloatText(actor.bid, '+50% ATB', 'ft-info');
       }
 
       if (t.hp > 0) {
@@ -754,27 +893,29 @@ function executeSkill(actor, skillIdx, target) {
           const chance = skill.debuff.chance + (actor.data.passive.id === 'corrosive' ? 0.15 : 0);
           if (Math.random() < chance && !t.statuses.immunity) {
             t.statuses[skill.debuff.id] = skill.debuff.dur;
-            logMsg(`   🔻 ${t.name} reçoit ${STATUS_INFO[skill.debuff.id].label}`);
+            spawnFloatText(t.bid, STATUS_INFO[skill.debuff.id].label, 'ft-info');
           }
         }
         if (actor.sets.includes('despair') && !t.statuses.immunity && Math.random() < 0.25) {
           t.statuses.stun = 1;
-          logMsg(`   💎 [Désespoir] ${t.name} est étourdi !`);
+          spawnFloatText(t.bid, 'DÉSESPOIR!', 'ft-info');
         }
       }
     });
   }
 
   tickStatuses(actor);
-  renderBattle();
 
-  if (actor.hp > 0 && actor.sets.includes('violent') && Math.random() < 0.22) {
-    logMsg(`   🔥 [VIOLENT] ${actor.name} obtient un tour supplémentaire !`);
-    battle.timer = setTimeout(() => nextTurn(actor), 550 / battle.speed);
-    return;
-  }
-
-  battle.timer = setTimeout(() => nextTurn(), 550 / battle.speed);
+  setTimeout(() => {
+    renderArena();
+    if (actor.hp > 0 && actor.sets.includes('violent') && Math.random() < 0.22) {
+      spawnFloatText(actor.bid, 'VIOLENT!', 'ft-crit');
+      logMsg(`   🔥 [VIOLENT] ${actor.name} rejoue immédiatement !`);
+      battle.timer = setTimeout(() => nextTurn(actor), 450 / battle.speed);
+      return;
+    }
+    battle.timer = setTimeout(() => nextTurn(), 420 / battle.speed);
+  }, 260 / battle.speed);
 }
 
 function tickStatuses(unit) {
@@ -790,7 +931,7 @@ function endBattle(win) {
 
   if (win) {
     const d = DUNGEONS[battle.dungeonId];
-    const goldGain = 70 + battle.floor * 35;
+    const goldGain = 85 + battle.floor * 35;
     state.gold += goldGain;
 
     if (battle.floor === state.dungeonProgress[battle.dungeonId] && battle.floor < 10) {
@@ -806,7 +947,7 @@ function endBattle(win) {
       state.essences[d.essenceDrop] = (state.essences[d.essenceDrop] || 0) + qty;
       lootMsg = ` +${qty} Essences ${ELEMENTS[d.essenceDrop].name} ✨`;
       lootCount = qty;
-    } else if (Math.random() < (0.70 + battle.floor * 0.03)) {
+    } else if (Math.random() < (0.72 + battle.floor * 0.03)) {
       const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
       const r = createRune(dropSet);
       r.val = Math.round(r.val * (1 + (battle.floor - 1) * 0.12));
@@ -826,13 +967,13 @@ function endBattle(win) {
   }
 
   saveState();
-  renderBattle();
+  renderArena();
 
   if (loopState.active) {
     updateLoopBanner();
     if (loopState.current < loopState.total) {
       loopState.current++;
-      battle.timer = setTimeout(() => { updateLoopBanner(); launchSingleFight(); }, 1200 / battle.speed);
+      battle.timer = setTimeout(() => { updateLoopBanner(); launchSingleFight(); }, 1100 / battle.speed);
     } else {
       loopState.active = false;
       document.getElementById('btn-stop-loop').style.display = 'none';
@@ -842,34 +983,35 @@ function endBattle(win) {
   }
 }
 
-function selectTarget(bid) { battle.targetId = bid; renderBattle(); }
+function selectTarget(bid) {
+  battle.targetId = bid;
+  renderArena();
+}
 
-function renderBattle() {
-  const renderList = (units, containerId, isEnemy) => {
-    document.getElementById(containerId).innerHTML = units.map(u => {
-      const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
-      const atbPct = Math.min(100, Math.round(u.atb));
-      const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
-      const isTarget = isEnemy && battle.targetId === u.bid && u.hp > 0;
-      const badges = Object.entries(u.statuses).map(([k, dur]) =>
-        `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label} (${dur})</span>`
-      ).join('');
-      return `
-        <div class="unit-row ${isEnemy ? 'enemy' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}"
-             ${isEnemy ? `onclick="selectTarget('${u.bid}')"` : ''}>
-          <div class="unit-svg ${u.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(u.data, 50, u.awakened)}</div>
-          <div class="unit-info">
-            <div class="unit-top"><span>${u.name}</span><span>${u.hp}/${u.maxHp}</span></div>
-            <div class="bar-bg"><div class="hp-fill" style="width:${hpPct}%"></div></div>
-            <div class="bar-bg" style="height:5px;"><div class="atb-fill" style="width:${atbPct}%"></div></div>
-            <div class="status-list">${badges}</div>
-          </div>
-        </div>`;
-    }).join('');
+function renderArena() {
+  const buildFighter = (u, isEnemy) => {
+    const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
+    const atbPct = Math.min(100, Math.round(u.atb));
+    const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
+    const isTarget = isEnemy && battle.targetId === u.bid && u.hp > 0;
+    const badges = Object.entries(u.statuses).map(([k, dur]) =>
+      `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label} (${dur})</span>`
+    ).join('');
+
+    return `
+      <div id="fighter_${u.bid}" class="fighter ${isEnemy ? 'enemy' : ''} ${u.isBoss ? 'boss-unit' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}"
+           ${isEnemy ? `onclick="selectTarget('${u.bid}')"` : ''}>
+        <div class="fighter-avatar">${renderGemVisual(u.data, u.awakened)}</div>
+        <div class="fighter-name" style="color:${ELEMENTS[u.elem]?.color || '#fff'};">${u.name}</div>
+        <div class="fighter-hp-txt">${u.hp}/${u.maxHp}</div>
+        <div class="bar-bg"><div class="hp-fill" style="width:${hpPct}%"></div></div>
+        <div class="bar-bg" style="height:5px;"><div class="atb-fill" style="width:${atbPct}%"></div></div>
+        <div class="status-list">${badges}</div>
+      </div>`;
   };
 
-  renderList(battle.allies, 'allies-list', false);
-  renderList(battle.enemies, 'enemies-list', true);
+  document.getElementById('allies-stage').innerHTML = battle.allies.map(u => buildFighter(u, false)).join('');
+  document.getElementById('enemies-stage').innerHTML = battle.enemies.map(u => buildFighter(u, true)).join('');
 
   const actor = battle.turnUnit;
   const skillsGrid = document.getElementById('skills-grid');
