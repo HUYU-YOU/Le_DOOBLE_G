@@ -17,7 +17,6 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
 .muted-sm { font-size: 0.82rem; color: var(--muted); }
-.section-title { margin-bottom: 12px; }
 .c-r3 { color: var(--r3); font-weight: 700; }
 .c-r4 { color: var(--r4); font-weight: 700; }
 .c-r5 { color: var(--r5); font-weight: 700; }
@@ -43,14 +42,14 @@ nav button {
 nav button:hover { background: #303966; }
 nav button.active { border-color: var(--gold); background: #2d3561; color: var(--gold); }
 
-main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
+main { flex: 1; padding: 18px; max-width: 1260px; width: 100%; margin: 0 auto; }
 .tab { display: none; }
 .tab.active { display: block; }
 .panel { background: var(--panel); border-radius: 12px; padding: 14px; border: 1px solid #2e365e; }
 
 /* BUTTONS */
 .btn {
-  background: var(--accent); color: white; border: none; padding: 9px 15px;
+  background: var(--accent); color: white; border: none; padding: 9px 14px;
   border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.15s;
 }
 .btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
@@ -63,11 +62,32 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 /* ESSENCES */
 .essences-bar {
   display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
-  margin-bottom: 16px; font-size: 0.82rem; font-weight: 700;
+  margin-bottom: 14px; font-size: 0.82rem; font-weight: 700;
 }
 .ess-pill { background: #121629; padding: 5px 12px; border-radius: 14px; border: 1px solid #2e365e; }
 
-/* CARDS & PORTRAIT FRAME (UNIFIE LES FONDS) */
+/* DÉCOUPE LOSANGE / GEMME (MASQUE LE LOGO CAPCUT SANS COUPER LES AILES) */
+.gem-frame {
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.28);
+  clip-path: polygon(32% 0%, 68% 0%, 100% 23%, 100% 77%, 68% 100%, 32% 100%, 0% 77%, 0% 23%);
+  display: flex; align-items: center; justify-content: center;
+}
+.gem-inner {
+  width: 100%; height: 100%;
+  clip-path: polygon(32% 0%, 68% 0%, 100% 23%, 100% 77%, 68% 100%, 32% 100%, 0% 77%, 0% 23%);
+  background: #1A1F36;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.gem-inner img { width: 100%; height: 100%; object-fit: cover; }
+
+.card.r3 .gem-frame { background: var(--r3); }
+.card.r4 .gem-frame { background: var(--r4); }
+.card.r5 .gem-frame { background: var(--r5); }
+.awakened-aura { background: linear-gradient(135deg, #d980fa, #feca57) !important; }
+
+/* COLLECTION CARDS */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 14px; }
 .card {
   background: var(--panel); border: 2px solid #2e365e; border-radius: 12px;
@@ -80,31 +100,16 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 .card.awakened { box-shadow: 0 0 18px rgba(217, 128, 250, 0.45); }
 
 .card-elem {
-  position: absolute; top: 8px; left: 8px; font-size: 0.7rem; font-weight: 800;
+  position: absolute; top: 8px; left: 8px; font-size: 0.68rem; font-weight: 800;
   padding: 2px 7px; border-radius: 6px; text-transform: uppercase; color: #111;
 }
 .card-stars { position: absolute; top: 8px; right: 8px; color: var(--gold); font-size: 0.85rem; }
 .stars-awakened { color: #d980fa !important; text-shadow: 0 0 8px #9b59b6; }
-
-.card-svg, .unit-svg {
-  border-radius: 12px; overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55);
-  background: #1A1F36;
-  display: flex; align-items: center; justify-content: center;
-}
-.card-svg { width: 84px; height: 84px; margin: 16px 0 6px; }
-.unit-svg { width: 50px; height: 50px; flex-shrink: 0; }
-.card-svg img, .unit-svg img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-.awakened-aura {
-  box-shadow: 0 0 14px rgba(217, 128, 250, 0.8), inset 0 0 10px rgba(217, 128, 250, 0.45) !important;
-  border-color: #d980fa !important;
-}
-
-.card-name { font-weight: 800; font-size: 0.94rem; text-align: center; }
-.card-role { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; text-align: center; }
+.card-visual { width: 96px; height: 96px; margin: 14px 0 6px; }
+.card-name { font-weight: 800; font-size: 0.92rem; text-align: center; }
+.card-role { font-size: 0.74rem; color: var(--muted); margin-bottom: 6px; text-align: center; }
 .card-passive {
-  font-size: 0.72rem; color: #a29bfe; background: #13172b; padding: 5px 7px;
+  font-size: 0.71rem; color: #a29bfe; background: #13172b; padding: 5px 7px;
   border-radius: 6px; width: 100%; margin-bottom: 7px; text-align: center; line-height: 1.25;
 }
 .card-stats {
@@ -114,10 +119,10 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 .card-actions { display: flex; gap: 5px; width: 100%; flex-wrap: wrap; justify-content: center; }
 
 /* DECK */
-.deck-bar { background: var(--panel); border-radius: 12px; padding: 14px; margin-bottom: 16px; border: 1px solid #2e365e; }
+.deck-bar { background: var(--panel); border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #2e365e; }
 .deck-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
 .deck-slot {
-  background: #121629; border: 2px dashed #394473; border-radius: 10px; padding: 10px; min-height: 115px;
+  background: #121629; border: 2px dashed #394473; border-radius: 10px; padding: 10px; min-height: 118px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; cursor: pointer;
 }
 .deck-slot.filled { border-style: solid; border-color: #2ed573; background: #19223d; }
@@ -139,13 +144,10 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 .rune-slot.equipped { border-style: solid; border-color: var(--gold); background: #1d2342; }
 .active-sets { font-size: 0.82rem; color: #2ed573; font-weight: 700; }
 .rune-inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 300px; overflow-y: auto; }
-.rune-card {
-  background: #121629; border: 2px solid #303966; border-radius: 8px; padding: 8px;
-  font-size: 0.78rem; cursor: pointer; transition: 0.15s;
-}
-.rune-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+.rune-card { background: #121629; border: 2px solid #303966; border-radius: 8px; padding: 8px; font-size: 0.78rem; cursor: pointer; }
+.rune-card:hover { border-color: var(--gold); }
 
-/* BOOSTERS & ANIMATIONS ÉTINCELLES */
+/* BOOSTERS & ÉTINCELLES */
 .booster-zone { text-align: center; padding: 20px; background: var(--panel); border-radius: 14px; }
 .boosters-row { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; margin: 20px 0; }
 .booster-pack {
@@ -154,8 +156,7 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
   border-radius: 16px; border: 4px solid var(--gold);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-weight: 900; font-size: 1.15rem; cursor: pointer;
-  box-shadow: 0 10px 30px rgba(108, 92, 231, 0.45);
-  transition: transform 0.2s;
+  box-shadow: 0 10px 30px rgba(108, 92, 231, 0.45); transition: transform 0.2s;
 }
 .booster-pack:hover { transform: scale(1.05) rotate(-2deg); }
 .booster-ld {
@@ -197,7 +198,9 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 }
 .pull-results { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 20px; }
 
-/* BATTLE */
+/* ==========================================
+   ARÈNE VISUELLE ANIMÉE (FACE-À-FACE + 3 VAGUES)
+   ========================================== */
 .battle-header {
   display: flex; justify-content: space-between; align-items: center;
   background: var(--panel); padding: 12px 16px; border-radius: 12px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;
@@ -206,33 +209,103 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
   background: linear-gradient(90deg, #2d3561, #6c5ce7);
   padding: 8px 14px; border-radius: 8px; margin-bottom: 10px; font-weight: 700; font-size: 0.88rem; text-align: center;
 }
-.battle-status { text-align: center; margin-bottom: 10px; font-weight: 700; color: var(--gold); }
-.battle-field {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-  background: radial-gradient(circle at center, #1e2545, #111526);
-  padding: 18px; border-radius: 14px; border: 2px solid #2e365e;
+
+.arena-stage {
+  border-radius: 16px; border: 2px solid #303966; padding: 16px; position: relative; overflow: hidden;
+  min-height: 360px; display: flex; flex-direction: column; justify-content: space-between;
 }
-.team-col { display: flex; flex-direction: column; gap: 9px; }
-.team-title { font-weight: 800; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
-.unit-row {
-  background: rgba(25, 30, 54, 0.9); border: 2px solid #303966; border-radius: 10px;
-  padding: 8px 10px; display: flex; align-items: center; gap: 10px; transition: 0.15s;
+.theme-water { background: radial-gradient(circle at 70% 40%, #163d5c, #0d1629 75%); }
+.theme-fire  { background: radial-gradient(circle at 70% 40%, #5c1e16, #1a0d14 75%); }
+.theme-wind  { background: radial-gradient(circle at 70% 40%, #154a32, #0d1a1a 75%); }
+.theme-light { background: radial-gradient(circle at 70% 40%, #4d4522, #181726 75%); }
+.theme-dark  { background: radial-gradient(circle at 70% 40%, #371952, #110c1f 75%); }
+
+.arena-top-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: rgba(12, 15, 29, 0.72); padding: 8px 14px; border-radius: 10px; margin-bottom: 14px;
 }
-.unit-row.enemy { cursor: pointer; }
-.unit-row.enemy:hover { border-color: #ff6b81; }
-.unit-row.targeted { border-color: #ff4757; box-shadow: 0 0 12px rgba(255, 71, 87, 0.5); }
-.unit-row.active-turn { border-color: var(--gold); box-shadow: 0 0 14px rgba(254, 202, 87, 0.6); background: #262c52; }
-.unit-row.dead { opacity: 0.3; filter: grayscale(1); pointer-events: none; }
-.unit-info { flex: 1; min-width: 0; }
-.unit-top { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
-.bar-bg { height: 8px; background: #0c0f1d; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+.wave-badge {
+  background: var(--accent); padding: 4px 12px; border-radius: 20px; font-weight: 800; font-size: 0.84rem;
+}
+.battle-status { font-weight: 700; color: var(--gold); font-size: 0.9rem; }
+
+.arena-grid {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; flex: 1;
+}
+.vs-divider { font-size: 1.8rem; opacity: 0.35; text-align: center; }
+.stage-side {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px;
+}
+
+/* PION DE COMBAT */
+.fighter {
+  width: 122px; display: flex; flex-direction: column; align-items: center; position: relative;
+  padding: 8px 6px; border-radius: 12px; background: rgba(15, 18, 33, 0.55);
+  border: 2px solid transparent; transition: transform 0.2s, border-color 0.2s, opacity 0.3s;
+}
+.fighter.boss-unit { width: 158px; background: rgba(25, 15, 35, 0.75); }
+.fighter.enemy { cursor: pointer; }
+.fighter.enemy:hover { border-color: rgba(255, 107, 129, 0.65); }
+.fighter.targeted { border-color: #ff4757; box-shadow: 0 0 16px rgba(255, 71, 87, 0.55); }
+.fighter.active-turn { border-color: var(--gold); box-shadow: 0 0 20px rgba(254, 202, 87, 0.7); }
+.fighter.dead { opacity: 0.22; filter: grayscale(1); pointer-events: none; transform: scale(0.9); }
+
+.fighter-avatar {
+  width: 78px; height: 78px; animation: jellyBreathe 2.6s ease-in-out infinite;
+}
+.fighter.boss-unit .fighter-avatar { width: 112px; height: 112px; }
+.fighter.dead .fighter-avatar { animation: none; }
+
+@keyframes jellyBreathe {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(1.03, 0.97); }
+}
+
+.anim-lunge-right { animation: lungeRight 0.34s ease-out !important; }
+.anim-lunge-left  { animation: lungeLeft 0.34s ease-out !important; }
+.anim-hit         { animation: hitShake 0.34s ease-out !important; }
+
+@keyframes lungeRight {
+  0% { transform: translateX(0); }
+  45% { transform: translateX(42px) scale(1.1); }
+  100% { transform: translateX(0); }
+}
+@keyframes lungeLeft {
+  0% { transform: translateX(0); }
+  45% { transform: translateX(-42px) scale(1.1); }
+  100% { transform: translateX(0); }
+}
+@keyframes hitShake {
+  0%, 100% { transform: translateX(0); filter: none; }
+  25% { transform: translateX(-9px); filter: brightness(2) saturate(2) drop-shadow(0 0 10px red); }
+  65% { transform: translateX(9px); filter: brightness(1.6) drop-shadow(0 0 8px red); }
+}
+
+.fighter-name { font-size: 0.74rem; font-weight: 800; text-align: center; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+.fighter-hp-txt { font-size: 0.68rem; color: var(--muted); margin-bottom: 2px; }
+.bar-bg { width: 100%; height: 7px; background: #0c0f1d; border-radius: 4px; overflow: hidden; margin-bottom: 3px; }
 .hp-fill { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); transition: width 0.25s; }
 .enemy .hp-fill { background: linear-gradient(90deg, #ff6b6b, #ee5253); }
 .atb-fill { height: 100%; background: linear-gradient(90deg, #00d2d3, #54a0ff); transition: width 0.15s; }
-.status-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.badge { font-size: 0.66rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; color: #fff; }
+.status-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 3px; min-height: 16px; }
+.badge { font-size: 0.62rem; font-weight: 800; padding: 1px 4px; border-radius: 4px; color: #fff; }
 .b-buff { background: #2980b9; }
 .b-debuff { background: #c0392b; }
+
+/* CHIFFRES FLOTTANTS */
+.float-txt {
+  position: fixed; font-weight: 900; font-size: 1.15rem; pointer-events: none; z-index: 9999;
+  text-shadow: 0 2px 6px #000; animation: floatUp 0.95s ease-out forwards;
+}
+.ft-dmg  { color: #ff6b6b; }
+.ft-crit { color: #feca57; font-size: 1.4rem; }
+.ft-heal { color: #2ed573; }
+.ft-info { color: #d980fa; font-size: 0.95rem; }
+@keyframes floatUp {
+  0%   { transform: translate(-50%, 0) scale(0.9); opacity: 1; }
+  25%  { transform: translate(-50%, -18px) scale(1.15); opacity: 1; }
+  100% { transform: translate(-50%, -56px) scale(0.95); opacity: 0; }
+}
 
 .battle-controls { margin-top: 14px; display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
 .passive-box { font-size: 0.78rem; color: #a29bfe; margin-top: 4px; }
@@ -248,7 +321,9 @@ main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; }
 .log-box { height: 150px; overflow-y: auto; font-size: 0.78rem; display: flex; flex-direction: column; gap: 4px; }
 .log-entry { padding: 3px 6px; border-radius: 4px; background: #121629; }
 
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .deck-slots { grid-template-columns: repeat(2, 1fr); }
-  .runes-layout, .battle-field, .battle-controls, .skills-grid { grid-template-columns: 1fr; }
+  .arena-grid { grid-template-columns: 1fr; }
+  .vs-divider { display: none; }
+  .runes-layout, .battle-controls, .skills-grid { grid-template-columns: 1fr; }
 }
