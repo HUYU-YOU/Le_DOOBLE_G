@@ -3,21 +3,26 @@
 // ==========================================
 let state = loadState();
 let selectedRuneSlimeUid = null;
+let isSummoning = false;
 
 function defaultState() {
-  const starters = ['zephyr', 'acide', 'volcan', 'bulle', 'granit'].map((id, i) => ({
+  const starterIds = ['molosse_wind', 'recrue_fire', 'crapaud_water', 'barde_light', 'tortue_water'];
+  const starters = starterIds.map((id, i) => ({
     uid: 'u_' + (i + 1),
     id,
     level: 1,
     stars: getSlimeData(id).stars,
-    runes: [null, null, null, null] // 4 slots de runes
+    skillLvl: 0,
+    awakened: false,
+    runes: [null, null, null, null]
   }));
   return {
-    gold: 450,
-    boosters: 5,
-    pvmStage: 1,
-    arenaPts: 1000,
-    nextUid: 10,
+    gold: 600,
+    boosters: 10,     // 10 Vélins Classiques offerts au démarrage !
+    ldBoosters: 1,    // + 1 Vélin Noir & Blanc offert !
+    essences: { fire: 0, water: 0, wind: 0, light: 0, dark: 0 },
+    dungeonProgress: { giant: 1, dragon: 1, hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1 },
+    nextUid: 20,
     nextRuneId: 1,
     collection: starters,
     deck: starters.map(s => s.uid),
@@ -42,27 +47,25 @@ function createRune(forceSet = null, forceStat = null, forceVal = null) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem('slime_tactics_save_v2');
+    const raw = localStorage.getItem('slime_tactics_pvm_v1');
     return raw ? JSON.parse(raw) : defaultState();
   } catch { return defaultState(); }
 }
 
 function saveState() {
-  localStorage.setItem('slime_tactics_save_v2', JSON.stringify(state));
+  localStorage.setItem('slime_tactics_pvm_v1', JSON.stringify(state));
   updateHeader();
 }
 
-function getSlimeData(id) { return SLIME_DB.find(s => s.id === id); }
+function getSlimeData(id) { return SLIME_DB.find(s => s.id === id) || SLIME_DB[0]; }
 
-// Calcul des stats finales (Niveau + Étoiles + Runes + Bonus de Sets)
 function getActiveSets(inst) {
   const counts = {};
   (inst.runes || []).forEach(r => { if (r) counts[r.set] = (counts[r.set] || 0) + 1; });
   const active = [];
   Object.entries(counts).forEach(([setId, count]) => {
     const req = RUNE_SETS[setId].req;
-    const times = Math.floor(count / req);
-    for (let i = 0; i < times; i++) active.push(setId);
+    for (let i = 0; i < Math.floor(count / req); i++) active.push(setId);
   });
   return active;
 }
@@ -78,7 +81,15 @@ function getUnitStats(inst) {
   let def = Math.round(base.def * mult);
   let spd = Math.round(base.spd + (inst.stars - base.stars) * 3);
 
-  // Stats plates des runes
+  // Bonus d'Éveil
+  if (inst.awakened) {
+    hp = Math.round(hp * 1.15);
+    atk = Math.round(atk * 1.15);
+    def = Math.round(def * 1.15);
+    spd += 8;
+  }
+
+  // Runes
   (inst.runes || []).forEach(r => {
     if (!r) return;
     if (r.mainStat === 'hp') hp += r.val;
@@ -87,7 +98,6 @@ function getUnitStats(inst) {
     if (r.mainStat === 'spd') spd += r.val;
   });
 
-  // Bonus de sets
   const sets = getActiveSets(inst);
   sets.forEach(s => {
     if (s === 'energy') hp = Math.round(hp * 1.25);
@@ -99,32 +109,43 @@ function getUnitStats(inst) {
 }
 
 // ==========================================
-// 2. VISUEL SLIME (PRÊT POUR TES ASSETS)
+// 2. VISUEL SLIME (PNG ÉVEILLÉ -> PNG -> SVG)
 // ==========================================
-// Quand tu ajouteras assets/zephyr.png etc., tu pourras juste remplacer par <img src="assets/${slime.id}.png" ...>
-function renderSlimeVisual(slime, size = 80) {
+function renderSlimeVisual(slime, size = 80, awakened = false) {
+  const basePath = `assets/${slime.family}_${slime.elem}.png`;
+  const imgPath = awakened ? `assets/${slime.family}_${slime.elem}_awakened.png` : basePath;
+  const onErr = awakened
+    ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${basePath}';}else{this.style.display='none';this.nextElementSibling.style.display='block';}`
+    : `this.style.display='none'; this.nextElementSibling.style.display='block';`;
+
   const col = ELEMENTS[slime.elem].color;
   const crown = slime.stars === 5
     ? `<polygon points="32,26 38,14 46,22 54,14 60,26" fill="#feca57" stroke="#d35400" stroke-width="2"/>`
     : slime.stars === 4 ? `<circle cx="46" cy="18" r="5" fill="#fff" opacity="0.85"/>` : '';
 
+  const fallbackSvg = `
+    <svg style="display:none;" width="${size}" height="${size}" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="46" cy="80" rx="30" ry="7" fill="rgba(0,0,0,0.35)"/>
+      <path d="M16,66 C16,38 28,24 46,24 C64,24 76,38 76,66 C76,76 64,79 46,79 C28,79 16,76 16,66 Z"
+            fill="${col}" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
+      <ellipse cx="33" cy="40" rx="8" ry="4" transform="rotate(-25 33 40)" fill="rgba(255,255,255,0.45)"/>
+      <circle cx="35" cy="54" r="5" fill="#111"/>
+      <circle cx="57" cy="54" r="5" fill="#111"/>
+      <circle cx="33.5" cy="52.5" r="1.8" fill="#fff"/>
+      <circle cx="55.5" cy="52.5" r="1.8" fill="#fff"/>
+      <path d="M40,63 Q46,68 52,63" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      ${crown}
+    </svg>`;
+
   return `
-  <svg width="${size}" height="${size}" viewBox="0 0 92 92" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="46" cy="80" rx="30" ry="7" fill="rgba(0,0,0,0.35)"/>
-    <path d="M16,66 C16,38 28,24 46,24 C64,24 76,38 76,66 C76,76 64,79 46,79 C28,79 16,76 16,66 Z"
-          fill="${col}" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
-    <ellipse cx="33" cy="40" rx="8" ry="4" transform="rotate(-25 33 40)" fill="rgba(255,255,255,0.45)"/>
-    <circle cx="35" cy="54" r="5" fill="#111"/>
-    <circle cx="57" cy="54" r="5" fill="#111"/>
-    <circle cx="33.5" cy="52.5" r="1.8" fill="#fff"/>
-    <circle cx="55.5" cy="52.5" r="1.8" fill="#fff"/>
-    <path d="M40,63 Q46,68 52,63" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    ${crown}
-  </svg>`;
+    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+      <img src="${imgPath}" alt="${slime.name}" onerror="${onErr}" />
+      ${fallbackSvg}
+    </div>`;
 }
 
 // ==========================================
-// 3. NAVIGATION, DECK & COLLECTION
+// 3. NAVIGATION, DECK, LEVEL UP, SKILL-UP & ÉVEIL
 // ==========================================
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -134,18 +155,57 @@ function switchTab(name) {
   document.querySelectorAll('nav button')[idx].classList.add('active');
   if (name === 'deck') renderDeckAndCollection();
   if (name === 'runes') renderRunesTab();
+  if (name === 'battle') updateDungeonUI();
 }
 
 function updateHeader() {
   document.getElementById('res-gold').textContent = state.gold;
   document.getElementById('res-boosters').textContent = state.boosters;
+  document.getElementById('res-ld').textContent = state.ldBoosters || 0;
   document.getElementById('res-runes').textContent = state.runes.length;
-  document.getElementById('res-pvm').textContent = state.pvmStage;
-  document.getElementById('res-arena').textContent = state.arenaPts;
+}
+
+function findSkillUpFood(inst) {
+  const fam = getSlimeData(inst.id).family;
+  return state.collection.find(c =>
+    c.uid !== inst.uid && !state.deck.includes(c.uid) && getSlimeData(c.id).family === fam
+  );
+}
+
+function skillUpUnit(uid) {
+  const inst = state.collection.find(c => c.uid === uid);
+  if (!inst || (inst.skillLvl || 0) >= 5) return;
+  const food = findSkillUpFood(inst);
+  if (!food) return alert('Aucun doublon de la même famille disponible hors deck !');
+  (food.runes || []).forEach(r => { if (r) state.runes.push(r); });
+  state.collection = state.collection.filter(c => c.uid !== food.uid);
+  inst.skillLvl = (inst.skillLvl || 0) + 1;
+  saveState();
+  renderDeckAndCollection();
+}
+
+function awakenUnit(uid) {
+  const inst = state.collection.find(c => c.uid === uid);
+  if (!inst || inst.awakened) return;
+  const data = getSlimeData(inst.id);
+  const cost = AWAKEN_COST[data.stars] || 15;
+  if ((state.essences[data.elem] || 0) < cost) {
+    return alert(`Il te faut ${cost} Essences ${ELEMENTS[data.elem].name}. Farme le Hall correspondant !`);
+  }
+  state.essences[data.elem] -= cost;
+  inst.awakened = true;
+  saveState();
+  renderDeckAndCollection();
 }
 
 function renderDeckAndCollection() {
   document.getElementById('deck-count').textContent = state.deck.length;
+  document.getElementById('col-count').textContent = state.collection.length;
+
+  document.getElementById('essences-bar').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
+    `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0}</div>`
+  ).join('');
+
   const slotsEl = document.getElementById('deck-slots');
   slotsEl.innerHTML = '';
   for (let i = 0; i < 5; i++) {
@@ -154,9 +214,11 @@ function renderDeckAndCollection() {
       const data = getSlimeData(inst.id);
       slotsEl.innerHTML += `
         <div class="deck-slot filled" onclick="toggleDeck('${inst.uid}')">
-          ${renderSlimeVisual(data, 52)}
-          <div style="font-weight:800; margin-top:4px;">${data.name}</div>
-          <div style="font-size:0.74rem; color:var(--gold);">Nv.${inst.level} • ${'★'.repeat(inst.stars)}</div>
+          <div class="unit-svg ${inst.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(data, 50, inst.awakened)}</div>
+          <div style="font-weight:800; margin-top:4px; font-size:0.78rem;">${data.name}</div>
+          <div style="font-size:0.72rem;" class="${inst.awakened ? 'stars-awakened' : ''}">
+            Nv.${inst.level} • ${'★'.repeat(inst.stars)}
+          </div>
         </div>`;
     } else {
       slotsEl.innerHTML += `<div class="deck-slot">Slot ${i + 1}<br><span class="muted-sm">Vide</span></div>`;
@@ -165,7 +227,7 @@ function renderDeckAndCollection() {
 
   const grid = document.getElementById('collection-grid');
   grid.innerHTML = '';
-  const sorted = [...state.collection].sort((a, b) => b.stars - a.stars || b.level - a.level);
+  const sorted = [...state.collection].sort((a, b) => b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level);
 
   sorted.forEach(inst => {
     const data = getSlimeData(inst.id);
@@ -173,14 +235,18 @@ function renderDeckAndCollection() {
     const inDeck = state.deck.includes(inst.uid);
     const lvlCost = inst.level * 40;
     const evolveCost = inst.stars * 200;
+    const skLvl = inst.skillLvl || 0;
+    const hasFood = skLvl < 5 && !!findSkillUpFood(inst);
+    const awCost = AWAKEN_COST[data.stars] || 15;
+    const canAwaken = !inst.awakened && (state.essences[data.elem] || 0) >= awCost;
 
     grid.innerHTML += `
-      <div class="card r${data.stars} ${inDeck ? 'in-deck' : ''}">
+      <div class="card r${data.stars} ${inDeck ? 'in-deck' : ''} ${inst.awakened ? 'awakened' : ''}">
         <span class="card-elem" style="background:${ELEMENTS[data.elem].color};">${ELEMENTS[data.elem].name}</span>
-        <span class="card-stars">${'★'.repeat(inst.stars)}</span>
-        <div class="card-svg">${renderSlimeVisual(data, 80)}</div>
+        <span class="card-stars ${inst.awakened ? 'stars-awakened' : ''}">${'★'.repeat(inst.stars)}</span>
+        <div class="card-svg ${inst.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(data, 84, inst.awakened)}</div>
         <div class="card-name">${data.name}</div>
-        <div class="card-role">${data.role} • Nv.${inst.level}</div>
+        <div class="card-role">${data.role} • Nv.${inst.level} • Skill +${skLvl}/5</div>
         <div class="card-passive"><b>Passif :</b> ${data.passive.desc}</div>
         <div class="card-stats">
           <div>❤️ ${st.hp}</div><div>⚔️ ${st.atk}</div>
@@ -196,6 +262,14 @@ function renderDeckAndCollection() {
           ${inst.stars < 6 ? `
             <button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${state.gold < evolveCost ? 'disabled' : ''}>
               +★ (${evolveCost}🟡)
+            </button>` : ''}
+          ${!inst.awakened ? `
+            <button class="btn btn-sm" style="background:#9b59b6;" onclick="awakenUnit('${inst.uid}')" ${!canAwaken ? 'disabled' : ''}>
+              ✨ Éveil (${awCost})
+            </button>` : ''}
+          ${hasFood ? `
+            <button class="btn btn-sm" style="background:#8e44ad;" onclick="skillUpUnit('${inst.uid}')">
+              ⚡ Skill-Up
             </button>` : ''}
         </div>
       </div>`;
@@ -233,22 +307,19 @@ function evolveUnit(uid) {
 }
 
 // ==========================================
-// 4. SYSTÈME DE RUNES (ÉQUIPER / DÉSÉQUIPER)
+// 4. SYSTÈME DE RUNES
 // ==========================================
 function renderRunesTab() {
-  if (!selectedRuneSlimeUid && state.collection.length > 0) {
-    selectedRuneSlimeUid = state.collection[0].uid;
-  }
+  if (!selectedRuneSlimeUid && state.collection.length > 0) selectedRuneSlimeUid = state.collection[0].uid;
 
-  const listEl = document.getElementById('rune-slime-list');
-  listEl.innerHTML = state.collection.map(inst => {
+  document.getElementById('rune-slime-list').innerHTML = state.collection.map(inst => {
     const data = getSlimeData(inst.id);
     const sel = inst.uid === selectedRuneSlimeUid ? 'selected' : '';
     return `
       <div class="rune-slime-item ${sel}" onclick="selectRuneSlime('${inst.uid}')">
-        ${renderSlimeVisual(data, 40)}
+        <div class="unit-svg" style="width:40px;height:40px;">${renderSlimeVisual(data, 40, inst.awakened)}</div>
         <div>
-          <div style="font-weight:700; font-size:0.86rem;">${data.name}</div>
+          <div style="font-weight:700; font-size:0.84rem;">${data.name}</div>
           <div class="muted-sm">Nv.${inst.level} • ${(inst.runes || []).filter(Boolean).length}/4 Runes</div>
         </div>
       </div>`;
@@ -264,47 +335,38 @@ function renderRunesTab() {
     ? 'Sets actifs : ' + sets.map(s => RUNE_SETS[s].name).join(', ')
     : 'Aucun set actif';
 
-  // 4 slots
   document.getElementById('rune-slots').innerHTML = (inst.runes || [null, null, null, null]).map((r, i) => {
     if (!r) return `<div class="rune-slot">Slot ${i + 1}<br><span class="muted-sm">Vide</span></div>`;
     const rs = RUNE_SETS[r.set];
     return `
-      <div class="rune-slot equipped" onclick="unequipRune(${i})" title="Cliquer pour retirer">
+      <div class="rune-slot equipped" onclick="unequipRune(${i})">
         <div style="color:${rs.color}; font-weight:800;">${rs.name}</div>
         <div style="font-weight:700;">+${r.val} ${r.mainStat.toUpperCase()}</div>
         <div class="muted-sm">(Retirer)</div>
       </div>`;
   }).join('');
 
-  // Inventaire
   const invEl = document.getElementById('rune-inventory');
-  if (state.runes.length === 0) {
-    invEl.innerHTML = '<div class="muted-sm">Aucune rune en stock. Lance des Donjons PvM pour en farmer !</div>';
-  } else {
-    invEl.innerHTML = state.runes.map(r => {
-      const rs = RUNE_SETS[r.set];
-      return `
-        <div class="rune-card" onclick="equipRune('${r.rid}')">
-          <div style="color:${rs.color}; font-weight:800;">💎 ${rs.name}</div>
-          <div style="font-weight:700; margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
-          <div class="muted-sm">${rs.desc}</div>
-        </div>`;
-    }).join('');
-  }
+  invEl.innerHTML = state.runes.length === 0
+    ? '<div class="muted-sm">Aucune rune en stock. Farme Géant ou Dragon !</div>'
+    : state.runes.map(r => {
+        const rs = RUNE_SETS[r.set];
+        return `
+          <div class="rune-card" onclick="equipRune('${r.rid}')">
+            <div style="color:${rs.color}; font-weight:800;">💎 ${rs.name}</div>
+            <div style="font-weight:700; margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
+            <div class="muted-sm">${rs.desc}</div>
+          </div>`;
+      }).join('');
 }
 
-function selectRuneSlime(uid) {
-  selectedRuneSlimeUid = uid;
-  renderRunesTab();
-}
+function selectRuneSlime(uid) { selectedRuneSlimeUid = uid; renderRunesTab(); }
 
 function equipRune(rid) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
-  if (!inst.runes) inst.runes = [null, null, null, null];
   const emptyIdx = inst.runes.findIndex(r => r === null);
-  if (emptyIdx === -1) return alert('Les 4 slots de runes sont pleins ! Retire une rune d’abord.');
-
+  if (emptyIdx === -1) return alert('Les 4 slots de runes sont pleins !');
   const rIdx = state.runes.findIndex(r => r.rid === rid);
   if (rIdx === -1) return;
   inst.runes[emptyIdx] = state.runes.splice(rIdx, 1)[0];
@@ -322,54 +384,120 @@ function unequipRune(slotIdx) {
 }
 
 // ==========================================
-// 5. BOOSTERS (GACHA)
+// 5. INVOCATIONS (CLASSIQUE & L&D + ÉTINCELLES)
 // ==========================================
-function buyBooster() {
-  if (state.gold < 150) return alert('Pas assez de Gelée (150 requis) !');
-  state.gold -= 150;
-  state.boosters++;
+function buyBooster(type) {
+  const cost = type === 'ld' ? 600 : 150;
+  if (state.gold < cost) return alert(`Pas assez de Gelée (${cost} requis) !`);
+  state.gold -= cost;
+  if (type === 'ld') state.ldBoosters = (state.ldBoosters || 0) + 1;
+  else state.boosters++;
   saveState();
 }
 
-function openBoosters(count) {
-  if (state.boosters < count) return alert('Pas assez de Boosters !');
-  state.boosters -= count;
+function rollRarity() {
+  const r = Math.random();
+  if (r < 0.005) return 5; // 1 / 200 (0.5%)
+  if (r < 0.105) return 4; // 1 / 10  (10%)
+  return 3;                // 89.5%
+}
 
-  const pack = document.getElementById('booster-pack');
-  pack.classList.remove('shake');
-  void pack.offsetWidth;
-  pack.classList.add('shake');
-
-  const resultsEl = document.getElementById('pull-results');
-  resultsEl.innerHTML = '';
-
+function spawnSparks(el, color, count = 20) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
   for (let i = 0; i < count; i++) {
-    const r = Math.random();
-    const rarity = r < 0.05 ? 5 : r < 0.28 ? 4 : 3;
-    const pool = SLIME_DB.filter(s => s.stars === rarity);
-    const pulled = pool[Math.floor(Math.random() * pool.length)];
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 60 + Math.random() * 140;
+    s.style.left = cx + 'px';
+    s.style.top = cy + 'px';
+    s.style.background = color;
+    s.style.boxShadow = `0 0 10px ${color}`;
+    s.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    s.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+}
 
+function openBooster(type, count) {
+  if (isSummoning) return;
+  const isLD = type === 'ld';
+  const stock = isLD ? (state.ldBoosters || 0) : state.boosters;
+  if (stock < count) return alert(`Pas assez de Vélins ${isLD ? 'Noir & Blanc' : 'Classiques'} !`);
+
+  if (isLD) state.ldBoosters -= count;
+  else state.boosters -= count;
+  saveState();
+
+  const pulls = [];
+  for (let i = 0; i < count; i++) {
+    const rarity = rollRarity();
+    const elemFilter = isLD ? ['light', 'dark'] : ['fire', 'water', 'wind'];
+    let pool = SLIME_DB.filter(s => elemFilter.includes(s.elem) && s.stars === rarity);
+    if (pool.length === 0) pool = SLIME_DB.filter(s => elemFilter.includes(s.elem));
+    const pulled = pool[Math.floor(Math.random() * pool.length)];
+    pulls.push(pulled);
     state.collection.push({
       uid: 'u_' + (++state.nextUid),
-      id: pulled.id, level: 1, stars: pulled.stars,
+      id: pulled.id, level: 1, stars: pulled.stars, skillLvl: 0, awakened: false,
       runes: [null, null, null, null]
     });
+  }
 
-    resultsEl.innerHTML += `
-      <div class="card r${pulled.stars}" style="width:180px;">
+  const maxStars = Math.max(...pulls.map(p => p.stars));
+  const packEl = document.getElementById(isLD ? 'pack-ld' : 'pack-classic');
+  const msgEl = document.getElementById('summon-msg');
+  const resultsEl = document.getElementById('pull-results');
+
+  isSummoning = true;
+  resultsEl.innerHTML = '';
+  packEl.classList.remove('shake', 'lightning-4', 'lightning-5');
+  void packEl.offsetWidth;
+
+  let delay = 550;
+  let sparkInterval = null;
+
+  if (maxStars === 5) {
+    delay = 2800;
+    packEl.classList.add('lightning-5');
+    msgEl.textContent = '⚡✨ ÉCLAIR DORÉ ! UN 5★ NATIF ARRIVE... ✨⚡';
+    sparkInterval = setInterval(() => spawnSparks(packEl, '#f1c40f', 16), 280);
+  } else if (maxStars === 4) {
+    delay = 2100;
+    packEl.classList.add('lightning-4');
+    msgEl.textContent = '⚡ ÉTINCELLE ! UNE CARTE 4★... ⚡';
+    sparkInterval = setInterval(() => spawnSparks(packEl, '#d980fa', 12), 320);
+  } else {
+    packEl.classList.add('shake');
+    msgEl.textContent = 'Ouverture...';
+  }
+
+  setTimeout(() => {
+    clearInterval(sparkInterval);
+    packEl.classList.remove('shake', 'lightning-4', 'lightning-5');
+    if (maxStars >= 4) spawnSparks(packEl, maxStars === 5 ? '#ffeaa7' : '#d980fa', 35);
+    msgEl.textContent = maxStars === 5 ? '🌟 INCROYABLE ! 5★ NATIF OBTENU ! 🌟' : maxStars === 4 ? '✨ Superbe 4★ obtenu !' : '';
+
+    resultsEl.innerHTML = pulls.map(pulled => `
+      <div class="card r${pulled.stars}" style="width:175px;">
         <span class="card-elem" style="background:${ELEMENTS[pulled.elem].color};">${ELEMENTS[pulled.elem].name}</span>
         <span class="card-stars">${'★'.repeat(pulled.stars)}</span>
-        <div class="card-svg">${renderSlimeVisual(pulled, 76)}</div>
+        <div class="card-svg">${renderSlimeVisual(pulled, 84, false)}</div>
         <div class="card-name">${pulled.name}</div>
         <div class="card-role">${pulled.role}</div>
         ${pulled.stars === 5 ? '<div style="color:var(--gold);font-weight:900;font-size:0.8rem;">✨ 5★ NATIF ! ✨</div>' : ''}
-      </div>`;
-  }
-  saveState();
+      </div>`).join('');
+
+    saveState();
+    isSummoning = false;
+  }, delay);
 }
 
 // ==========================================
-// 6. COMBAT 5v5, PASSIFS, RUNES & LOOP
+// 6. DONJONS PvM, LOOP & MOTEUR DE COMBAT
 // ==========================================
 const STATUS_INFO = {
   defBreak: { label: 'BRK DEF', type: 'debuff' },
@@ -379,37 +507,42 @@ const STATUS_INFO = {
   immunity: { label: 'IMMUN',   type: 'buff' }
 };
 
-let loopState = { active: false, current: 0, total: 0, wins: 0, gold: 0, runes: 0 };
+let loopState = { active: false, current: 0, total: 0, wins: 0, gold: 0, loot: 0 };
+let battle = { active: false, dungeonId: 'giant', floor: 1, allies: [], enemies: [], turnUnit: null, targetId: null, auto: false, speed: 1, timer: null };
 
-let battle = {
-  active: false, mode: 'pvm',
-  allies: [], enemies: [],
-  turnUnit: null, targetId: null,
-  auto: false, speed: 1, timer: null
-};
+function updateDungeonUI() {
+  const dId = document.getElementById('dungeon-select')?.value || 'giant';
+  const maxFloor = state.dungeonProgress[dId] || 1;
+  const floorSel = document.getElementById('floor-select');
+  if (!floorSel) return;
+
+  const prev = parseInt(floorSel.value, 10) || maxFloor;
+  floorSel.innerHTML = '';
+  for (let f = 1; f <= maxFloor; f++) {
+    floorSel.innerHTML += `<option value="${f}" ${f === Math.min(prev, maxFloor) ? 'selected' : ''}>Étage B${f}</option>`;
+  }
+  document.getElementById('dungeon-info').textContent = DUNGEONS[dId].desc;
+}
 
 function makeBattleUnit(inst, side, idx) {
   const data = getSlimeData(inst.id);
   const st = getUnitStats(inst);
   const u = {
     bid: `${side}_${idx}`, side, name: data.name, elem: data.elem, data,
+    awakened: !!inst.awakened, skillLvl: inst.skillLvl || 0,
     maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, spd: st.spd,
-    sets: st.sets || [],
-    atb: Math.random() * 12,
-    cds: [0, 0, 0],
-    statuses: {}
+    sets: st.sets || [], hitCounter: 0,
+    atb: Math.random() * 12, cds: [0, 0, 0], statuses: {}
   };
-  // Passifs de début de combat
   if (data.passive.id === 'tailwind') u.atb += 15;
   if (data.passive.id === 'bubble_shield') u.statuses.immunity = 1;
   return u;
 }
 
-function startBattle(mode, loopCount = 1) {
+function startBattle(loopCount = 1) {
   if (state.deck.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
-
   if (loopCount > 1) {
-    loopState = { active: true, current: 1, total: loopCount, wins: 0, gold: 0, runes: 0 };
+    loopState = { active: true, current: 1, total: loopCount, wins: 0, gold: 0, loot: 0 };
     battle.auto = true;
     document.getElementById('btn-auto').textContent = '🤖 Auto : ON';
     document.getElementById('btn-stop-loop').style.display = 'inline-block';
@@ -417,9 +550,8 @@ function startBattle(mode, loopCount = 1) {
     document.getElementById('loop-banner').style.display = 'none';
     document.getElementById('btn-stop-loop').style.display = 'none';
   }
-
   updateLoopBanner();
-  launchSingleFight(mode);
+  launchSingleFight();
 }
 
 function stopLoop() {
@@ -432,28 +564,39 @@ function updateLoopBanner() {
   const b = document.getElementById('loop-banner');
   if (!loopState.active) return;
   b.style.display = 'block';
-  b.textContent = `🔁 REPEAT BATTLE : Combat ${loopState.current}/${loopState.total} • Victoires : ${loopState.wins} • Butin : +${loopState.gold}🟡, +${loopState.runes}💎`;
+  b.textContent = `🔁 REPEAT BATTLE : Combat ${loopState.current}/${loopState.total} • Victoires : ${loopState.wins} • Butin : +${loopState.gold}🟡, +${loopState.loot} drops`;
 }
 
-function launchSingleFight(mode) {
+function launchSingleFight() {
   clearTimeout(battle.timer);
-  const allies = state.deck.map((uid, i) => makeBattleUnit(state.collection.find(c => c.uid === uid), 'ally', i));
-  const enemyLvl = mode === 'pvm' ? state.pvmStage * 2 : Math.max(2, Math.floor((state.arenaPts - 900) / 40));
+  const dungeonId = document.getElementById('dungeon-select').value;
+  const floor = parseInt(document.getElementById('floor-select').value, 10) || 1;
+  const d = DUNGEONS[dungeonId];
+  const scale = 1 + (floor - 1) * 0.28;
 
-  const enemies = [];
-  for (let i = 0; i < 5; i++) {
-    const tpl = SLIME_DB[Math.floor(Math.random() * SLIME_DB.length)];
-    enemies.push(makeBattleUnit({ id: tpl.id, level: enemyLvl, stars: tpl.stars, runes: [] }, 'enemy', i));
-  }
+  const allies = state.deck.map((uid, i) => makeBattleUnit(state.collection.find(c => c.uid === uid), 'ally', i));
+  const makeBossOrCrystal = (tpl, idx) => ({
+    bid: `enemy_${idx}`, side: 'enemy', name: tpl.name, elem: tpl.elem, data: tpl,
+    awakened: false, skillLvl: 0, sets: [], hitCounter: 0,
+    maxHp: Math.round(tpl.hp * scale), hp: Math.round(tpl.hp * scale),
+    atk: Math.round(tpl.atk * scale), def: Math.round(tpl.def * scale),
+    spd: Math.round(tpl.spd + floor * 2),
+    atb: Math.random() * 10, cds: [0, 0, 0], statuses: {}
+  });
+
+  const enemies = [
+    makeBossOrCrystal(d.crystals[0], 0),
+    makeBossOrCrystal(d.boss, 1),
+    makeBossOrCrystal(d.crystals[1], 2)
+  ];
 
   battle = {
-    active: true, mode, allies, enemies,
-    turnUnit: null, targetId: enemies[0].bid,
+    active: true, dungeonId, floor, allies, enemies,
+    turnUnit: null, targetId: 'enemy_1',
     auto: battle.auto, speed: battle.speed, timer: null
   };
-
   document.getElementById('battle-log').innerHTML = '';
-  logMsg(`⚔️ Combat ${mode === 'pvm' ? 'Donjon Étage ' + state.pvmStage : 'Arène PvP'} lancé !`);
+  logMsg(`🏰 ${d.name} — Étage B${floor} !`);
   renderBattle();
   nextTurn();
 }
@@ -489,9 +632,7 @@ function nextTurn(forcedActor = null) {
     const allAlive = [...aliveAllies, ...aliveEnemies];
     let ready = allAlive.filter(u => u.atb >= 100);
     while (ready.length === 0) {
-      allAlive.forEach(u => {
-        u.atb += (u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08;
-      });
+      allAlive.forEach(u => { u.atb += (u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08; });
       ready = allAlive.filter(u => u.atb >= 100);
     }
     ready.sort((a, b) => b.atb - a.atb);
@@ -502,9 +643,8 @@ function nextTurn(forcedActor = null) {
   battle.turnUnit = actor;
   actor.cds = actor.cds.map(c => Math.max(0, c - 1));
 
-  // Passif début de tour : Aura Royale (Gelée Royale)
   if (actor.data.passive.id === 'royal_aura') {
-    const team = (actor.side === 'ally' ? aliveAllies : aliveEnemies);
+    const team = actor.side === 'ally' ? aliveAllies : aliveEnemies;
     const lowest = [...team].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
     if (lowest && lowest.hp < lowest.maxHp) {
       const heal = Math.round(lowest.maxHp * 0.12);
@@ -534,7 +674,8 @@ function runAI(actor) {
   if (!battle.active || battle.turnUnit !== actor) return;
   let skillIdx = actor.cds[2] === 0 ? 2 : actor.cds[1] === 0 ? 1 : 0;
   const opponents = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
-  const target = opponents.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+  const target = (actor.side === 'ally' && battle.enemies.find(e => e.bid === 'enemy_1' && e.hp > 0))
+    || opponents.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   executeSkill(actor, skillIdx, target);
 }
 
@@ -547,7 +688,9 @@ function playerCast(skillIdx) {
 
 function executeSkill(actor, skillIdx, target) {
   const skill = actor.data.skills[skillIdx];
-  actor.cds[skillIdx] = skill.cd;
+  const skillPowerMult = 1 + (actor.skillLvl || 0) * 0.10;
+  const cdReduction = (skillIdx === 2 && actor.skillLvl >= 5) ? 1 : 0;
+  actor.cds[skillIdx] = Math.max(0, skill.cd - cdReduction);
 
   const allies = (actor.side === 'ally' ? battle.allies : battle.enemies).filter(u => u.hp > 0);
   const enemies = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
@@ -556,7 +699,7 @@ function executeSkill(actor, skillIdx, target) {
   if (skill.type === 'allies') {
     allies.forEach(a => {
       if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k].type === 'debuff') delete a.statuses[k]; });
-      if (skill.healPct) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * skill.healPct));
+      if (skill.healPct) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * skill.healPct * skillPowerMult));
       if (skill.atbBoost) a.atb = Math.min(100, a.atb + skill.atbBoost);
       if (skill.buff) a.statuses[skill.buff.id] = skill.buff.dur;
     });
@@ -573,20 +716,30 @@ function executeSkill(actor, skillIdx, target) {
 
       const defVal = t.def * (t.statuses.defBreak ? 0.3 : 1.0);
       let elemMult = ELEMENTS[actor.elem].beats === t.elem ? 1.2 : (ELEMENTS[t.elem].beats === actor.elem ? 0.85 : 1.0);
-      let bonus = 1.0;
+      let bonus = skillPowerMult;
 
-      // Passifs offensifs
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
       let isCrit = false;
       if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) { bonus += 0.50; isCrit = true; }
 
       let rawDmg = (atkVal * skill.mult * elemMult * bonus) * (150 / (150 + defVal));
-      // Passif défensif : Peau de Pierre
-      if (t.data.passive.id === 'stone_skin') rawDmg *= 0.80;
+      if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
 
       const finalDmg = Math.max(15, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
       t.hp = Math.max(0, t.hp - finalDmg);
       logMsg(`   💥 ${t.name} -${finalDmg} PV${isCrit ? ' (CRIT!)' : ''}${t.hp === 0 ? ' ☠️' : ''}`);
+
+      if (t.hp > 0 && t.data.passive.id === 'giant_counter') {
+        t.hitCounter = (t.hitCounter || 0) + 1;
+        if (t.hitCounter >= 5) {
+          t.hitCounter = 0;
+          logMsg(`   🗿 [CONTRE-ATTAQUE] ${t.name} frappe toute ton équipe !`);
+          battle.allies.filter(a => a.hp > 0).forEach(a => {
+            const cDmg = Math.max(20, Math.round(t.atk * 0.9 * (150 / (150 + a.def))));
+            a.hp = Math.max(0, a.hp - cDmg);
+          });
+        }
+      }
 
       if (t.hp === 0 && actor.data.passive.id === 'reaper') {
         actor.atb = Math.min(100, actor.atb + 50);
@@ -597,7 +750,6 @@ function executeSkill(actor, skillIdx, target) {
         if (t.data.passive.id === 'shadow_step') t.atb = Math.min(100, t.atb + 15);
         if (skill.atbDrain) t.atb = Math.max(0, t.atb - skill.atbDrain);
 
-        // Debuff du sort (+ Passif Corrosif)
         if (skill.debuff) {
           const chance = skill.debuff.chance + (actor.data.passive.id === 'corrosive' ? 0.15 : 0);
           if (Math.random() < chance && !t.statuses.immunity) {
@@ -605,7 +757,6 @@ function executeSkill(actor, skillIdx, target) {
             logMsg(`   🔻 ${t.name} reçoit ${STATUS_INFO[skill.debuff.id].label}`);
           }
         }
-        // Set Rune Désespoir (25% Stun)
         if (actor.sets.includes('despair') && !t.statuses.immunity && Math.random() < 0.25) {
           t.statuses.stun = 1;
           logMsg(`   💎 [Désespoir] ${t.name} est étourdi !`);
@@ -617,7 +768,6 @@ function executeSkill(actor, skillIdx, target) {
   tickStatuses(actor);
   renderBattle();
 
-  // Set Rune Violent (22% rejouer un tour !)
   if (actor.hp > 0 && actor.sets.includes('violent') && Math.random() < 0.22) {
     logMsg(`   🔥 [VIOLENT] ${actor.name} obtient un tour supplémentaire !`);
     battle.timer = setTimeout(() => nextTurn(actor), 550 / battle.speed);
@@ -639,50 +789,55 @@ function endBattle(win) {
   battle.turnUnit = null;
 
   if (win) {
-    const goldGain = battle.mode === 'pvm' ? 75 + state.pvmStage * 20 : 120;
+    const d = DUNGEONS[battle.dungeonId];
+    const goldGain = 70 + battle.floor * 35;
     state.gold += goldGain;
 
-    let runeDropped = false;
-    if (battle.mode === 'pvm') {
-      state.pvmStage++;
-      if (Math.random() < 0.65) { // 65% de chance de drop une Rune en Donjon
-        state.runes.push(createRune());
-        runeDropped = true;
-      }
-    } else {
-      state.arenaPts += 25;
+    if (battle.floor === state.dungeonProgress[battle.dungeonId] && battle.floor < 10) {
+      state.dungeonProgress[battle.dungeonId]++;
+      updateDungeonUI();
+    }
+
+    let lootMsg = '';
+    let lootCount = 0;
+
+    if (d.essenceDrop) {
+      const qty = 2 + Math.floor(battle.floor * 0.9);
+      state.essences[d.essenceDrop] = (state.essences[d.essenceDrop] || 0) + qty;
+      lootMsg = ` +${qty} Essences ${ELEMENTS[d.essenceDrop].name} ✨`;
+      lootCount = qty;
+    } else if (Math.random() < (0.70 + battle.floor * 0.03)) {
+      const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
+      const r = createRune(dropSet);
+      r.val = Math.round(r.val * (1 + (battle.floor - 1) * 0.12));
+      state.runes.push(r);
+      lootMsg = ` + Rune ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()}) 💎`;
+      lootCount = 1;
     }
 
     if (loopState.active) {
       loopState.wins++;
       loopState.gold += goldGain;
-      if (runeDropped) loopState.runes++;
+      loopState.loot += lootCount;
     }
-
-    document.getElementById('battle-status').textContent =
-      `🏆 VICTOIRE ! +${goldGain}🟡${runeDropped ? ' +1 Rune 💎' : ''}`;
+    document.getElementById('battle-status').textContent = `🏆 VICTOIRE ! +${goldGain}🟡${lootMsg}`;
   } else {
-    if (battle.mode === 'pvp') state.arenaPts = Math.max(800, state.arenaPts - 10);
-    document.getElementById('battle-status').textContent = `💀 DÉFAITE...`;
+    document.getElementById('battle-status').textContent = `💀 DÉFAITE... Améliore tes Slimes, tes Runes ou éveille-les !`;
   }
 
   saveState();
   renderBattle();
 
-  // Gestion de la Loop (Repeat Battle)
   if (loopState.active) {
     updateLoopBanner();
     if (loopState.current < loopState.total) {
       loopState.current++;
-      battle.timer = setTimeout(() => {
-        updateLoopBanner();
-        launchSingleFight(battle.mode);
-      }, 1200 / battle.speed);
+      battle.timer = setTimeout(() => { updateLoopBanner(); launchSingleFight(); }, 1200 / battle.speed);
     } else {
       loopState.active = false;
       document.getElementById('btn-stop-loop').style.display = 'none';
       document.getElementById('loop-banner').textContent =
-        `✅ LOOP TERMINÉE (${loopState.wins}/${loopState.total} victoires) — Total : +${loopState.gold}🟡 et +${loopState.runes}💎 !`;
+        `✅ LOOP TERMINÉE (${loopState.wins}/${loopState.total} victoires) — Total : +${loopState.gold}🟡 et +${loopState.loot} drops !`;
     }
   }
 }
@@ -691,8 +846,7 @@ function selectTarget(bid) { battle.targetId = bid; renderBattle(); }
 
 function renderBattle() {
   const renderList = (units, containerId, isEnemy) => {
-    const el = document.getElementById(containerId);
-    el.innerHTML = units.map(u => {
+    document.getElementById(containerId).innerHTML = units.map(u => {
       const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
       const atbPct = Math.min(100, Math.round(u.atb));
       const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
@@ -703,7 +857,7 @@ function renderBattle() {
       return `
         <div class="unit-row ${isEnemy ? 'enemy' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}"
              ${isEnemy ? `onclick="selectTarget('${u.bid}')"` : ''}>
-          <div class="unit-svg">${renderSlimeVisual(u.data, 48)}</div>
+          <div class="unit-svg ${u.awakened ? 'awakened-aura' : ''}">${renderSlimeVisual(u.data, 50, u.awakened)}</div>
           <div class="unit-info">
             <div class="unit-top"><span>${u.name}</span><span>${u.hp}/${u.maxHp}</span></div>
             <div class="bar-bg"><div class="hp-fill" style="width:${hpPct}%"></div></div>
@@ -729,7 +883,7 @@ function renderBattle() {
     return;
   }
 
-  titleEl.textContent = `Sorts de ${actor.name} (${ELEMENTS[actor.elem].name})`;
+  titleEl.textContent = `Sorts de ${actor.name} (Skill +${actor.skillLvl})`;
   passiveEl.textContent = `Passif (${actor.data.passive.name}) : ${actor.data.passive.desc}`;
   skillsGrid.innerHTML = actor.data.skills.map((s, idx) => `
     <button class="skill-btn" onclick="playerCast(${idx})" ${actor.cds[idx] > 0 ? 'disabled' : ''}>
@@ -745,3 +899,4 @@ function renderBattle() {
 // INIT
 updateHeader();
 renderDeckAndCollection();
+updateDungeonUI();
