@@ -3,7 +3,7 @@
 // ==========================================
 const BASE_ASSETS = {
   // === 50 SLIMES UNIQUES (4★ & 5★) ===
-  // Ténèbres
+  // Ténèbres (10)
   mimic_dark: 'Ténèbres — Slime Mimic.png',
   loup_dark: 'Ténèbres — Slime Loup-Garou.jpeg',
   trou_noir_dark: 'Ténèbres — Slime Trou Noir.png',
@@ -15,7 +15,7 @@ const BASE_ASSETS = {
   vampire_dark: 'Ténèbres — Slime Vampire.png',
   fantome_dark: 'Ténèbres — Slime Fantôme.png',
 
-  // Lumière
+  // Lumière (10)
   miroir_light: 'Lumière — Slime Miroir.png',
   pretre_light: 'Lumière — Slime Prêtre.png',
   etoile_light: 'Lumière — Slime Étoile.png',
@@ -27,7 +27,7 @@ const BASE_ASSETS = {
   licorne_light: 'Lumière — Slime Licorne.png',
   paladin_light: 'Lumière — Slime Paladin.png',
 
-  // Vent
+  // Vent (10)
   bambou_wind: 'Vent — Slime Bambou.png',
   venin_wind: 'Vent — Slime Venin.png',
   griffon_wind: 'Vent — Slime Griffon.jpeg',
@@ -39,7 +39,7 @@ const BASE_ASSETS = {
   archer_wind: 'Vent — Slime Archer.jpeg',
   feuille_wind: 'Vent — Slime Feuille.png',
 
-  // Eau
+  // Eau (10)
   flocon_water: 'Eau — Slime Flocon.png',
   alchimiste_water: 'Eau — Slime Alchimiste.jpeg',
   poseidon_water: 'Eau — Slime Poséidon.jpeg',
@@ -51,7 +51,7 @@ const BASE_ASSETS = {
   corail_water: 'Eau — Slime Corail.jpeg',
   pirate_water: 'Eau — Slime Pirate.png',
 
-  // Feu
+  // Feu (10)
   chef_feu_fire: 'Feu — Slime Chef.jpeg',
   meteore_fire: 'Feu — Slime Météore.jpeg',
   lanterne_fire: 'Feu — Slime Lanterne.png',
@@ -63,7 +63,7 @@ const BASE_ASSETS = {
   forge_fire: 'Feu — Slime Forge.jpeg',
   braise_fire: 'Feu — Slime Braise.png',
 
-  // === 3★ NON-ÉVEILLÉS (FEU / EAU / VENT) ===
+  // === 3★ NON-ÉVEILLÉS (FEU / EAU / VENT — 45) ===
   sanglier_wind: 'Slime Sanglier — Vent — fond dégradé.jpeg',
   sanglier_water: 'Slime Sanglier — Eau — fond dégradé.jpeg',
   sanglier_fire: 'Slime Sanglier — Feu — fond dégradé.jpeg',
@@ -110,7 +110,7 @@ const BASE_ASSETS = {
   recrue_water: 'Slime Recrue — Eau — fond dégradé.jpeg',
   recrue_fire: 'Slime Recrue — Feu — fond dégradé.jpeg',
 
-  // === 3★ NON-ÉVEILLÉS (LUMIÈRE / TÉNÈBRES) ===
+  // === 3★ NON-ÉVEILLÉS (LUMIÈRE / TÉNÈBRES — 18) ===
   chauve_souris_dark: 'Slime Chauve-Souris — Ténèbres.png',
   chauve_souris_light: 'Slime Chauve-Souris — Lumière.jpeg',
   barde_dark: 'Slime Barde — Ténèbres.png',
@@ -130,7 +130,7 @@ const BASE_ASSETS = {
   recrue_dark: 'Slime Recrue — Ténèbres.jpeg',
   recrue_light: 'Slime Recrue — Lumière.jpeg',
 
-  // === BOSS, GARDIENS, CRISTAUX & MOBS DE DONJON ===
+  // === BOSS, GARDIENS, CRISTAUX & MOBS DE DONJON (18) ===
   boss_giant: 'Géant des Abysses.jpeg',
   boss_dragon: 'Dragon Magma.jpeg',
   guard_fire: 'Gardien Feu.jpeg',
@@ -151,8 +151,9 @@ const BASE_ASSETS = {
   mob_automate: 'Automate ancien.png'
 };
 
-// === SKINS ÉVEILLÉS (CHANGE AUTOMATIQUEMENT DÈS QUE TU ÉVEILLES LE SLIME) ===
+// === SKINS ÉVEILLÉS (63) ===
 const AWAKENED_ASSETS = {
+  // Lumière / Ténèbres (18)
   chauve_souris_dark: 'Slime Chauve-Souris éveillé — Ténèbres.png',
   chauve_souris_light: 'Slime Chauve-Souris éveillé — Lumière.jpeg',
   barde_dark: 'Slime Barde éveillé — Ténèbres.png',
@@ -172,6 +173,7 @@ const AWAKENED_ASSETS = {
   recrue_dark: 'Slime Recrue éveillé — Ténèbres.jpeg',
   recrue_light: 'Slime Recrue éveillé — Lumière.jpeg',
 
+  // Feu / Eau / Vent (45)
   sanglier_wind: 'Slime Sanglier éveillé — Vent.jpeg',
   sanglier_water: 'Slime Sanglier éveillé — Eau.jpeg',
   sanglier_fire: 'Slime Sanglier éveillé — Feu.jpeg',
