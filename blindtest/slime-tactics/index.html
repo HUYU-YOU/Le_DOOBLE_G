@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slime Tactics — V2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div class="logo">🧪 SLIME TACTICS <span class="ver">V2</span></div>
+  <div class="resources">
+    <div class="res-pill">🟡 Gelée : <span id="res-gold">0</span></div>
+    <div class="res-pill">🎴 Boosters : <span id="res-boosters">0</span></div>
+    <div class="res-pill">💎 Runes : <span id="res-runes">0</span></div>
+    <div class="res-pill">🏰 Donjon : Étage <span id="res-pvm">1</span></div>
+    <div class="res-pill">⚔️ Arène : <span id="res-arena">1000</span> pts</div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('deck')">🃏 Deck & Slimes</button>
+  <button onclick="switchTab('runes')">💎 Runes</button>
+  <button onclick="switchTab('booster')">✨ Boosters</button>
+  <button onclick="switchTab('battle')">⚔️ Combat & Loop</button>
+</nav>
+
+<main>
+  <!-- TAB 1: DECK & COLLECTION -->
+  <section id="tab-deck" class="tab active">
+    <div class="deck-bar">
+      <div class="flex-between">
+        <h3>Ton Deck de Combat (<span id="deck-count">0</span>/5)</h3>
+        <span class="muted-sm">Clique sur un slot pour le retirer</span>
+      </div>
+      <div class="deck-slots" id="deck-slots"></div>
+    </div>
+
+    <h3 class="section-title">Ta Collection de Slimes</h3>
+    <div class="grid" id="collection-grid"></div>
+  </section>
+
+  <!-- TAB 2: RUNES -->
+  <section id="tab-runes" class="tab">
+    <div class="runes-layout">
+      <div class="panel">
+        <h3>1. Choisis un Slime</h3>
+        <div id="rune-slime-list" class="rune-slime-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="flex-between">
+          <h3 id="rune-selected-title">Sélectionne un Slime</h3>
+          <span id="rune-active-sets" class="active-sets"></span>
+        </div>
+        <div id="rune-slots" class="rune-slots"></div>
+
+        <h4 style="margin: 16px 0 8px;">Inventaire des Runes (Clique pour équiper)</h4>
+        <div id="rune-inventory" class="rune-inventory"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BOOSTERS -->
+  <section id="tab-booster" class="tab">
+    <div class="booster-zone">
+      <h2>Booster Gluant</h2>
+      <p class="muted-sm" style="margin-top:6px;">
+        Taux : <span class="c-r3">3★ (72%)</span> •
+        <span class="c-r4">4★ (23%)</span> •
+        <span class="c-r5">5★ Natif (5%)</span>
+      </p>
+
+      <div id="booster-pack" class="booster-pack" onclick="openBoosters(1)">
+        <div style="font-size:2.4rem;">🧪</div>
+        <div>BOOSTER</div>
+        <div style="font-size:0.75rem; opacity:0.85;">Cliquer pour ouvrir</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="openBoosters(1)">Ouvrir x1</button>
+        <button class="btn btn-gold" onclick="openBoosters(5)">Ouvrir x5</button>
+        <button class="btn" onclick="buyBooster()">Acheter 1 Booster (150 🟡)</button>
+      </div>
+
+      <div id="pull-results" class="pull-results"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BATTLE & LOOP -->
+  <section id="tab-battle" class="tab">
+    <div class="battle-header">
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="startBattle('pvm', 1)">🏰 Donjon x1</button>
+        <button class="btn btn-gold" onclick="startBattle('pvm', 5)">🔁 Loop Donjon x5</button>
+        <button class="btn btn-gold" onclick="startBattle('pvm', 10)">🔁 Loop Donjon x10</button>
+        <button class="btn btn-red" onclick="startBattle('pvp', 1)">⚔️ Arène PvP</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-stop-loop" class="btn btn-red btn-sm" style="display:none;" onclick="stopLoop()">⏹️ Stop Loop</button>
+        <button id="btn-auto" class="btn btn-sm" onclick="toggleAuto()">🤖 Auto : OFF</button>
+        <button id="btn-speed" class="btn btn-sm" onclick="toggleSpeed()">⏩ Vitesse : x1</button>
+      </div>
+    </div>
+
+    <div id="loop-banner" class="loop-banner" style="display:none;"></div>
+    <div id="battle-status" class="battle-status">Choisis un mode de combat ci-dessus !</div>
+
+    <div class="battle-field">
+      <div class="team-col">
+        <div class="team-title">🛡️ Ton Équipe (5 Slimes)</div>
+        <div id="allies-list" class="team-col"></div>
+      </div>
+      <div class="team-col">
+        <div class="team-title">💀 Ennemis (Clique pour cibler)</div>
+        <div id="enemies-list" class="team-col"></div>
+      </div>
+    </div>
+
+    <div class="battle-controls">
+      <div class="panel">
+        <div id="active-unit-title" style="font-weight:800;">En attente de combat...</div>
+        <div id="active-unit-passive" class="passive-box"></div>
+        <div id="skills-grid" class="skills-grid"></div>
+      </div>
+      <div class="panel">
+        <div style="font-weight:800; margin-bottom:8px;">📜 Journal de combat</div>
+        <div id="battle-log" class="log-box"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
