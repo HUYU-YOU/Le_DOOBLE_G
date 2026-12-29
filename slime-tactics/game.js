@@ -151,10 +151,21 @@ function showToast(icon, title, text) {
 // ==========================================
 const SAVE_KEY = 'slime_tactics_v5_save';
 const MODE_DIFF_MULT = {
-  story:   { normal: 1.0, hard: 2.5, hell: 6 },
+  story:   { normal: 1.0, hard: 3.5, hell: 10 },
   dungeon: 3.05,
   tower:   2.85
 };
+const BOSS_ROOM_MULT = {
+  story:   { normal: 1.0, hard: 3.5, hell: 10.5 },
+  dungeon: 3.4,
+  tower:   3.2
+};
+const ENEMY_SPD_MULT = {
+  normal: 1.0,
+  hard:   1.35,
+  hell:   1.99
+};
+const AUTO_DIFF_MULT = 1.35; // Bonus de difficulté quand le combat démarre en Auto
 let state = null;
 let selectedRuneSlimeUid = null;
 let currentFilter = 'all';
