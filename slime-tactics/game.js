@@ -151,9 +151,9 @@ function showToast(icon, title, text) {
 // ==========================================
 const SAVE_KEY = 'slime_tactics_v5_save';
 const MODE_DIFF_MULT = {
-  story:   { normal: 1.0, hard: 4, hell: 10 },
+  story:   { normal: 1.0, hard: 3, hell: 6 },
   dungeon: 3.05,
-  tower:   2.85
+  tower:   5.85
 };
 let state = null;
 let selectedRuneSlimeUid = null;
