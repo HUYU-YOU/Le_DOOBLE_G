@@ -1,0 +1,6 @@
+.ext-barre { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+#ext-voile { display:none; position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,.8); align-items:center; justify-content:center; }
+.ext-boite { width:min(92vw,420px); max-height:80vh; display:flex; flex-direction:column; background:#171a35; color:#fff; border:2px solid #5b4ae0; border-radius:16px; padding:14px; }
+.ext-corps { overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:.85rem; }
+.ext-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.ext-choisi { outline:3px solid #4ade80; }
