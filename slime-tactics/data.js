@@ -4,23 +4,23 @@
 const ELEMENTS = {
   fire:  { name: 'Feu',      color: '#ff5252', beats: 'wind' },
   wind:  { name: 'Vent',     color: '#2ed573', beats: 'water' },
-  water: { name: 'Eau',      color: '#1e90ff', beats: 'fire' },
-  light: { name: 'Lumière',  color: '#ffd32a', beats: 'dark' },
-  dark:  { name: 'Ténèbres', color: '#a55eea', beats: 'light' }
+  water: { name: 'Eau',      color: '#38bdf8', beats: 'fire' },
+  light: { name: 'Lumière',  color: '#ffd166', beats: 'dark' },
+  dark:  { name: 'Ténèbres', color: '#c084fc', beats: 'light' }
 };
 
 const RUNE_SETS = {
-  swift:   { name: 'Vitesse',   req: 2, color: '#00d2d3', desc: '+20% SPD (2 pièces)' },
-  fatal:   { name: 'Fatal',     req: 2, color: '#ff6b6b', desc: '+25% ATK (2 pièces)' },
-  energy:  { name: 'Énergie',   req: 2, color: '#2ed573', desc: '+25% PV (2 pièces)' },
-  violent: { name: 'Violent',   req: 4, color: '#e056fd', desc: '22% chance de rejouer (4 pièces)' },
-  despair: { name: 'Désespoir', req: 4, color: '#feca57', desc: '25% chance de Stun (4 pièces)' }
+  swift:   { name: 'Vitesse',   req: 2, color: '#38bdf8', desc: '+20% SPD (2 pièces)' },
+  fatal:   { name: 'Fatal',     req: 2, color: '#fb7185', desc: '+25% ATK (2 pièces)' },
+  energy:  { name: 'Énergie',   req: 2, color: '#4ade80', desc: '+25% PV (2 pièces)' },
+  violent: { name: 'Violent',   req: 4, color: '#e879f9', desc: '22% chance de rejouer (4 pièces)' },
+  despair: { name: 'Désespoir', req: 4, color: '#facc15', desc: '25% chance de Stun (4 pièces)' }
 };
 
 const AWAKEN_COST = { 3: 10, 4: 25, 5: 50 };
 
 // ==========================================
-// 2. FAMILLES 3★ (63 SLIMES TOUS ILLUSTRÉS)
+// 2. FAMILLES 3★ (63 SLIMES ILLUSTRÉS + ÉVEIL)
 // ==========================================
 function build3StarFamily(family, baseName, arch, includeLD = true) {
   const configs = {
@@ -63,7 +63,6 @@ const FAMILIES_3_STARS = [
   ...build3StarFamily('mineur', 'Slime Mineur', { s1: 'Pioche', hp: 60 }, true),
   ...build3StarFamily('barde', 'Slime Barde', { s1: 'Note de Luth', spd: 3 }, true),
   ...build3StarFamily('chauve_souris', 'Slime Chauve-Souris', { s1: 'Crocs', spd: 5 }, true),
-  // Familles Feu/Eau/Vent uniquement pour l'instant (tu pourras passer false -> true quand tu feras leurs L&D)
   ...build3StarFamily('voleur', 'Slime Voleur', { s1: 'Dague', atk: 8, spd: 4 }, false),
   ...build3StarFamily('epouvantail', 'Slime Épouvantail', { s1: 'Coup de Paille', hp: 40 }, false),
   ...build3StarFamily('cactus', 'Slime Cactus', { s1: 'Épines', def: 15 }, false),
@@ -127,7 +126,6 @@ function makeUnique(family, name, elem, stars, role, archKey, hp, atk, def, spd)
 }
 
 const UNIQUE_4_5_STARS = [
-  // FEU (10)
   makeUnique('braise', 'Slime Braise', 'fire', 4, 'DPS Rapide', 'exec', 900, 154, 86, 113),
   makeUnique('forge', 'Slime Forge', 'fire', 4, 'Tank / Stun', 'tank', 1240, 108, 134, 96),
   makeUnique('piment', 'Slime Piment', 'fire', 4, 'Debuffer', 'setup', 960, 132, 94, 111),
@@ -139,7 +137,6 @@ const UNIQUE_4_5_STARS = [
   makeUnique('dragon_feu', 'Slime Dragon', 'fire', 5, 'Bruiser / Boss', 'nuker', 1260, 172, 126, 108),
   makeUnique('meteore', 'Slime Météore', 'fire', 5, 'Nuker Cosmique', 'nuker', 1060, 180, 102, 109),
 
-  // EAU (10)
   makeUnique('corail', 'Slime Corail', 'water', 4, 'Support', 'healer', 1180, 96, 120, 105),
   makeUnique('pirate', 'Slime Pirate', 'water', 4, 'Setup / Break Def', 'setup', 990, 128, 100, 110),
   makeUnique('glacier', 'Slime Glacier', 'water', 4, 'Contrôle', 'control', 1100, 118, 115, 105),
@@ -151,7 +148,6 @@ const UNIQUE_4_5_STARS = [
   makeUnique('kraken', 'Slime Kraken', 'water', 5, 'Bruiser Abyssal', 'tank', 1320, 156, 132, 106),
   makeUnique('poseidon', 'Slime Poséidon', 'water', 5, 'Roi des Mers', 'strip', 1220, 162, 120, 110),
 
-  // VENT (10)
   makeUnique('feuille', 'Slime Feuille', 'wind', 4, 'Healer', 'healer', 1160, 96, 112, 106),
   makeUnique('archer', 'Slime Archer', 'wind', 4, 'DPS Critique', 'crit', 890, 164, 86, 113),
   makeUnique('foudre', 'Slime Foudre', 'wind', 4, 'Booster / DPS', 'booster', 950, 144, 92, 118),
@@ -163,7 +159,6 @@ const UNIQUE_4_5_STARS = [
   makeUnique('tornade', 'Slime Tornade', 'wind', 5, 'Strip / Booster', 'booster', 1140, 142, 110, 122),
   makeUnique('druide', 'Slime Druide', 'wind', 5, 'Support Suprême', 'healer', 1280, 104, 128, 110),
 
-  // LUMIÈRE (10 — Vélins Noir & Blanc)
   makeUnique('paladin', 'Slime Paladin', 'light', 4, 'Tank / Immunité', 'tank', 1240, 104, 134, 104),
   makeUnique('cristal', 'Slime Cristal', 'light', 4, 'Tank Prismatique', 'tank', 1260, 108, 136, 102),
   makeUnique('etoile', 'Slime Étoile', 'light', 4, 'Booster ATB', 'booster', 980, 118, 102, 119),
@@ -175,7 +170,6 @@ const UNIQUE_4_5_STARS = [
   makeUnique('horloge', 'Slime Horloge', 'light', 5, 'Maître du Temps', 'booster', 1160, 136, 118, 124),
   makeUnique('mecha', 'Slime Mecha', 'light', 5, 'Nuker Cyber', 'nuker', 1120, 178, 114, 113),
 
-  // TÉNÈBRES (10 — Vélins Noir & Blanc)
   makeUnique('fantome', 'Slime Fantôme', 'dark', 4, 'Debuffer', 'setup', 980, 128, 96, 113),
   makeUnique('vampire', 'Slime Vampire', 'dark', 4, 'DPS / Execution', 'exec', 960, 158, 94, 112),
   makeUnique('sorciere', 'Slime Sorcière', 'dark', 4, 'Strip / Contrôle', 'strip', 1020, 134, 102, 113),
@@ -191,32 +185,73 @@ const UNIQUE_4_5_STARS = [
 const SLIME_DB = [...FAMILIES_3_STARS, ...UNIQUE_4_5_STARS];
 
 // ==========================================
-// 4. MOBS DES VAGUES 1 & 2 + 7 DONJONS
+// 4. MOBS, CAMPAGNE HISTOIRE & 7 DONJONS
 // ==========================================
 const DUNGEON_MOBS = {
-  golem:    { id: 'mob_golem', name: 'Golem de Cristal', elem: 'water', stars: 3, hp: 1050, atk: 98, def: 115, spd: 92, passive: { id: 'stone_skin', name: 'Roc', desc: '-15% dégâts subis.' },
-    skills: [ { name: 'Poing de Pierre', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, debuff: { id: 'stun', dur: 1, chance: 0.4 }, desc: 'Stun.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, desc: 'Frappe.' } ] },
-  armure:   { id: 'mob_armure', name: 'Armure Hantée', elem: 'dark', stars: 4, hp: 1120, atk: 112, def: 118, spd: 96, passive: { id: 'none', name: 'Vide', desc: '' },
-    skills: [ { name: 'Coup de Bouclier', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Brise-Garde', cd: 3, type: 'single', mult: 1.25, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, desc: 'Break Def.' }, { name: 'Coup', cd: 3, type: 'single', mult: 1.2, desc: 'Frappe.' } ] },
-  gargouille:{ id: 'mob_gargouille', name: 'Gargouille', elem: 'wind', stars: 3, hp: 920, atk: 118, def: 94, spd: 108, passive: { id: 'none', name: 'Vol', desc: '' },
+  golem:    { id: 'mob_golem', name: 'Golem de Cristal', elem: 'water', stars: 3, hp: 920, atk: 92, def: 108, spd: 90, passive: { id: 'stone_skin', name: 'Roc', desc: '-15% dégâts subis.' },
+    skills: [ { name: 'Poing de Pierre', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, debuff: { id: 'stun', dur: 1, chance: 0.35 }, desc: 'Stun.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, desc: 'Frappe.' } ] },
+  armure:   { id: 'mob_armure', name: 'Armure Hantée', elem: 'dark', stars: 4, hp: 1020, atk: 108, def: 112, spd: 95, passive: { id: 'none', name: 'Vide', desc: '' },
+    skills: [ { name: 'Bouclier', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Brise-Garde', cd: 3, type: 'single', mult: 1.25, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, desc: 'Break Def.' }, { name: 'Coup', cd: 3, type: 'single', mult: 1.2, desc: 'Frappe.' } ] },
+  gargouille:{ id: 'mob_gargouille', name: 'Gargouille', elem: 'wind', stars: 3, hp: 850, atk: 112, def: 90, spd: 106, passive: { id: 'none', name: 'Vol', desc: '' },
     skills: [ { name: 'Griffe', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Piqué', cd: 2, type: 'single', mult: 1.35, desc: 'Frappe rapide.' }, { name: 'Cri', cd: 4, type: 'aoe', mult: 0.9, desc: 'Zone.' } ] },
-  oeil:     { id: 'mob_oeil', name: 'Œil Runique', elem: 'light', stars: 4, hp: 960, atk: 105, def: 96, spd: 105, passive: { id: 'none', name: 'Regard', desc: '' },
+  oeil:     { id: 'mob_oeil', name: 'Œil Runique', elem: 'light', stars: 4, hp: 890, atk: 100, def: 92, spd: 104, passive: { id: 'none', name: 'Regard', desc: '' },
     skills: [ { name: 'Rayon', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe.' }, { name: 'Regard Fixe', cd: 3, type: 'single', mult: 1.1, debuff: { id: 'defBreak', dur: 2, chance: 0.7 }, desc: 'Break Def.' }, { name: 'Lumière', cd: 4, type: 'allies', healPct: 0.18, desc: 'Soin.' } ] },
-  automate: { id: 'mob_automate', name: 'Automate Ancien', elem: 'fire', stars: 4, hp: 1080, atk: 115, def: 112, spd: 98, passive: { id: 'none', name: 'Engrenage', desc: '' },
+  automate: { id: 'mob_automate', name: 'Automate Ancien', elem: 'fire', stars: 4, hp: 980, atk: 110, def: 106, spd: 96, passive: { id: 'none', name: 'Engrenage', desc: '' },
     skills: [ { name: 'Tir', cd: 0, type: 'single', mult: 1.05, desc: 'Tir.' }, { name: 'Salve', cd: 3, type: 'aoe', mult: 1.0, desc: 'Zone.' }, { name: 'Surcharge', cd: 4, type: 'allies', buff: { id: 'atkUp', dur: 2 }, desc: 'Buff Atk.' } ] },
-  chasseur: { id: 'mob_chasseur', name: 'Chasseur de Slimes', elem: 'dark', stars: 5, hp: 1950, atk: 138, def: 115, spd: 104, isBoss: true, passive: { id: 'corrosive', name: 'Capture', desc: '+15% chance debuffs.' },
+  chasseur: { id: 'mob_chasseur', name: 'Chasseur de Slimes', elem: 'dark', stars: 5, hp: 1850, atk: 132, def: 110, spd: 102, isBoss: true, passive: { id: 'corrosive', name: 'Capture', desc: '+15% chance debuffs.' },
     skills: [ { name: 'Aspiration', cd: 0, type: 'single', mult: 1.1, atbDrain: 20, desc: 'Drain ATB.' }, { name: 'Fiole Acide', cd: 3, type: 'aoe', mult: 1.0, debuff: { id: 'defBreak', dur: 2, chance: 0.65 }, desc: 'Break Def zone.' }, { name: 'Filet Gluant', cd: 4, type: 'aoe', mult: 1.1, debuff: { id: 'stun', dur: 1, chance: 0.4 }, desc: 'Zone + Stun.' } ] }
 };
 
+const STORY_DIFFS = {
+  normal: { label: 'Normal',    mult: 0.62, goldMult: 1.0, scrollBonus: 1, bossLD: 0 },
+  hard:   { label: 'Difficile', mult: 1.25, goldMult: 1.7, scrollBonus: 2, bossLD: 1 },
+  hell:   { label: 'Enfer',     mult: 2.10, goldMult: 2.8, scrollBonus: 3, bossLD: 2 }
+};
+
+const CAMPAIGN_ZONES = [
+  {
+    id: 'z1', name: 'Chapitre 1 — Forêt de Gelée', elem: 'wind', desc: 'Les premiers sentiers envahis par les Gargouilles et Golems.',
+    stages: [
+      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]], firstReward: { gold: 150, boosters: 1 } },
+      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.golem]], firstReward: { gold: 200, boosters: 1 } },
+      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.oeil]], firstReward: { gold: 320, boosters: 2 } }
+    ]
+  },
+  {
+    id: 'z2', name: 'Chapitre 2 — Crête Volcanique', elem: 'fire', desc: 'Les forges antiques protégées par des Automates de feu.',
+    stages: [
+      { id: '1', name: '2-1 Sentier de Braise', scale: 1.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.automate, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]], firstReward: { gold: 240, boosters: 1 } },
+      { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.armure], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]], firstReward: { gold: 300, boosters: 1 } },
+      { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]], firstReward: { gold: 450, boosters: 2 } }
+    ]
+  },
+  {
+    id: 'z3', name: 'Chapitre 3 — Temple des Abysses', elem: 'water', desc: 'Les ruines englouties où veillent les Yeux Runiques.',
+    stages: [
+      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure]], firstReward: { gold: 320, boosters: 1 } },
+      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem]], firstReward: { gold: 380, boosters: 2 } },
+      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.golem]], firstReward: { gold: 550, boosters: 2, ldBoosters: 1 } }
+    ]
+  },
+  {
+    id: 'z4', name: 'Chapitre 4 — Citadelle du Chasseur', elem: 'dark', desc: 'Le repaire du grand ennemi qui capture les Slimes !',
+    stages: [
+      { id: '1', name: '4-1 Porte d’Obsidienne', scale: 2.05, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.armure, DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil]], firstReward: { gold: 420, boosters: 2 } },
+      { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure], [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil]], firstReward: { gold: 500, boosters: 2 } },
+      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]], firstReward: { gold: 800, boosters: 3, ldBoosters: 1 } }
+    ]
+  }
+];
+
 function makeEssenceDungeon(elem, name, dropLabel) {
   return {
-    id: `hall_${elem}`, name, elem, essenceDrop: elem,
-    desc: `3 Vagues • Drop : ${dropLabel} pour éveiller tes Slimes ${ELEMENTS[elem].name}.`,
+    id: `hall_${elem}`, category: 'hall', name, elem, essenceDrop: elem,
+    desc: `Drop : ${dropLabel} pour éveiller tes Slimes ${ELEMENTS[elem].name}.`,
     wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.automate],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.armure],
     boss: {
       id: `guard_${elem}`, name: `Gardien ${ELEMENTS[elem].name}`, elem, stars: 5, isBoss: true,
-      hp: 2900, atk: 135, def: 115, spd: 98,
+      hp: 2600, atk: 128, def: 110, spd: 96,
       passive: { id: 'stone_skin', name: 'Garde Élémentaire', desc: '-15% dégâts subis.' },
       skills: [
         { name: 'Frappe Pure', cd: 0, type: 'single', mult: 1.2, desc: 'Frappe.' },
@@ -225,9 +260,9 @@ function makeEssenceDungeon(elem, name, dropLabel) {
       ]
     },
     crystals: [
-      { id: 'crys_heal', name: 'Cristal Vital', elem, stars: 3, hp: 1200, atk: 50, def: 95, spd: 90, passive: { id: 'none', name: 'Cristal', desc: '' },
-        skills: [ { name: 'Soin', cd: 0, type: 'allies', healPct: 0.15, desc: 'Soin.' }, { name: 'Soin', cd: 0, type: 'allies', healPct: 0.15, desc: 'Soin.' }, { name: 'Soin', cd: 0, type: 'allies', healPct: 0.15, desc: 'Soin.' } ] },
-      { id: 'crys_spd', name: 'Cristal Hâte', elem, stars: 3, hp: 1200, atk: 55, def: 95, spd: 94, passive: { id: 'none', name: 'Cristal', desc: '' },
+      { id: 'crys_heal', name: 'Cristal Vital', elem, stars: 3, hp: 1100, atk: 50, def: 92, spd: 88, passive: { id: 'none', name: 'Cristal', desc: '' },
+        skills: [ { name: 'Soin', cd: 0, type: 'allies', healPct: 0.14, desc: 'Soin.' }, { name: 'Soin', cd: 0, type: 'allies', healPct: 0.14, desc: 'Soin.' }, { name: 'Soin', cd: 0, type: 'allies', healPct: 0.14, desc: 'Soin.' } ] },
+      { id: 'crys_spd', name: 'Cristal Hâte', elem, stars: 3, hp: 1100, atk: 55, def: 92, spd: 92, passive: { id: 'none', name: 'Cristal', desc: '' },
         skills: [ { name: 'Élan', cd: 0, type: 'allies', atbBoost: 25, desc: '+25% ATB.' }, { name: 'Élan', cd: 0, type: 'allies', atbBoost: 25, desc: '+25% ATB.' }, { name: 'Élan', cd: 0, type: 'allies', atbBoost: 25, desc: '+25% ATB.' } ] }
     ]
   };
@@ -235,14 +270,14 @@ function makeEssenceDungeon(elem, name, dropLabel) {
 
 const DUNGEONS = {
   giant: {
-    id: 'giant', name: '🗿 Géant des Abysses', elem: 'water',
+    id: 'giant', category: 'rune', name: '🗿 Géant des Abysses', elem: 'water',
     drops: ['swift', 'despair', 'energy'],
-    desc: '3 Vagues • Drop : Vitesse, Désespoir, Énergie • Boss : Contre-attaque tous les 5 coups.',
+    desc: 'Drop : Runes Vitesse, Désespoir, Énergie • Contre-attaque tous les 5 coups.',
     wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.gargouille],
     boss: {
       id: 'boss_giant', name: 'Géant des Abysses', elem: 'water', stars: 5, isBoss: true,
-      hp: 3600, atk: 145, def: 130, spd: 92,
+      hp: 3400, atk: 140, def: 124, spd: 92,
       passive: { id: 'giant_counter', name: 'Colère du Géant', desc: 'Contre-attaque toute l’équipe tous les 5 coups reçus.' },
       skills: [
         { name: 'Écrasement', cd: 0, type: 'single', mult: 1.25, desc: 'Frappe lourde.' },
@@ -251,21 +286,21 @@ const DUNGEONS = {
       ]
     },
     crystals: [
-      { id: 'crys_atk', name: 'Cristal Force', elem: 'light', stars: 3, hp: 1400, atk: 60, def: 100, spd: 88, passive: { id: 'none', name: 'Cristal', desc: '' },
+      { id: 'crys_atk', name: 'Cristal Force', elem: 'light', stars: 3, hp: 1300, atk: 60, def: 96, spd: 88, passive: { id: 'none', name: 'Cristal', desc: '' },
         skills: [ { name: 'Surcharge', cd: 0, type: 'allies', buff: { id: 'atkUp', dur: 2 }, desc: 'Buff Atk.' }, { name: 'Surcharge', cd: 0, type: 'allies', buff: { id: 'atkUp', dur: 2 }, desc: 'Buff Atk.' }, { name: 'Surcharge', cd: 0, type: 'allies', buff: { id: 'atkUp', dur: 2 }, desc: 'Buff Atk.' } ] },
-      { id: 'crys_def', name: 'Cristal Brise-Armure', elem: 'dark', stars: 3, hp: 1400, atk: 70, def: 100, spd: 95, passive: { id: 'none', name: 'Cristal', desc: '' },
+      { id: 'crys_def', name: 'Cristal Brise-Armure', elem: 'dark', stars: 3, hp: 1300, atk: 68, def: 96, spd: 94, passive: { id: 'none', name: 'Cristal', desc: '' },
         skills: [ { name: 'Onde Acide', cd: 0, type: 'aoe', mult: 0.4, debuff: { id: 'defBreak', dur: 2, chance: 0.75 }, desc: 'Break Def.' }, { name: 'Onde Acide', cd: 0, type: 'aoe', mult: 0.4, debuff: { id: 'defBreak', dur: 2, chance: 0.75 }, desc: 'Break Def.' }, { name: 'Onde Acide', cd: 0, type: 'aoe', mult: 0.4, debuff: { id: 'defBreak', dur: 2, chance: 0.75 }, desc: 'Break Def.' } ] }
     ]
   },
   dragon: {
-    id: 'dragon', name: '🐉 Dragon Magma', elem: 'fire',
+    id: 'dragon', category: 'rune', name: '🐉 Dragon Magma', elem: 'fire',
     drops: ['violent', 'fatal'],
-    desc: '3 Vagues • Drop : Violent, Fatal • Boss : Protégé par le Cristal d’Immunité.',
+    desc: 'Drop : Runes Violent, Fatal • Protégé par le Cristal d’Immunité.',
     wave1: [DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.automate],
     wave2: [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil],
     boss: {
       id: 'boss_dragon', name: 'Dragon Magma', elem: 'fire', stars: 5, isBoss: true,
-      hp: 3400, atk: 165, def: 120, spd: 102,
+      hp: 3200, atk: 158, def: 118, spd: 100,
       passive: { id: 'solar_burn', name: 'Fureur Draconique', desc: '+15% ATK si PV > 50%.' },
       skills: [
         { name: 'Griffe de Lave', cd: 0, type: 'single', mult: 1.3, desc: 'Frappe brûlante.' },
@@ -274,9 +309,9 @@ const DUNGEONS = {
       ]
     },
     crystals: [
-      { id: 'crys_imm', name: 'Cristal Immunité', elem: 'light', stars: 3, hp: 1500, atk: 50, def: 110, spd: 105, passive: { id: 'none', name: 'Cristal', desc: '' },
+      { id: 'crys_imm', name: 'Cristal Immunité', elem: 'light', stars: 3, hp: 1400, atk: 50, def: 105, spd: 102, passive: { id: 'none', name: 'Cristal', desc: '' },
         skills: [ { name: 'Voile Pur', cd: 0, type: 'allies', cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Cleanse + Immunité.' }, { name: 'Voile Pur', cd: 0, type: 'allies', cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Cleanse + Immunité.' }, { name: 'Voile Pur', cd: 0, type: 'allies', cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Cleanse + Immunité.' } ] },
-      { id: 'crys_spd', name: 'Cristal Hâte', elem: 'wind', stars: 3, hp: 1400, atk: 60, def: 100, spd: 96, passive: { id: 'none', name: 'Cristal', desc: '' },
+      { id: 'crys_spd', name: 'Cristal Hâte', elem: 'wind', stars: 3, hp: 1300, atk: 60, def: 96, spd: 95, passive: { id: 'none', name: 'Cristal', desc: '' },
         skills: [ { name: 'Impulsion', cd: 0, type: 'allies', atbBoost: 30, desc: '+30% ATB.' }, { name: 'Impulsion', cd: 0, type: 'allies', atbBoost: 30, desc: '+30% ATB.' }, { name: 'Impulsion', cd: 0, type: 'allies', atbBoost: 30, desc: '+30% ATB.' } ] }
     ]
   },
