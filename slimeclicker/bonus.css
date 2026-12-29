@@ -1,0 +1,16 @@
+/* Téléphones et petits écrans */
+@media (max-width: 800px) {
+  body, html { height: auto; min-height: 100%; overflow-y: auto; display: block; }
+  #main-header { flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px; }
+  .header-left, .header-right { width: auto; }
+  .header-center { order: 3; flex-basis: 100%; }
+  h1 { font-size: 1.8rem; }
+  #game-container { flex-direction: column; padding: 8px; overflow: visible; }
+  #click-area, #shop-area { min-width: 0; flex: none; box-sizing: border-box; width: 100%; }
+  #slime-square-container { max-width: 260px; }
+  #score-display { font-size: 2.2rem; }
+  .shop-tabs { flex-wrap: wrap; }
+  .tab-content { overflow: visible; }
+}
+#slime-image { touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--slime-gold); outline-offset: 2px; }
