@@ -54,7 +54,7 @@ const SCROLL_TYPES = {
   legend: {
     id: 'legend', stateKey: 'legendScrolls', icon: '🌟', name: 'Vélin Légendaire',
     elems: ['fire', 'water', 'wind'], cost: null, minStars: 4,
-    rates: { r5: 0.10, r4: 0.90 }, usesPity: false,
+    rates: { r5: 0.08, r4: 0.92 }, usesPity: false,
     desc: 'Garantit un Slime 4★ (90%) ou 5★ (10%) !'
   }
 };
