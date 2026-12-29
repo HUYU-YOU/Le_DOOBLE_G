@@ -1,10 +1,159 @@
 // ==========================================
-// 1. UTILITAIRES, ÉTAT & SAUVEGARDE
+// 1. ANIMATION PARAMÈTRES (HUB FUSLIME / SLIME CLICKER)
 // ==========================================
-const SAVE_KEY = 'slime_tactics_v4_save';
+const animFrames = ['../img/settings1.png', '../img/settings2.png', '../img/settings3.png', '../img/settings5.png'];
+let hoverInterval = null;
+let currentFrame = 0;
+
+function startSettingsAnim() {
+  const img = document.getElementById('settings-btn-img');
+  if (hoverInterval || !img) return;
+  currentFrame = 0;
+  img.src = animFrames[currentFrame];
+  hoverInterval = setInterval(() => {
+    currentFrame = (currentFrame + 1) % animFrames.length;
+    img.src = animFrames[currentFrame];
+  }, 100);
+}
+
+function stopSettingsAnim() {
+  clearInterval(hoverInterval);
+  hoverInterval = null;
+  const img = document.getElementById('settings-btn-img');
+  if (img && !img.src.includes('settings4.png')) img.src = '../img/setting.png';
+}
+
+function clickSettingsAnim() {
+  clearInterval(hoverInterval);
+  hoverInterval = null;
+  const img = document.getElementById('settings-btn-img');
+  if (img) img.src = '../img/settings4.png';
+  toggleSettings();
+  setTimeout(() => {
+    if (img) img.src = '../img/setting.png';
+  }, 300);
+}
+
+function toggleSettings() {
+  const modal = document.getElementById('settings-modal');
+  modal.classList.toggle('show');
+  if (modal.classList.contains('show')) updateSettingsUI();
+}
+
+// ==========================================
+// 2. PARAMÈTRES UTILISATEUR & WEB AUDIO API
+// ==========================================
+let userSettings = { sound: true, floatingText: true };
+try {
+  const savedSettings = localStorage.getItem('slimeTacticsSettings');
+  if (savedSettings) userSettings = { ...userSettings, ...JSON.parse(savedSettings) };
+} catch {}
+
+function saveSettings() {
+  try { localStorage.setItem('slimeTacticsSettings', JSON.stringify(userSettings)); } catch {}
+}
+
+function toggleSoundSetting() {
+  userSettings.sound = !userSettings.sound;
+  saveSettings();
+  updateSettingsUI();
+  if (userSettings.sound) playSound('click');
+}
+
+function toggleFloatSetting() {
+  userSettings.floatingText = !userSettings.floatingText;
+  saveSettings();
+  updateSettingsUI();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', updateSettingsUI);
+
+function updateSettingsUI() {
+  const btnSound = document.getElementById('btn-toggle-sound');
+  const btnFloat = document.getElementById('btn-toggle-float');
+  const btnFs = document.getElementById('btn-toggle-fs');
+  const statsEl = document.getElementById('settings-stats');
+
+  if (btnSound) {
+    btnSound.classList.toggle('active', userSettings.sound);
+    btnSound.innerText = userSettings.sound ? 'Activé' : 'Désactivé';
+  }
+  if (btnFloat) {
+    btnFloat.classList.toggle('active', userSettings.floatingText);
+    btnFloat.innerText = userSettings.floatingText ? 'Activé' : 'Désactivé';
+  }
+  if (btnFs) {
+    const isFs = !!document.fullscreenElement;
+    btnFs.classList.toggle('active', isFs);
+    btnFs.innerText = isFs ? 'Activé' : 'Désactivé';
+  }
+  if (statsEl && state) {
+    const ownedCount = getSlidexOwnedCount();
+    statsEl.innerText = `Invocations : ${state.totalSummons || 0} • Victoires : ${state.totalWins || 0} • Slidex : ${ownedCount}/${SLIME_DB.length}`;
+  }
+}
+
+let audioCtx = null;
+try {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC) audioCtx = new AC();
+} catch {}
+
+function playSound(type) {
+  if (!userSettings.sound || !audioCtx) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const tone = (f1, f2, dur, oscType = 'sine', vol = 0.07, delay = 0) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = oscType;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.setValueAtTime(f1, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(f2, now + delay + dur);
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur);
+    };
+
+    if (type === 'click') tone(420, 560, 0.06, 'sine', 0.05);
+    else if (type === 'hit') tone(220, 120, 0.09, 'triangle', 0.06);
+    else if (type === 'crit') { tone(560, 980, 0.12, 'triangle', 0.09); tone(820, 1260, 0.12, 'sine', 0.06, 0.04); }
+    else if (type === 'heal') tone(440, 680, 0.16, 'sine', 0.06);
+    else if (type === 'summon4') { tone(523, 659, 0.15, 'triangle', 0.09, 0); tone(784, 1046, 0.24, 'triangle', 0.09, 0.1); }
+    else if (type === 'summon5' || type === 'win') {
+      tone(523, 523, 0.11, 'triangle', 0.09, 0);
+      tone(659, 659, 0.11, 'triangle', 0.09, 0.09);
+      tone(784, 1046, 0.26, 'triangle', 0.11, 0.18);
+    } else if (type === 'reward') { tone(600, 900, 0.1, 'sine', 0.07, 0); tone(900, 1200, 0.16, 'triangle', 0.08, 0.07); }
+  } catch {}
+}
+
+function showToast(icon, title, text) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<div style="font-size:2rem;">${icon}</div><div><h4>${title}</h4><p>${text}</p></div>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4800);
+}
+
+// ==========================================
+// 3. ÉTAT DU JOUEUR & SAUVEGARDE
+// ==========================================
+const SAVE_KEY = 'slime_tactics_v5_save';
 let state = null;
 let selectedRuneSlimeUid = null;
 let currentFilter = 'all';
+let currentSlidexFilter = 'all';
 let currentStoryDiff = 'normal';
 let isSummoning = false;
 let activeTab = 'story';
@@ -20,7 +169,7 @@ function createRune(forceSet = null, forceStat = null, forceVal = null) {
   const mainStat = forceStat || stats[Math.floor(Math.random() * stats.length)];
   const baseVals = { hp: 115, atk: 17, def: 15, spd: 7 };
   const val = forceVal || Math.round(baseVals[mainStat] * (0.88 + Math.random() * 0.45));
-  return { rid: makeId('r'), set, mainStat, val };
+  return { rid: makeId('r'), set, mainStat, val, lvl: 0 };
 }
 
 function defaultState() {
@@ -38,11 +187,26 @@ function defaultState() {
 
   return {
     gold: 800,
-    boosters: 10,     // 10 Vélins Mystiques offerts au démarrage
-    ldBoosters: 1,    // + 1 Vélin Noir & Blanc offert
+    boosters: 10,      // 10 Vélins Mystiques offerts au démarrage
+    fireScrolls: 0,
+    waterScrolls: 0,
+    windScrolls: 0,
+    ldBoosters: 1,     // + 1 Vélin Noir & Blanc offert
+    legendScrolls: 0,
+    ldPieces: 0,
+    legendPieces: 0,
+    royalJelly: 1,     // 1 Gelée Royale offerte
+    xpPotion: 2,       // 2 Potions d'XP offertes
     pity5: 0,
+    totalSummons: 0,
+    totalWins: 0,
+    maxRuneLvl: 0,
+    towerMaxCleared: 0,
     essences: { fire: 0, water: 0, wind: 0, light: 0, dark: 0 },
     storyCleared: {},
+    missionsClaimed: {},
+    slidexClaimed: {},
+    slidexOwned: [...starterIds],
     dungeonProgress: {
       giant: 1, dragon: 1,
       hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1
@@ -60,23 +224,44 @@ function defaultState() {
 
 function sanitizeState(s) {
   if (!s || !Array.isArray(s.collection) || s.collection.length === 0) return defaultState();
-  s.gold = Number.isFinite(s.gold) ? s.gold : 800;
-  s.boosters = Number.isFinite(s.boosters) ? s.boosters : 10;
-  s.ldBoosters = Number.isFinite(s.ldBoosters) ? s.ldBoosters : 1;
-  s.pity5 = Number.isFinite(s.pity5) ? s.pity5 : 0;
+  const num = (v, fb = 0) => Number.isFinite(v) ? v : fb;
+  s.gold = num(s.gold, 800);
+  s.boosters = num(s.boosters, 10);
+  s.fireScrolls = num(s.fireScrolls, 0);
+  s.waterScrolls = num(s.waterScrolls, 0);
+  s.windScrolls = num(s.windScrolls, 0);
+  s.ldBoosters = num(s.ldBoosters, 1);
+  s.legendScrolls = num(s.legendScrolls, 0);
+  s.ldPieces = num(s.ldPieces, 0);
+  s.legendPieces = num(s.legendPieces, 0);
+  s.royalJelly = num(s.royalJelly, 1);
+  s.xpPotion = num(s.xpPotion, 2);
+  s.pity5 = num(s.pity5, 0);
+  s.totalSummons = num(s.totalSummons, 0);
+  s.totalWins = num(s.totalWins, 0);
+  s.maxRuneLvl = num(s.maxRuneLvl, 0);
+  s.towerMaxCleared = num(s.towerMaxCleared, 0);
   s.essences = Object.assign({ fire: 0, water: 0, wind: 0, light: 0, dark: 0 }, s.essences || {});
   s.storyCleared = s.storyCleared || {};
+  s.missionsClaimed = s.missionsClaimed || {};
+  s.slidexClaimed = s.slidexClaimed || {};
   s.dungeonProgress = Object.assign(
     { giant: 1, dragon: 1, hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1 },
     s.dungeonProgress || {}
   );
   if (!Array.isArray(s.runes)) s.runes = [];
+  s.runes.forEach(r => { if (typeof r.lvl !== 'number') r.lvl = 0; });
+
+  const ownedSet = new Set(Array.isArray(s.slidexOwned) ? s.slidexOwned : []);
   s.collection.forEach(c => {
     if (!Array.isArray(c.runes)) c.runes = [null, null, null, null];
+    c.runes.forEach(r => { if (r && typeof r.lvl !== 'number') r.lvl = 0; });
     if (typeof c.skillLvl !== 'number') c.skillLvl = 0;
     if (typeof c.awakened !== 'boolean') c.awakened = false;
     if (typeof c.xp !== 'number') c.xp = 0;
+    if (c.id) ownedSet.add(c.id);
   });
+  s.slidexOwned = Array.from(ownedSet);
   s.deck = (s.deck || []).filter(uid => s.collection.some(c => c.uid === uid));
   if (s.deck.length === 0) s.deck = s.collection.slice(0, 5).map(c => c.uid);
   return s;
@@ -85,7 +270,11 @@ function sanitizeState(s) {
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? sanitizeState(JSON.parse(raw)) : defaultState();
+    if (raw) return sanitizeState(JSON.parse(raw));
+    // Migration douce depuis V4 si elle existe
+    const v4 = localStorage.getItem('slime_tactics_v4_save');
+    if (v4) return sanitizeState(JSON.parse(v4));
+    return defaultState();
   } catch {
     return defaultState();
   }
@@ -95,31 +284,25 @@ function saveState() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     const badge = document.getElementById('save-indicator');
-    if (badge) {
-      badge.textContent = '✓ Sauvegardé';
-      badge.style.opacity = '1';
-    }
-  } catch (e) {
-    console.warn('Erreur sauvegarde:', e);
-  }
+    if (badge) { badge.textContent = '✓ Sauvegardé'; badge.style.opacity = '1'; }
+  } catch (e) { console.warn('Erreur sauvegarde:', e); }
   updateHeader();
 }
 
-function openSaveModal() {
-  document.getElementById('save-modal').style.display = 'flex';
-  document.getElementById('save-code-box').value = '';
-}
-function closeSaveModal() {
-  document.getElementById('save-modal').style.display = 'none';
+function manualSave() {
+  saveState();
+  playSound('click');
+  showToast('💾', 'Sauvegardé', 'Ta partie a bien été enregistrée.');
 }
 
 function exportSaveCode() {
+  saveState();
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
   const box = document.getElementById('save-code-box');
   box.value = code;
   box.select();
   navigator.clipboard?.writeText(code).catch(() => {});
-  alert('Code de sauvegarde copié ! Garde-le précieusement.');
+  showToast('📤', 'Export réussi', 'Code copié dans le presse-papiers.');
 }
 
 function importSaveCode() {
@@ -129,36 +312,74 @@ function importSaveCode() {
     const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
     state = sanitizeState(decoded);
     saveState();
-    closeSaveModal();
+    toggleSettings();
     refreshCurrentUI();
-    alert('Sauvegarde restaurée avec succès !');
-  } catch {
-    alert('Code de sauvegarde invalide.');
-  }
+    showToast('📥', 'Import réussi', 'Sauvegarde restaurée !');
+  } catch { alert('Code de sauvegarde invalide.'); }
 }
 
 function resetSaveConfirm() {
-  if (!confirm('Recommencer une nouvelle partie à zéro (avec tes 10 Vélins + 1 L&D offerts) ?')) return;
+  if (!confirm('Recommencer une nouvelle partie à zéro (10 Vélins Mystiques + 1 L&D offerts) ?')) return;
   localStorage.removeItem(SAVE_KEY);
   state = defaultState();
   selectedRuneSlimeUid = null;
   saveState();
-  closeSaveModal();
+  toggleSettings();
   refreshCurrentUI();
+  showToast('🧪', 'Nouvelle partie', '10 Vélins Mystiques et 1 L&D t’attendent !');
 }
 
-function getSlimeData(id) {
-  return SLIME_DB.find(s => s.id === id) || SLIME_DB[0];
+window.addEventListener('beforeunload', () => { if (state) saveState(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state) saveState(); });
+
+function getSlimeData(id) { return SLIME_DB.find(s => s.id === id) || SLIME_DB[0]; }
+function xpNeededFor(lvl) { return lvl * 100; }
+
+function registerSlidexOwned(id) {
+  if (!state.slidexOwned.includes(id)) {
+    state.slidexOwned.push(id);
+    return true;
+  }
+  return false;
 }
-function xpNeededFor(lvl) {
-  return lvl * 100;
+function getSlidexOwnedCount() { return (state.slidexOwned || []).length; }
+
+function grantRewardBundle(rew) {
+  const chips = [];
+  if (!rew) return chips;
+  if (rew.gold) { state.gold += rew.gold; chips.push(`🟡 +${rew.gold}`); }
+  if (rew.boosters) { state.boosters += rew.boosters; chips.push(`🎴 +${rew.boosters} Mystique`); }
+  if (rew.fireScrolls) { state.fireScrolls += rew.fireScrolls; chips.push(`🔥 +${rew.fireScrolls} Feu`); }
+  if (rew.waterScrolls) { state.waterScrolls += rew.waterScrolls; chips.push(`💧 +${rew.waterScrolls} Eau`); }
+  if (rew.windScrolls) { state.windScrolls += rew.windScrolls; chips.push(`🍃 +${rew.windScrolls} Vent`); }
+  if (rew.ldBoosters) { state.ldBoosters += rew.ldBoosters; chips.push(`☯️ +${rew.ldBoosters} L&D`); }
+  if (rew.legendScrolls) { state.legendScrolls += rew.legendScrolls; chips.push(`🌟 +${rew.legendScrolls} Légendaire`); }
+  if (rew.ldPieces) { state.ldPieces += rew.ldPieces; chips.push(`☯️ +${rew.ldPieces} frag. L&D`); }
+  if (rew.legendPieces) { state.legendPieces += rew.legendPieces; chips.push(`🌟 +${rew.legendPieces} frag. Lég.`); }
+  if (rew.royalJelly) { state.royalJelly += rew.royalJelly; chips.push(`👑 +${rew.royalJelly} Gelée Royale`); }
+  if (rew.xpPotion) { state.xpPotion += rew.xpPotion; chips.push(`🧪 +${rew.xpPotion} Potion XP`); }
+  return chips;
+}
+
+function formatRewardLabel(rew) {
+  const parts = [];
+  if (rew.gold) parts.push(`🟡+${rew.gold}`);
+  if (rew.boosters) parts.push(`🎴+${rew.boosters}`);
+  if (rew.fireScrolls) parts.push(`🔥+${rew.fireScrolls}`);
+  if (rew.waterScrolls) parts.push(`💧+${rew.waterScrolls}`);
+  if (rew.windScrolls) parts.push(`🍃+${rew.windScrolls}`);
+  if (rew.ldBoosters) parts.push(`☯️+${rew.ldBoosters}`);
+  if (rew.legendScrolls) parts.push(`🌟+${rew.legendScrolls}`);
+  if (rew.ldPieces) parts.push(`☯️${rew.ldPieces}f`);
+  if (rew.legendPieces) parts.push(`🌟${rew.legendPieces}f`);
+  if (rew.royalJelly) parts.push(`👑+${rew.royalJelly}`);
+  if (rew.xpPotion) parts.push(`🧪+${rew.xpPotion}`);
+  return parts.join(' • ');
 }
 
 function getActiveSets(inst) {
   const counts = {};
-  (inst.runes || []).forEach(r => {
-    if (r) counts[r.set] = (counts[r.set] || 0) + 1;
-  });
+  (inst.runes || []).forEach(r => { if (r) counts[r.set] = (counts[r.set] || 0) + 1; });
   const active = [];
   Object.entries(counts).forEach(([setId, count]) => {
     for (let i = 0; i < Math.floor(count / RUNE_SETS[setId].req); i++) active.push(setId);
@@ -199,7 +420,7 @@ function getUnitStats(inst) {
 }
 
 // ==========================================
-// 2. VISUEL GEMME (assets/ -> RACINE -> SVG)
+// 4. VISUEL GEMME (assets/ -> RACINE -> SVG)
 // ==========================================
 function renderGemVisual(unitData, awakened = false, extraClass = '') {
   const url = (typeof getAssetUrl === 'function') ? getAssetUrl(unitData.id, awakened) : null;
@@ -223,10 +444,11 @@ function renderGemVisual(unitData, awakened = false, extraClass = '') {
 }
 
 // ==========================================
-// 3. NAVIGATION & HEADER
+// 5. NAVIGATION, BADGES & HEADER
 // ==========================================
 function switchTab(name) {
   activeTab = name;
+  playSound('click');
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.getElementById('tab-' + name).classList.add('active');
@@ -237,31 +459,59 @@ function refreshCurrentUI() {
   updateHeader();
   if (activeTab === 'story') renderStoryTab();
   if (activeTab === 'dungeons') renderDungeonsTab();
+  if (activeTab === 'tower') renderTowerTab();
   if (activeTab === 'booster') renderAltarInfo();
+  if (activeTab === 'inventory') renderInventoryTab();
+  if (activeTab === 'slidex') renderSlidexTab();
   if (activeTab === 'deck') renderDeckAndCollection();
   if (activeTab === 'runes') renderRunesTab();
 }
 
+function getClaimableMissionsCount() {
+  return MISSIONS_DEF.filter(m => !state.missionsClaimed[m.id] && m.progress(state) >= m.target).length;
+}
+function getClaimableSlidexCount() {
+  const pct = (getSlidexOwnedCount() / SLIME_DB.length) * 100;
+  return SLIDEX_MILESTONES.filter(ms => !state.slidexClaimed[ms.id] && pct >= ms.pct).length;
+}
+
 function updateHeader() {
+  if (!state) return;
   document.getElementById('res-gold').textContent = state.gold;
   document.getElementById('res-boosters').textContent = state.boosters;
   document.getElementById('res-ld').textContent = state.ldBoosters;
+  document.getElementById('res-legend').textContent = state.legendScrolls;
   document.getElementById('res-runes').textContent = state.runes.length;
 
-  const totalScrolls = state.boosters + state.ldBoosters;
-  const badge = document.getElementById('nav-summon-badge');
-  if (badge) {
-    badge.style.display = totalScrolls > 0 ? 'inline-block' : 'none';
-    badge.textContent = totalScrolls;
+  const totalScrolls = state.boosters + state.fireScrolls + state.waterScrolls + state.windScrolls + state.ldBoosters + state.legendScrolls;
+  const summonBadge = document.getElementById('nav-summon-badge');
+  if (summonBadge) {
+    summonBadge.style.display = totalScrolls > 0 ? 'inline-block' : 'none';
+    summonBadge.textContent = totalScrolls;
   }
-  const sc = document.getElementById('stock-classic');
-  const sld = document.getElementById('stock-ld');
-  if (sc) sc.textContent = state.boosters;
-  if (sld) sld.textContent = state.ldBoosters;
+
+  const mCount = getClaimableMissionsCount();
+  const invBadge = document.getElementById('nav-inv-badge');
+  if (invBadge) {
+    invBadge.style.display = mCount > 0 ? 'inline-block' : 'none';
+    invBadge.textContent = mCount;
+  }
+
+  const sCount = getClaimableSlidexCount();
+  const slidexBadge = document.getElementById('nav-slidex-badge');
+  if (slidexBadge) {
+    slidexBadge.style.display = sCount > 0 ? 'inline-block' : 'none';
+    slidexBadge.textContent = sCount;
+  }
+
+  Object.values(SCROLL_TYPES).forEach(st => {
+    const el = document.getElementById('stock-' + st.id);
+    if (el) el.textContent = state[st.stateKey] || 0;
+  });
 }
 
 // ==========================================
-// 4. MODE HISTOIRE (NORMAL / DIFFICILE / ENFER)
+// 6. MODE HISTOIRE (NORMAL / DIFFICILE / ENFER + scrollBonus)
 // ==========================================
 function setStoryDiff(diff) {
   currentStoryDiff = diff;
@@ -288,14 +538,29 @@ function isStageUnlocked(diff, zIdx, sIdx) {
 function getStoryFirstReward(stage, diff) {
   const dCfg = STORY_DIFFS[diff];
   const base = stage.firstReward;
-  return {
+  const out = {
     gold: Math.round((base.gold || 150) * dCfg.goldMult),
-    boosters: (base.boosters || 1) + (diff === 'hell' ? 1 : 0),
-    ldBoosters: (base.ldBoosters || 0) + (stage.isBossStage ? dCfg.bossLD : 0)
+    boosters: (base.boosters || 0) + (dCfg.scrollBonus || 0) - 1,
+    fireScrolls: base.fireScrolls || 0,
+    waterScrolls: base.waterScrolls || 0,
+    windScrolls: base.windScrolls || 0,
+    ldBoosters: (base.ldBoosters || 0) + (stage.isBossStage ? dCfg.bossLD : 0),
+    legendScrolls: (base.legendScrolls || 0) + (stage.isBossStage ? dCfg.bossLegend : 0),
+    ldPieces: base.ldPieces || 0,
+    legendPieces: base.legendPieces || 0,
+    royalJelly: base.royalJelly || 0,
+    xpPotion: base.xpPotion || 0
   };
+  if (out.boosters < 1) out.boosters = 1;
+  return out;
 }
 
 function renderStoryTab() {
+  const totalStages = CAMPAIGN_ZONES.reduce((acc, z) => acc + z.stages.length, 0) * 3;
+  const clearedTotal = Object.keys(state.storyCleared || {}).length;
+  const pEl = document.getElementById('story-progress-txt');
+  if (pEl) pEl.textContent = `• Progression : ${clearedTotal}/${totalStages}`;
+
   const container = document.getElementById('story-zones');
   container.innerHTML = CAMPAIGN_ZONES.map((zone, zIdx) => {
     const stagesHtml = zone.stages.map((st, sIdx) => {
@@ -306,11 +571,6 @@ function renderStoryTab() {
       const bossUnit = lastWave[lastWave.length > 1 ? 1 : 0];
       const rew = getStoryFirstReward(st, currentStoryDiff);
 
-      const rewParts = [];
-      if (rew.boosters) rewParts.push(`🎴 +${rew.boosters}`);
-      if (rew.ldBoosters) rewParts.push(`☯️ +${rew.ldBoosters} L&D`);
-      rewParts.push(`🟡 +${rew.gold}`);
-
       return `
         <div class="stage-card ${cleared ? 'cleared' : ''} ${!unlocked ? 'locked' : ''}">
           <div class="stage-avatar">${renderGemVisual(bossUnit, false)}</div>
@@ -318,7 +578,7 @@ function renderStoryTab() {
             <div class="stage-name">${st.name}</div>
             ${cleared
               ? `<div class="cleared-tag">✅ Terminé • Rejouable (XP & Gelée)</div>`
-              : `<div class="stage-reward">1ère victoire : ${rewParts.join(' • ')}</div>`
+              : `<div class="stage-reward">1ère victoire : ${formatRewardLabel(rew)}</div>`
             }
             <button class="btn btn-sm ${st.isBossStage ? 'btn-gold' : 'btn-green'}" style="margin-top:6px;"
                     onclick="startCampaignStage('${zone.id}', '${currentStoryDiff}', ${sIdx})" ${!unlocked ? 'disabled' : ''}>
@@ -345,7 +605,7 @@ function renderStoryTab() {
 }
 
 // ==========================================
-// 5. DONJONS DE BOSS & 5 HALLS D'ÉVEIL
+// 7. DONJONS DE BOSS & 5 HALLS D'ÉVEIL
 // ==========================================
 function renderDungeonsTab() {
   document.getElementById('dungeon-essences-mini').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
@@ -365,7 +625,7 @@ function renderDungeonsTab() {
           <div>
             <div style="font-weight:900; font-size:1.02rem; color:${ELEMENTS[d.elem].color};">${d.name}</div>
             <div class="muted-sm" style="margin-top:3px;">${d.desc}</div>
-            <div class="muted-sm" style="margin-top:3px;">Débloqué jusqu'à : <b style="color:var(--gold);">B${maxFloor}/10</b></div>
+            <div class="muted-sm" style="margin-top:3px;">Débloqué : <b style="color:var(--gold);">B${maxFloor}/10</b></div>
           </div>
         </div>
         <div class="dungeon-controls">
@@ -383,35 +643,277 @@ function renderDungeonsTab() {
 }
 
 // ==========================================
-// 6. AUTEL D'INVOCATION (1/200 5★, 1/10 4★, PITY & FX)
+// 8. TOUR DE L'ÉPREUVE (50 ÉTAGES)
+// ==========================================
+function renderTowerTab() {
+  const cleared = state.towerMaxCleared || 0;
+  const nextFloor = Math.min(50, cleared + 1);
+  document.getElementById('tower-progress-txt').textContent = `Étage : ${cleared} / 50`;
+
+  const nextMilestone = Object.keys(TOWER_MILESTONES).map(Number).find(f => f > cleared);
+  document.getElementById('tower-next-milestone').textContent = nextMilestone
+    ? `Prochain palier (Étage ${nextMilestone}) : ${TOWER_MILESTONES[nextMilestone].label}`
+    : '👑 Tour terminée !';
+
+  const startBtn = document.getElementById('btn-tower-start');
+  startBtn.textContent = cleared >= 50 ? '🔁 Refaire l’étage 50' : `⚔️ Lancer l’étage ${nextFloor}`;
+
+  let html = '';
+  for (let start = 1; start <= 50; start += 5) {
+    const end = start + 4;
+    const ms = TOWER_MILESTONES[end];
+    const isTierCleared = cleared >= end;
+    const isTierCurrent = nextFloor >= start && nextFloor <= end && cleared < 50;
+
+    let floorsHtml = '';
+    for (let f = start; f <= end; f++) {
+      const fCleared = f <= cleared;
+      const fCurrent = f === nextFloor && cleared < 50;
+      const fUnlocked = f <= nextFloor;
+      const isBoss = f % 5 === 0;
+      floorsHtml += `
+        <button class="tower-floor-btn ${fCleared ? 'cleared' : ''} ${fCurrent ? 'current' : ''} ${isBoss ? 'boss-floor' : ''}"
+                onclick="startTowerFloor(${f})" ${!fUnlocked ? 'disabled' : ''}>
+          ${isBoss ? '💀' : ''}${f}
+        </button>`;
+    }
+
+    html += `
+      <div class="tower-tier-card ${isTierCleared ? 'tier-cleared' : ''} ${isTierCurrent ? 'tier-current' : ''}">
+        <div class="tower-tier-head">
+          <span class="tower-tier-title">Étages ${start} – ${end}</span>
+          <span class="tower-reward-tag">${ms.label}</span>
+        </div>
+        <div class="tower-floor-grid">${floorsHtml}</div>
+      </div>`;
+  }
+  document.getElementById('tower-tiers').innerHTML = html;
+}
+
+function startCurrentTowerFloor() {
+  const nextFloor = Math.min(50, (state.towerMaxCleared || 0) + 1);
+  startTowerFloor(nextFloor);
+}
+
+// ==========================================
+// 9. INVENTAIRE, FRAGMENTS & MISSIONS
+// ==========================================
+function craftFragments(recipeKey) {
+  const r = FRAGMENT_RECIPES[recipeKey];
+  if (!r || (state[recipeKey] || 0) < r.req) return;
+  state[recipeKey] -= r.req;
+  state[r.resultKey] = (state[r.resultKey] || 0) + 1;
+  playSound('reward');
+  showToast(r.icon, 'Fusion réussie !', `Tu obtiens ${r.resultLabel} !`);
+  saveState();
+  renderInventoryTab();
+}
+
+function claimMission(id) {
+  if (state.missionsClaimed[id]) return;
+  const m = MISSIONS_DEF.find(x => x.id === id);
+  if (!m || m.progress(state) < m.target) return;
+  state.missionsClaimed[id] = true;
+  const chips = grantRewardBundle(m.reward);
+  playSound('reward');
+  showToast('🎯', m.title, chips.join(' • '));
+  saveState();
+  renderInventoryTab();
+}
+
+function renderInventoryTab() {
+  document.getElementById('inv-scrolls-grid').innerHTML = Object.values(SCROLL_TYPES).map(st => {
+    const qty = state[st.stateKey] || 0;
+    return `
+      <div class="inv-card ${qty > 0 ? 'highlight' : ''}">
+        <div class="inv-icon">${st.icon}</div>
+        <div class="inv-name">${st.name}</div>
+        <div class="inv-count">x${qty}</div>
+        <div class="inv-desc">${st.desc}</div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 1);" ${qty < 1 ? 'disabled' : ''}>Ouvrir x1</button>
+          ${st.id === 'classic' && qty >= 10 ? `<button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('classic', 10);">x10</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  const itemsHtml = [
+    ...Object.entries(FRAGMENT_RECIPES).map(([key, r]) => {
+      const qty = state[key] || 0;
+      const canCraft = qty >= r.req;
+      return `
+        <div class="inv-card ${canCraft ? 'highlight' : ''}">
+          <div class="inv-icon">${r.icon}</div>
+          <div class="inv-name">${r.name}</div>
+          <div class="inv-count">${qty} / ${r.req}</div>
+          <div class="inv-desc">Fusionne en ${r.resultLabel}.</div>
+          <button class="btn btn-sm ${canCraft ? 'btn-gold' : 'btn-glass'}" onclick="craftFragments('${key}')" ${!canCraft ? 'disabled' : ''}>
+            🔨 Fusionner
+          </button>
+        </div>`;
+    }),
+    `
+      <div class="inv-card ${state.royalJelly > 0 ? 'highlight' : ''}">
+        <div class="inv-icon">👑</div>
+        <div class="inv-name">Gelée Royale</div>
+        <div class="inv-count">x${state.royalJelly}</div>
+        <div class="inv-desc">+1 Skill-Up sur n'importe quel Slime (onglet Slimes & Deck).</div>
+        <button class="btn btn-sm btn-royal" onclick="switchTab('deck')">Utiliser</button>
+      </div>`,
+    `
+      <div class="inv-card ${state.xpPotion > 0 ? 'highlight' : ''}">
+        <div class="inv-icon">🧪</div>
+        <div class="inv-name">Potion d'XP</div>
+        <div class="inv-count">x${state.xpPotion}</div>
+        <div class="inv-desc">+500 XP instantanément sur un Slime (onglet Slimes & Deck).</div>
+        <button class="btn btn-sm btn-xp" onclick="switchTab('deck')">Utiliser</button>
+      </div>`,
+    ...Object.entries(ELEMENTS).map(([k, el]) => `
+      <div class="inv-card">
+        <div class="inv-icon">✨</div>
+        <div class="inv-name" style="color:${el.color};">Essence ${el.name}</div>
+        <div class="inv-count">${state.essences[k] || 0}</div>
+        <div class="inv-desc">Sert à éveiller tes Slimes ${el.name}.</div>
+        <button class="btn btn-sm btn-glass" onclick="switchTab('dungeons')">Farmer</button>
+      </div>`)
+  ].join('');
+  document.getElementById('inv-items-grid').innerHTML = itemsHtml;
+
+  const sortedMissions = [...MISSIONS_DEF].sort((a, b) => {
+    const aC = !!state.missionsClaimed[a.id];
+    const bC = !!state.missionsClaimed[b.id];
+    const aR = !aC && a.progress(state) >= a.target;
+    const bR = !bC && b.progress(state) >= b.target;
+    if (aR !== bR) return aR ? -1 : 1;
+    if (aC !== bC) return aC ? 1 : -1;
+    return 0;
+  });
+
+  document.getElementById('missions-list').innerHTML = sortedMissions.map(m => {
+    const cur = Math.min(m.target, m.progress(state));
+    const pct = Math.min(100, Math.round((cur / m.target) * 100));
+    const claimed = !!state.missionsClaimed[m.id];
+    const ready = !claimed && cur >= m.target;
+    return `
+      <div class="mission-card ${ready ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
+        <div style="font-size:2rem;">${m.icon}</div>
+        <div class="mission-info">
+          <div class="mission-title">${m.title}</div>
+          <div class="muted-sm" style="font-size:0.76rem; margin-bottom:4px;">${m.desc}</div>
+          <div class="mission-reward">Récompense : ${formatRewardLabel(m.reward)}</div>
+          <div class="mission-bar"><div class="mission-bar-fill" style="width:${pct}%"></div></div>
+          <div class="mission-progress-txt">${cur} / ${m.target}</div>
+        </div>
+        ${claimed
+          ? '<span class="cleared-tag">✅ Reçu</span>'
+          : `<button class="btn btn-sm ${ready ? 'btn-gold' : 'btn-glass'}" onclick="claimMission('${m.id}')" ${!ready ? 'disabled' : ''}>${ready ? 'Récupérer' : 'En cours'}</button>`
+        }
+      </div>`;
+  }).join('');
+}
+
+// ==========================================
+// 10. SLIDEX (BESTIAIRE DES 113 SLIMES)
+// ==========================================
+function setSlidexFilter(f) {
+  currentSlidexFilter = f;
+  renderSlidexTab();
+}
+
+function claimSlidexMilestone(id) {
+  if (state.slidexClaimed[id]) return;
+  const ms = SLIDEX_MILESTONES.find(x => x.id === id);
+  const pct = (getSlidexOwnedCount() / SLIME_DB.length) * 100;
+  if (!ms || pct < ms.pct) return;
+  state.slidexClaimed[id] = true;
+  const chips = grantRewardBundle(ms.reward);
+  playSound('reward');
+  showToast('📖', ms.title, chips.join(' • '));
+  saveState();
+  renderSlidexTab();
+}
+
+function renderSlidexTab() {
+  const ownedSet = new Set(state.slidexOwned || []);
+  const ownedCount = ownedSet.size;
+  const total = SLIME_DB.length;
+  const pct = Math.round((ownedCount / total) * 100);
+
+  document.getElementById('slidex-bar-fill').style.width = `${pct}%`;
+  document.getElementById('slidex-count').textContent = `${ownedCount} / ${total} (${pct}%)`;
+
+  document.getElementById('slidex-milestones').innerHTML = SLIDEX_MILESTONES.map(ms => {
+    const claimed = !!state.slidexClaimed[ms.id];
+    const ready = !claimed && pct >= ms.pct;
+    return `
+      <div class="milestone-card ${ready ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
+        <div style="font-weight:900; color:var(--gold);">${ms.title}</div>
+        <div class="inv-desc">${formatRewardLabel(ms.reward)}</div>
+        ${claimed
+          ? '<span class="cleared-tag">✅ Récupéré</span>'
+          : `<button class="btn btn-sm ${ready ? 'btn-gold' : 'btn-glass'}" onclick="claimSlidexMilestone('${ms.id}')" ${!ready ? 'disabled' : ''}>${ready ? 'Récupérer' : `${ms.pct}% requis`}</button>`
+        }
+      </div>`;
+  }).join('');
+
+  const list = SLIME_DB.filter(s => {
+    const has = ownedSet.has(s.id);
+    if (currentSlidexFilter === 'owned') return has;
+    if (currentSlidexFilter === 'missing') return !has;
+    if (ELEMENTS[currentSlidexFilter]) return s.elem === currentSlidexFilter;
+    return true;
+  }).sort((a, b) => b.stars - a.stars || a.elem.localeCompare(b.elem));
+
+  document.getElementById('slidex-grid').innerHTML = list.map(s => {
+    const has = ownedSet.has(s.id);
+    return `
+      <div class="slidex-card r${s.stars} ${has ? '' : 'missing'}">
+        <span class="card-elem" style="background:${ELEMENTS[s.elem].color};">${ELEMENTS[s.elem].name}</span>
+        <span class="card-stars">${'★'.repeat(s.stars)}</span>
+        <div class="slidex-avatar">${renderGemVisual(s, false)}</div>
+        <div class="slidex-name">${has ? s.name : '???'}</div>
+        <div class="slidex-meta">${has ? s.role : 'Non découvert'}</div>
+      </div>`;
+  }).join('');
+}
+
+// ==========================================
+// 11. AUTEL D'INVOCATION (6 TYPES DE VÉLINS)
 // ==========================================
 function renderAltarInfo() {
   updateHeader();
   const rem = Math.max(1, 200 - (state.pity5 || 0));
   const el = document.getElementById('pity-info');
-  if (el) el.textContent = `🌟 Compteur 5★ garanti : dans ${rem} invocations`;
+  if (el) el.textContent = `🌟 Compteur 5★ garanti (Mystique / Élém. / L&D) : dans ${rem} invocations`;
 }
 
 function buyBooster(type) {
-  const cost = type === 'ld' ? 600 : 150;
-  if (state.gold < cost) return alert(`Pas assez de Gelée (${cost} 🟡 requis) !`);
-  state.gold -= cost;
-  if (type === 'ld') state.ldBoosters++;
-  else state.boosters++;
+  const cfg = SCROLL_TYPES[type];
+  if (!cfg || !cfg.cost) return;
+  if (state.gold < cfg.cost) return alert(`Pas assez de Gelée (${cfg.cost} 🟡 requis) !`);
+  state.gold -= cfg.cost;
+  state[cfg.stateKey] = (state[cfg.stateKey] || 0) + 1;
+  playSound('click');
   saveState();
   renderAltarInfo();
 }
 
-function rollRarity() {
-  state.pity5 = (state.pity5 || 0) + 1;
-  if (state.pity5 >= 200) { state.pity5 = 0; return 5; }
+function rollRarityFor(cfg) {
+  if (cfg.usesPity) {
+    state.pity5 = (state.pity5 || 0) + 1;
+    if (state.pity5 >= 200) { state.pity5 = 0; return 5; }
+  }
   const r = Math.random();
-  if (r < 0.005) { state.pity5 = 0; return 5; } // 0.5%
-  if (r < 0.105) return 4;                      // 10%
-  return 3;                                     // 89.5%
+  if (r < cfg.rates.r5) {
+    if (cfg.usesPity) state.pity5 = 0;
+    return 5;
+  }
+  if (r < cfg.rates.r5 + cfg.rates.r4) return 4;
+  return cfg.minStars || 3;
 }
 
 function spawnSparks(el, color, count = 20) {
+  if (!el) return;
   const rect = el.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
@@ -441,19 +943,19 @@ function triggerScreenFlash(cls) {
 
 function openBooster(type, count) {
   if (isSummoning) return;
-  const isLD = type === 'ld';
-  const stock = isLD ? state.ldBoosters : state.boosters;
-  if (stock < count) return alert(`Pas assez de Vélins ${isLD ? 'Noir & Blanc' : 'Mystiques'} !`);
+  const cfg = SCROLL_TYPES[type];
+  if (!cfg) return;
+  const stock = state[cfg.stateKey] || 0;
+  if (stock < count) return alert(`Pas assez de ${cfg.name} !`);
 
-  if (isLD) state.ldBoosters -= count;
-  else state.boosters -= count;
-
+  state[cfg.stateKey] -= count;
   const pulls = [];
+  const newEntries = new Set();
+
   for (let i = 0; i < count; i++) {
-    const rarity = rollRarity();
-    const elemFilter = isLD ? ['light', 'dark'] : ['fire', 'water', 'wind'];
-    let pool = SLIME_DB.filter(s => elemFilter.includes(s.elem) && s.stars === rarity);
-    if (pool.length === 0) pool = SLIME_DB.filter(s => elemFilter.includes(s.elem));
+    const rarity = rollRarityFor(cfg);
+    let pool = SLIME_DB.filter(s => cfg.elems.includes(s.elem) && s.stars === rarity);
+    if (pool.length === 0) pool = SLIME_DB.filter(s => cfg.elems.includes(s.elem));
     const pulled = pool[Math.floor(Math.random() * pool.length)];
     pulls.push(pulled);
     state.collection.push({
@@ -466,12 +968,15 @@ function openBooster(type, count) {
       awakened: false,
       runes: [null, null, null, null]
     });
+    state.totalSummons = (state.totalSummons || 0) + 1;
+    if (registerSlidexOwned(pulled.id)) newEntries.add(pulled.id);
   }
+
   saveState();
   renderAltarInfo();
 
   const maxStars = Math.max(...pulls.map(p => p.stars));
-  const packEl = document.getElementById(isLD ? 'pack-ld' : 'pack-classic');
+  const packEl = document.getElementById('pack-' + type) || document.getElementById('pack-classic');
   const msgEl = document.getElementById('summon-msg');
   const resultsEl = document.getElementById('pull-results');
 
@@ -483,30 +988,26 @@ function openBooster(type, count) {
   let delay = 520;
   let sparkInterval = null;
   if (maxStars === 5) {
-    delay = 2800;
+    delay = 2700;
     packEl.classList.add('lightning-5');
     msgEl.textContent = '⚡✨ ÉCLAIR DORÉ ! UN 5★ NATIF ARRIVE... ✨⚡';
     sparkInterval = setInterval(() => spawnSparks(packEl, '#fbbf24', 18), 260);
   } else if (maxStars === 4) {
-    delay = 2100;
+    delay = 2000;
     packEl.classList.add('lightning-4');
     msgEl.textContent = '⚡ ÉTINCELLE VIOLETTE ! UNE CARTE 4★... ⚡';
     sparkInterval = setInterval(() => spawnSparks(packEl, '#e879f9', 14), 300);
   } else {
     packEl.classList.add('shake');
-    msgEl.textContent = 'Ouverture du Vélin...';
+    msgEl.textContent = `Ouverture : ${cfg.name}...`;
   }
 
   setTimeout(() => {
     clearInterval(sparkInterval);
     packEl.classList.remove('shake', 'lightning-4', 'lightning-5');
-    if (maxStars === 5) {
-      triggerScreenFlash('flash-gold');
-      spawnSparks(packEl, '#fef08a', 42);
-    } else if (maxStars === 4) {
-      triggerScreenFlash('flash-purple');
-      spawnSparks(packEl, '#e879f9', 30);
-    }
+    if (maxStars === 5) { triggerScreenFlash('flash-gold'); spawnSparks(packEl, '#fef08a', 42); playSound('summon5'); }
+    else if (maxStars === 4) { triggerScreenFlash('flash-purple'); spawnSparks(packEl, '#e879f9', 30); playSound('summon4'); }
+    else playSound('click');
 
     msgEl.textContent = maxStars === 5
       ? '🌟 INCROYABLE ! 5★ NATIF OBTENU ! 🌟'
@@ -519,6 +1020,7 @@ function openBooster(type, count) {
         <div class="card-visual">${renderGemVisual(pulled, false)}</div>
         <div class="card-name">${pulled.name}</div>
         <div class="card-role">${pulled.role}</div>
+        ${newEntries.has(pulled.id) ? '<div style="color:#4ade80;font-weight:900;font-size:0.74rem;">📖 NOUVEAU SLIDEX !</div>' : ''}
         ${pulled.stars === 5 ? '<div style="color:var(--gold);font-weight:900;font-size:0.8rem;">✨ 5★ NATIF ! ✨</div>' : ''}
       </div>`).join('');
 
@@ -527,18 +1029,13 @@ function openBooster(type, count) {
 }
 
 // ==========================================
-// 7. DECK, COLLECTION, SKILL-UP & ÉVEIL
+// 12. DECK, COLLECTION, SKILL-UP, ROYALE & POTION XP
 // ==========================================
-function setFilter(elem) {
-  currentFilter = elem;
-  renderDeckAndCollection();
-}
+function setFilter(elem) { currentFilter = elem; renderDeckAndCollection(); }
 
 function findSkillUpFood(inst) {
   const fam = getSlimeData(inst.id).family;
-  return state.collection.find(c =>
-    c.uid !== inst.uid && !state.deck.includes(c.uid) && getSlimeData(c.id).family === fam
-  );
+  return state.collection.find(c => c.uid !== inst.uid && !state.deck.includes(c.uid) && getSlimeData(c.id).family === fam);
 }
 
 function skillUpUnit(uid) {
@@ -549,6 +1046,37 @@ function skillUpUnit(uid) {
   (food.runes || []).forEach(r => { if (r) state.runes.push(r); });
   state.collection = state.collection.filter(c => c.uid !== food.uid);
   inst.skillLvl++;
+  playSound('reward');
+  saveState();
+  renderDeckAndCollection();
+}
+
+function useRoyalJelly(uid) {
+  if ((state.royalJelly || 0) < 1) return;
+  const inst = state.collection.find(c => c.uid === uid);
+  if (!inst || inst.skillLvl >= 5) return;
+  state.royalJelly--;
+  inst.skillLvl++;
+  playSound('summon4');
+  showToast('👑', 'Gelée Royale', `${getSlimeData(inst.id).name} passe Skill +${inst.skillLvl}/5 !`);
+  saveState();
+  renderDeckAndCollection();
+}
+
+function useXpPotion(uid) {
+  if ((state.xpPotion || 0) < 1) return;
+  const inst = state.collection.find(c => c.uid === uid);
+  if (!inst) return;
+  state.xpPotion--;
+  inst.xp = (inst.xp || 0) + 500;
+  let ups = 0;
+  while (inst.xp >= xpNeededFor(inst.level)) {
+    inst.xp -= xpNeededFor(inst.level);
+    inst.level++;
+    ups++;
+  }
+  playSound('heal');
+  showToast('🧪', 'Potion d’XP', `${getSlimeData(inst.id).name} gagne +500 XP${ups ? ` (+${ups} niv.)` : ''} !`);
   saveState();
   renderDeckAndCollection();
 }
@@ -559,22 +1087,24 @@ function awakenUnit(uid) {
   const data = getSlimeData(inst.id);
   const cost = AWAKEN_COST[data.stars] || 15;
   if ((state.essences[data.elem] || 0) < cost) {
-    return alert(`Il te faut ${cost} Essences ${ELEMENTS[data.elem].name}. Farme le Hall correspondant dans Donjons & Éveil !`);
+    return alert(`Il te faut ${cost} Essences ${ELEMENTS[data.elem].name}. Farme le Hall correspondant !`);
   }
   state.essences[data.elem] -= cost;
   inst.awakened = true;
   triggerScreenFlash('flash-purple');
+  playSound('summon4');
+  showToast('✨', 'Éveil réussi !', `${data.name} rayonne d'une aura violette !`);
   saveState();
   renderDeckAndCollection();
 }
 
 function toggleDeck(uid) {
-  if (state.deck.includes(uid)) {
-    state.deck = state.deck.filter(id => id !== uid);
-  } else {
+  if (state.deck.includes(uid)) state.deck = state.deck.filter(id => id !== uid);
+  else {
     if (state.deck.length >= 5) return alert('Équipe complète (5/5) ! Retire un Slime d’abord.');
     state.deck.push(uid);
   }
+  playSound('click');
   saveState();
   renderDeckAndCollection();
 }
@@ -587,6 +1117,7 @@ function levelUp(uid) {
   state.gold -= cost;
   inst.level++;
   inst.xp = 0;
+  playSound('click');
   saveState();
   renderDeckAndCollection();
 }
@@ -598,6 +1129,7 @@ function evolveUnit(uid) {
   if (state.gold < cost) return;
   state.gold -= cost;
   inst.stars++;
+  playSound('reward');
   saveState();
   renderDeckAndCollection();
 }
@@ -606,6 +1138,7 @@ function renderDeckAndCollection() {
   state.deck = state.deck.filter(uid => state.collection.some(c => c.uid === uid));
   document.getElementById('deck-count').textContent = state.deck.length;
   document.getElementById('col-count').textContent = state.collection.length;
+  document.getElementById('deck-consumables-mini').textContent = `👑 ${state.royalJelly || 0} • 🧪 ${state.xpPotion || 0}`;
 
   let totalPower = 0;
   state.deck.forEach(uid => {
@@ -639,9 +1172,7 @@ function renderDeckAndCollection() {
   }
 
   const filtered = state.collection.filter(inst => currentFilter === 'all' || getSlimeData(inst.id).elem === currentFilter);
-  const sorted = [...filtered].sort((a, b) =>
-    b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level
-  );
+  const sorted = [...filtered].sort((a, b) => b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level);
 
   document.getElementById('collection-grid').innerHTML = sorted.map(inst => {
     const data = getSlimeData(inst.id);
@@ -673,18 +1204,45 @@ function renderDeckAndCollection() {
           ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${state.gold < evolveCost ? 'disabled' : ''}>+★ (${evolveCost}🟡)</button>` : ''}
           ${!inst.awakened ? `<button class="btn btn-sm" style="background:#9333ea;" onclick="awakenUnit('${inst.uid}')" ${!canAwaken ? 'disabled' : ''}>✨ Éveil (${awCost})</button>` : ''}
           ${hasFood ? `<button class="btn btn-sm" style="background:#7e22ce;" onclick="skillUpUnit('${inst.uid}')">⚡ Skill-Up</button>` : ''}
+          ${inst.skillLvl < 5 && state.royalJelly > 0 ? `<button class="btn btn-sm btn-royal" onclick="useRoyalJelly('${inst.uid}')" title="Gelée Royale (+1 Skill)">👑</button>` : ''}
+          ${state.xpPotion > 0 ? `<button class="btn btn-sm btn-xp" onclick="useXpPotion('${inst.uid}')" title="Potion d'XP (+500 XP)">🧪</button>` : ''}
         </div>
       </div>`;
   }).join('');
 }
 
 // ==========================================
-// 8. SYSTÈME DE RUNES (ÉQUIPER / RETIRER / VENDRE)
+// 13. RUNES (+0 À +12)
 // ==========================================
+function getRuneUpgradeCost(r) { return 40 + (r.lvl || 0) * 30; }
+function upgradeRuneObj(r) {
+  if (!r || (r.lvl || 0) >= MAX_RUNE_LEVEL) return false;
+  const cost = getRuneUpgradeCost(r);
+  if (state.gold < cost) { alert(`Pas assez de Gelée (${cost} 🟡 requis).`); return false; }
+  state.gold -= cost;
+  r.lvl = (r.lvl || 0) + 1;
+  const bonus = { hp: 28, atk: 4, def: 4, spd: 1 }[r.mainStat] || 3;
+  r.val += bonus;
+  if (r.lvl > (state.maxRuneLvl || 0)) state.maxRuneLvl = r.lvl;
+  playSound('reward');
+  saveState();
+  renderRunesTab();
+  return true;
+}
+
+function upgradeEquippedRune(slotIdx, ev) {
+  if (ev) ev.stopPropagation();
+  const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
+  if (!inst || !inst.runes[slotIdx]) return;
+  upgradeRuneObj(inst.runes[slotIdx]);
+}
+function upgradeInventoryRune(rid) {
+  const r = state.runes.find(x => x.rid === rid);
+  upgradeRuneObj(r);
+}
+
 function renderRunesTab() {
-  if (!selectedRuneSlimeUid && state.collection.length > 0) {
-    selectedRuneSlimeUid = state.collection[0].uid;
-  }
+  if (!selectedRuneSlimeUid && state.collection.length > 0) selectedRuneSlimeUid = state.collection[0].uid;
 
   document.getElementById('rune-slime-list').innerHTML = state.collection.map(inst => {
     const data = getSlimeData(inst.id);
@@ -710,11 +1268,19 @@ function renderRunesTab() {
   document.getElementById('rune-slots').innerHTML = (inst.runes || [null, null, null, null]).map((r, i) => {
     if (!r) return `<div class="rune-slot">Slot ${i + 1}<br><span class="muted-sm">Vide</span></div>`;
     const rs = RUNE_SETS[r.set];
+    const lvl = r.lvl || 0;
+    const cost = getRuneUpgradeCost(r);
     return `
       <div class="rune-slot equipped" onclick="unequipRune(${i})">
-        <div style="color:${rs.color};font-weight:900;">${rs.name}</div>
+        <div class="flex-between" style="width:100%; justify-content:center; gap:6px;">
+          <span style="color:${rs.color};font-weight:900;">${rs.name}</span>
+          <span class="rune-lvl-badge">+${lvl}</span>
+        </div>
         <div style="font-weight:800;">+${r.val} ${r.mainStat.toUpperCase()}</div>
-        <div class="muted-sm">(Cliquer pour retirer)</div>
+        ${lvl < MAX_RUNE_LEVEL
+          ? `<button class="btn btn-sm btn-gold" style="margin-top:4px;padding:3px 8px;font-size:0.7rem;" onclick="upgradeEquippedRune(${i}, event)">🔨 +1 (${cost}🟡)</button>`
+          : '<span style="color:#4ade80;font-size:0.7rem;font-weight:900;">MAX</span>'
+        }
       </div>`;
   }).join('');
 
@@ -723,25 +1289,28 @@ function renderRunesTab() {
     ? '<div class="muted-sm">Aucune rune en stock. Farme le Géant ou le Dragon !</div>'
     : state.runes.map(r => {
         const rs = RUNE_SETS[r.set];
+        const lvl = r.lvl || 0;
+        const cost = getRuneUpgradeCost(r);
         return `
           <div class="rune-card">
             <div>
-              <div style="color:${rs.color};font-weight:900;">💎 ${rs.name}</div>
+              <div class="flex-between">
+                <span style="color:${rs.color};font-weight:900;">💎 ${rs.name}</span>
+                <span class="rune-lvl-badge">+${lvl}</span>
+              </div>
               <div style="font-weight:800;margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
               <div class="muted-sm" style="font-size:0.72rem;">${rs.desc}</div>
             </div>
             <div class="btn-row" style="justify-content:space-between;">
               <button class="btn btn-sm btn-green" onclick="equipRune('${r.rid}')">Équiper</button>
+              ${lvl < MAX_RUNE_LEVEL ? `<button class="btn btn-sm btn-gold" onclick="upgradeInventoryRune('${r.rid}')" title="Améliorer (${cost}🟡)">🔨</button>` : ''}
               <button class="btn btn-sm btn-glass" onclick="sellRune('${r.rid}')">+45🟡</button>
             </div>
           </div>`;
       }).join('');
 }
 
-function selectRuneSlime(uid) {
-  selectedRuneSlimeUid = uid;
-  renderRunesTab();
-}
+function selectRuneSlime(uid) { selectedRuneSlimeUid = uid; renderRunesTab(); }
 function equipRune(rid) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
@@ -751,28 +1320,28 @@ function equipRune(rid) {
   const rIdx = state.runes.findIndex(r => r.rid === rid);
   if (rIdx === -1) return;
   inst.runes[emptyIdx] = state.runes.splice(rIdx, 1)[0];
-  saveState();
-  renderRunesTab();
+  playSound('click');
+  saveState(); renderRunesTab();
 }
 function unequipRune(slotIdx) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst || !inst.runes || !inst.runes[slotIdx]) return;
   state.runes.push(inst.runes[slotIdx]);
   inst.runes[slotIdx] = null;
-  saveState();
-  renderRunesTab();
+  playSound('click');
+  saveState(); renderRunesTab();
 }
 function sellRune(rid) {
   const rIdx = state.runes.findIndex(r => r.rid === rid);
   if (rIdx === -1) return;
   state.runes.splice(rIdx, 1);
   state.gold += 45;
-  saveState();
-  renderRunesTab();
+  playSound('click');
+  saveState(); renderRunesTab();
 }
 
 // ==========================================
-// 9. MOTEUR DE COMBAT (CAMPAGNE + DONJONS)
+// 14. MOTEUR DE COMBAT (HISTOIRE / DONJONS / TOUR)
 // ==========================================
 const STATUS_INFO = {
   defBreak: { label: 'BRK DEF', type: 'debuff' },
@@ -787,6 +1356,7 @@ let battle = {
   active: false, mode: 'dungeon',
   dungeonId: 'giant', floor: 1,
   zoneId: null, diff: 'normal', stageIdx: 0,
+  towerFloor: 1,
   waves: [], waveIdx: 0,
   allies: [], enemies: [],
   turnUnit: null, targetId: null,
@@ -794,9 +1364,7 @@ let battle = {
 };
 
 function getDeckInstances() {
-  return state.deck
-    .map(uid => state.collection.find(c => c.uid === uid))
-    .filter(Boolean);
+  return state.deck.map(uid => state.collection.find(c => c.uid === uid)).filter(Boolean);
 }
 
 function makeAllyUnit(inst, idx) {
@@ -844,7 +1412,6 @@ function exitBattle() {
 function startCampaignStage(zoneId, diff, stageIdx) {
   const deckInsts = getDeckInstances();
   if (deckInsts.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
-
   loopState.active = false;
   document.getElementById('loop-banner').style.display = 'none';
   document.getElementById('btn-stop-loop').style.display = 'none';
@@ -856,15 +1423,34 @@ function startCampaignStage(zoneId, diff, stageIdx) {
 
   clearTimeout(battle.timer);
   battle = {
-    active: true, mode: 'story', zoneId, diff, stageIdx,
+    active: true, mode: 'story', zoneId, diff, stageIdx, towerFloor: 1,
     waves: stage.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, spdBonus))),
-    waveIdx: 0,
-    allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
-    enemies: [], turnUnit: null, targetId: null,
-    auto: battle.auto, speed: battle.speed, timer: null
+    waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
+    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
   };
 
   openBattleOverlay(zone.elem, `${stage.name} (${STORY_DIFFS[diff].label})`);
+  loadCurrentWave();
+  nextTurn();
+}
+
+function startTowerFloor(floor) {
+  const deckInsts = getDeckInstances();
+  if (deckInsts.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
+  loopState.active = false;
+  document.getElementById('loop-banner').style.display = 'none';
+  document.getElementById('btn-stop-loop').style.display = 'none';
+
+  const cfg = getTowerFloorConfig(floor);
+  clearTimeout(battle.timer);
+  battle = {
+    active: true, mode: 'tower', towerFloor: cfg.floor,
+    waves: cfg.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, cfg.scale, cfg.spdBonus))),
+    waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
+    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
+  };
+
+  openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.isBoss ? ' (BOSS)' : ''}`);
   loadCurrentWave();
   nextTurn();
 }
@@ -885,7 +1471,6 @@ function startDungeonBattle(dungeonId, loopCount = 1) {
     document.getElementById('loop-banner').style.display = 'none';
     document.getElementById('btn-stop-loop').style.display = 'none';
   }
-
   launchDungeonFight(dungeonId, floor);
 }
 
@@ -900,11 +1485,10 @@ function launchDungeonFight(dungeonId, floor) {
   const w3 = [d.crystals[0], d.boss, d.crystals[1]].map((t, i) => makeEnemyUnit(t, i, scale, floor * 2));
 
   battle = {
-    active: true, mode: 'dungeon', dungeonId, floor,
+    active: true, mode: 'dungeon', dungeonId, floor, towerFloor: 1,
     waves: [w1, w2, w3], waveIdx: 0,
     allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
-    enemies: [], turnUnit: null, targetId: null,
-    auto: battle.auto, speed: battle.speed, timer: null
+    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
   };
 
   openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`);
@@ -950,9 +1534,7 @@ function logMsg(txt) {
 function toggleAuto() {
   battle.auto = !battle.auto;
   document.getElementById('btn-auto').textContent = `🤖 Auto : ${battle.auto ? 'ON' : 'OFF'}`;
-  if (battle.active && battle.auto && battle.turnUnit && battle.turnUnit.side === 'ally') {
-    runAI(battle.turnUnit);
-  }
+  if (battle.active && battle.auto && battle.turnUnit && battle.turnUnit.side === 'ally') runAI(battle.turnUnit);
 }
 
 function toggleSpeed() {
@@ -961,6 +1543,7 @@ function toggleSpeed() {
 }
 
 function spawnFloatText(bid, text, cls = 'ft-dmg') {
+  if (!userSettings.floatingText) return;
   const el = document.getElementById('fighter_' + bid);
   if (!el) return;
   const r = el.getBoundingClientRect();
@@ -991,7 +1574,7 @@ function nextTurn(forcedActor = null) {
     if (battle.waveIdx < battle.waves.length - 1) {
       document.getElementById('battle-status').textContent = '✅ Vague nettoyée ! Avancée...';
       battle.waveIdx++;
-      battle.timer = setTimeout(() => { loadCurrentWave(); nextTurn(); }, 750 / battle.speed);
+      battle.timer = setTimeout(() => { loadCurrentWave(); nextTurn(); }, 720 / battle.speed);
       return;
     }
     return endBattle(true);
@@ -1002,9 +1585,7 @@ function nextTurn(forcedActor = null) {
     const allAlive = [...aliveAllies, ...aliveEnemies];
     let ready = allAlive.filter(u => u.atb >= 100);
     while (ready.length === 0) {
-      allAlive.forEach(u => {
-        u.atb += Math.max(1, u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08;
-      });
+      allAlive.forEach(u => { u.atb += Math.max(1, u.spd * (u.statuses.spdUp ? 1.3 : 1)) * 0.08; });
       ready = allAlive.filter(u => u.atb >= 100);
     }
     ready.sort((a, b) => b.atb - a.atb);
@@ -1025,21 +1606,19 @@ function nextTurn(forcedActor = null) {
     }
   }
 
-  if (!aliveEnemies.some(e => e.bid === battle.targetId)) {
-    battle.targetId = aliveEnemies[0].bid;
-  }
+  if (!aliveEnemies.some(e => e.bid === battle.targetId)) battle.targetId = aliveEnemies[0].bid;
   renderArena();
 
   if (actor.statuses.stun) {
     spawnFloatText(actor.bid, 'STUN!', 'ft-info');
     logMsg(`💫 ${actor.name} est étourdi !`);
     tickStatuses(actor);
-    battle.timer = setTimeout(() => nextTurn(), 480 / battle.speed);
+    battle.timer = setTimeout(() => nextTurn(), 460 / battle.speed);
     return;
   }
 
   if (actor.side === 'enemy' || battle.auto) {
-    battle.timer = setTimeout(() => runAI(actor), 400 / battle.speed);
+    battle.timer = setTimeout(() => runAI(actor), 390 / battle.speed);
   } else {
     document.getElementById('battle-status').textContent = `⚔️ C'est au tour de ${actor.name} !`;
   }
@@ -1057,8 +1636,7 @@ function runAI(actor) {
 function playerCast(skillIdx) {
   const actor = battle.turnUnit;
   if (!battle.active || !actor || actor.side !== 'ally' || actor.cds[skillIdx] > 0) return;
-  const target = battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0)
-    || battle.enemies.find(e => e.hp > 0);
+  const target = battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0) || battle.enemies.find(e => e.hp > 0);
   executeSkill(actor, skillIdx, target);
 }
 
@@ -1075,21 +1653,15 @@ function executeSkill(actor, skillIdx, target) {
   triggerFighterAnim(actor.bid, actor.side === 'ally' ? 'anim-lunge-right' : 'anim-lunge-left');
 
   if (skill.type === 'allies') {
+    playSound('heal');
     allies.forEach(a => {
-      if (skill.cleanse) {
-        Object.keys(a.statuses).forEach(k => {
-          if (STATUS_INFO[k]?.type === 'debuff') delete a.statuses[k];
-        });
-      }
+      if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete a.statuses[k]; });
       if (skill.healPct) {
         const heal = Math.round(a.maxHp * skill.healPct * skillPowerMult);
         a.hp = Math.min(a.maxHp, a.hp + heal);
         spawnFloatText(a.bid, `+${heal}`, 'ft-heal');
       }
-      if (skill.atbBoost) {
-        a.atb = Math.min(100, a.atb + skill.atbBoost);
-        spawnFloatText(a.bid, '+ATB', 'ft-info');
-      }
+      if (skill.atbBoost) { a.atb = Math.min(100, a.atb + skill.atbBoost); spawnFloatText(a.bid, '+ATB', 'ft-info'); }
       if (skill.buff) a.statuses[skill.buff.id] = skill.buff.dur;
     });
   } else {
@@ -1098,11 +1670,7 @@ function executeSkill(actor, skillIdx, target) {
 
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
-      if (skill.strip) {
-        Object.keys(t.statuses).forEach(k => {
-          if (STATUS_INFO[k]?.type === 'buff') delete t.statuses[k];
-        });
-      }
+      if (skill.strip) Object.keys(t.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'buff') delete t.statuses[k]; });
 
       let atkVal = actor.atk * (actor.statuses.atkUp ? 1.5 : 1.0);
       if (actor.data.passive.id === 'solar_burn' && actor.hp > actor.maxHp * 0.5) atkVal *= 1.15;
@@ -1112,10 +1680,7 @@ function executeSkill(actor, skillIdx, target) {
       let bonus = skillPowerMult;
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
       let isCrit = false;
-      if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) {
-        bonus += 0.50;
-        isCrit = true;
-      }
+      if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) { bonus += 0.50; isCrit = true; }
 
       let rawDmg = (atkVal * skill.mult * elemMult * bonus) * (150 / (150 + defVal));
       if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
@@ -1123,6 +1688,7 @@ function executeSkill(actor, skillIdx, target) {
       const finalDmg = Math.max(15, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
       t.hp = Math.max(0, t.hp - finalDmg);
       triggerFighterAnim(t.bid, 'anim-hit');
+      playSound(isCrit ? 'crit' : 'hit');
       spawnFloatText(t.bid, isCrit ? `CRIT -${finalDmg}` : `-${finalDmg}`, isCrit ? 'ft-crit' : 'ft-dmg');
       logMsg(`   💥 ${t.name} -${finalDmg}${isCrit ? ' CRIT' : ''}${t.hp === 0 ? ' ☠️' : ''}`);
 
@@ -1173,8 +1739,8 @@ function executeSkill(actor, skillIdx, target) {
       battle.timer = setTimeout(() => nextTurn(actor), 420 / battle.speed);
       return;
     }
-    battle.timer = setTimeout(() => nextTurn(), 390 / battle.speed);
-  }, 240 / battle.speed);
+    battle.timer = setTimeout(() => nextTurn(), 380 / battle.speed);
+  }, 230 / battle.speed);
 }
 
 function tickStatuses(unit) {
@@ -1202,11 +1768,14 @@ function grantBattleXP(xpAmount) {
 function endBattle(win) {
   battle.active = false;
   battle.turnUnit = null;
-  const chips = [];
+  let chips = [];
   let goldGain = 0;
   let lootCount = 0;
 
   if (win) {
+    state.totalWins = (state.totalWins || 0) + 1;
+    playSound('win');
+
     if (battle.mode === 'story') {
       const zone = CAMPAIGN_ZONES.find(z => z.id === battle.zoneId);
       const stage = zone.stages[battle.stageIdx];
@@ -1225,19 +1794,26 @@ function endBattle(win) {
       if (isFirst) {
         state.storyCleared[key] = true;
         const rew = getStoryFirstReward(stage, battle.diff);
-        state.gold += rew.gold;
-        if (rew.boosters) {
-          state.boosters += rew.boosters;
-          chips.push(`🎴 +${rew.boosters} Vélin (1ère victoire !)`);
-        }
-        if (rew.ldBoosters) {
-          state.ldBoosters += rew.ldBoosters;
-          chips.push(`☯️ +${rew.ldBoosters} L&D (1ère victoire !)`);
-        }
-        chips.push(`🎁 Bonus +${rew.gold}🟡`);
-      } else if (Math.random() < 0.20) {
+        chips = chips.concat(grantRewardBundle(rew).map(c => c + ' (1ère vic.)'));
+      } else if (Math.random() < 0.22) {
         state.boosters++;
-        chips.push('🎴 +1 Vélin (Drop chanceux !)');
+        chips.push('🎴 +1 Vélin Mystique (Drop !)');
+      }
+    } else if (battle.mode === 'tower') {
+      const cfg = getTowerFloorConfig(battle.towerFloor);
+      const isFirst = cfg.floor > (state.towerMaxCleared || 0);
+      goldGain = cfg.gold;
+      state.gold += goldGain;
+      chips.push(`🟡 +${goldGain} Gelée`);
+
+      const ups = grantBattleXP(cfg.xp);
+      chips.push(`⭐ +${cfg.xp} XP${ups ? ` (${ups} Level Up !)` : ''}`);
+
+      if (isFirst) {
+        state.towerMaxCleared = cfg.floor;
+        if (cfg.milestone) chips = chips.concat(grantRewardBundle(cfg.milestone.reward).map(c => c + ' (Palier !)'));
+        else if (cfg.floor % 2 === 0) { state.ldPieces += 3; chips.push('☯️ +3 frag. L&D'); }
+        else { state.legendPieces += 4; chips.push('🌟 +4 frag. Lég.'); }
       }
     } else {
       const d = DUNGEONS[battle.dungeonId];
@@ -1267,13 +1843,15 @@ function endBattle(win) {
         chips.push(`💎 Rune ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()})`);
         lootCount = 1;
       }
+
+      // Petit bonus de fragments en donjon élevé
+      if (Math.random() < 0.25) {
+        if (Math.random() < 0.5) { state.ldPieces += 2; chips.push('☯️ +2 frag. L&D'); }
+        else { state.legendPieces += 3; chips.push('🌟 +3 frag. Lég.'); }
+      }
     }
 
-    if (loopState.active) {
-      loopState.wins++;
-      loopState.gold += goldGain;
-      loopState.loot += lootCount;
-    }
+    if (loopState.active) { loopState.wins++; loopState.gold += goldGain; loopState.loot += lootCount; }
   }
 
   saveState();
@@ -1283,10 +1861,7 @@ function endBattle(win) {
     updateLoopBanner();
     if (loopState.current < loopState.total) {
       loopState.current++;
-      battle.timer = setTimeout(() => {
-        updateLoopBanner();
-        launchDungeonFight(battle.dungeonId, battle.floor);
-      }, 1050 / battle.speed);
+      battle.timer = setTimeout(() => { updateLoopBanner(); launchDungeonFight(battle.dungeonId, battle.floor); }, 1000 / battle.speed);
       return;
     }
     loopState.active = false;
@@ -1299,7 +1874,7 @@ function endBattle(win) {
   document.getElementById('result-title').textContent = win ? '🏆 VICTOIRE !' : '💀 DÉFAITE';
   document.getElementById('result-rewards').innerHTML = win
     ? chips.map(c => `<span class="reward-chip">${c}</span>`).join('')
-    : '<span class="reward-chip">Astuce : Ouvre tes Vélins, équipe des Runes ou monte tes Slimes de niveau !</span>';
+    : '<span class="reward-chip">Astuce : Ouvre tes Vélins, améliore tes Runes ou utilise une Potion d’XP !</span>';
 
   let actionsHtml = '';
   if (battle.mode === 'story') {
@@ -1307,6 +1882,11 @@ function endBattle(win) {
     const zone = CAMPAIGN_ZONES.find(z => z.id === battle.zoneId);
     if (win && battle.stageIdx < zone.stages.length - 1) {
       actionsHtml += `<button class="btn btn-green" onclick="startCampaignStage('${battle.zoneId}', '${battle.diff}', ${battle.stageIdx + 1})">➡️ Niveau suivant</button>`;
+    }
+  } else if (battle.mode === 'tower') {
+    actionsHtml += `<button class="btn btn-gold" onclick="startTowerFloor(${battle.towerFloor})">🔁 Rejouer</button>`;
+    if (win && battle.towerFloor < 50) {
+      actionsHtml += `<button class="btn btn-green" onclick="startTowerFloor(${battle.towerFloor + 1})">⬆️ Étage ${battle.towerFloor + 1}</button>`;
     }
   } else {
     actionsHtml += `<button class="btn btn-gold" onclick="launchDungeonFight('${battle.dungeonId}', ${battle.floor})">🔁 Rejouer B${battle.floor}</button>`;
@@ -1316,10 +1896,7 @@ function endBattle(win) {
   box.style.display = 'block';
 }
 
-function selectTarget(bid) {
-  battle.targetId = bid;
-  renderArena();
-}
+function selectTarget(bid) { battle.targetId = bid; renderArena(); }
 
 function renderArena() {
   const buildFighter = (u, isEnemy) => {
@@ -1372,10 +1949,11 @@ function renderArena() {
 }
 
 // ==========================================
-// 10. INITIALISATION
+// 15. INITIALISATION
 // ==========================================
 window.addEventListener('DOMContentLoaded', () => {
   state = loadState();
   saveState();
+  updateSettingsUI();
   renderStoryTab();
 });
