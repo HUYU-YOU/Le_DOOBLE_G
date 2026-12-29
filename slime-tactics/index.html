@@ -3,56 +3,156 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Slime Tactics — PvM Edition</title>
+  <title>Slime Tactics — Summoners RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
+<div class="bg-orbs"></div>
+
 <header>
-  <div class="logo">🧪 SLIME TACTICS</div>
+  <div class="logo-wrap">
+    <div class="logo">🧪 SLIME TACTICS</div>
+    <span id="save-indicator" class="save-badge">✓ Sauvegardé</span>
+  </div>
   <div class="resources">
-    <div class="res-pill">🟡 Gelée : <span id="res-gold">0</span></div>
-    <div class="res-pill">🎴 Vélins : <span id="res-boosters">0</span></div>
-    <div class="res-pill">☯️ L&D : <span id="res-ld">0</span></div>
-    <div class="res-pill">💎 Runes : <span id="res-runes">0</span></div>
+    <div class="res-pill res-gold">🟡 <span id="res-gold">0</span></div>
+    <div class="res-pill res-scroll">🎴 <span id="res-boosters">0</span></div>
+    <div class="res-pill res-ld">☯️ <span id="res-ld">0</span></div>
+    <div class="res-pill res-rune">💎 <span id="res-runes">0</span></div>
+    <button class="btn btn-sm btn-glass" onclick="openSaveModal()">💾 Save</button>
   </div>
 </header>
 
 <nav>
-  <button class="active" onclick="switchTab('deck')">🃏 Deck & Slimes</button>
-  <button onclick="switchTab('runes')">💎 Runes</button>
-  <button onclick="switchTab('booster')">✨ Invocations</button>
-  <button onclick="switchTab('battle')">🏰 Donjons & Arène</button>
+  <button class="active" data-tab="story" onclick="switchTab('story')">🗺️ Histoire</button>
+  <button data-tab="dungeons" onclick="switchTab('dungeons')">🏰 Donjons & Éveil</button>
+  <button data-tab="booster" onclick="switchTab('booster')">
+    ✨ Invocations <span id="nav-summon-badge" class="nav-badge" style="display:none;">0</span>
+  </button>
+  <button data-tab="deck" onclick="switchTab('deck')">🃏 Slimes & Deck</button>
+  <button data-tab="runes" onclick="switchTab('runes')">💎 Runes</button>
 </nav>
 
 <main>
-  <!-- TAB 1: DECK & COLLECTION -->
-  <section id="tab-deck" class="tab active">
-    <div class="deck-bar">
+  <!-- TAB 1 : HISTOIRE / CAMPAGNE -->
+  <section id="tab-story" class="tab active">
+    <div class="hero-banner">
+      <div>
+        <h1>🗺️ Campagne des Royaumes Gluants</h1>
+        <p class="muted-sm">Termine les chapitres en <b>Normal</b>, <b>Difficile</b> et <b>Enfer</b> pour gagner des Vélins Classiques et Noir & Blanc !</p>
+      </div>
+      <div class="diff-pills">
+        <button id="diff-normal" class="diff-btn active" onclick="setStoryDiff('normal')">⚔️ Normal</button>
+        <button id="diff-hard" class="diff-btn" onclick="setStoryDiff('hard')">🔥 Difficile</button>
+        <button id="diff-hell" class="diff-btn" onclick="setStoryDiff('hell')">💀 Enfer</button>
+      </div>
+    </div>
+
+    <div id="story-zones" class="story-zones"></div>
+  </section>
+
+  <!-- TAB 2 : DONJONS DE BOSS & HALLS D'ÉVEIL -->
+  <section id="tab-dungeons" class="tab">
+    <div class="hero-banner">
+      <div>
+        <h1>🏰 Donjons de Cairos & Halls d'Éveil</h1>
+        <p class="muted-sm">Farme tes <b>Runes</b> contre le Géant et le Dragon, ou tes <b>Essences</b> dans les 5 Halls élémentaires pour éveiller tes Slimes.</p>
+      </div>
+      <div id="dungeon-essences-mini" class="essences-bar" style="margin:0;"></div>
+    </div>
+
+    <h3 class="section-heading">💎 Donjons de Runes</h3>
+    <div id="rune-dungeons-grid" class="dungeon-cards-grid"></div>
+
+    <h3 class="section-heading" style="margin-top:22px;">✨ Halls Élémentaires (Essences d'Éveil)</h3>
+    <div id="hall-dungeons-grid" class="dungeon-cards-grid"></div>
+  </section>
+
+  <!-- TAB 3 : AUTEL D'INVOCATION -->
+  <section id="tab-booster" class="tab">
+    <div class="altar-panel">
+      <div class="altar-header">
+        <h1>✨ Autel d'Invocation</h1>
+        <p class="muted-sm">
+          Taux officiels : <span class="c-r3">3★ (89.5%)</span> •
+          <span class="c-r4">4★ (1/10 — 10%)</span> •
+          <span class="c-r5">5★ Natif (1/200 — 0.5%)</span>
+        </p>
+        <p id="pity-info" class="pity-pill"></p>
+      </div>
+
+      <div class="boosters-row">
+        <!-- VÉLIN CLASSIQUE -->
+        <div class="altar-col">
+          <div id="pack-classic" class="booster-pack" onclick="openBooster('classic', 1)">
+            <div class="pack-ring"></div>
+            <div class="pack-icon">🧪</div>
+            <div class="pack-title">VÉLIN MYSTIQUE</div>
+            <div class="pack-sub">Feu • Eau • Vent</div>
+            <div class="pack-stock">Stock : <span id="stock-classic">0</span></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-gold" onclick="openBooster('classic', 1)">✨ Ouvrir x1</button>
+            <button class="btn btn-gold" onclick="openBooster('classic', 10)">⚡ Ouvrir x10</button>
+          </div>
+          <button class="btn btn-sm btn-glass" style="margin-top:10px;" onclick="buyBooster('classic')">Acheter un Vélin (150 🟡)</button>
+        </div>
+
+        <!-- VÉLIN NOIR & BLANC -->
+        <div class="altar-col">
+          <div id="pack-ld" class="booster-pack booster-ld" onclick="openBooster('ld', 1)">
+            <div class="pack-ring"></div>
+            <div class="pack-icon">☯️</div>
+            <div class="pack-title">NOIR & BLANC</div>
+            <div class="pack-sub">Lumière • Ténèbres</div>
+            <div class="pack-stock">Stock : <span id="stock-ld">0</span></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ld" onclick="openBooster('ld', 1)">☯️ Ouvrir x1</button>
+          </div>
+          <button class="btn btn-sm btn-glass" style="margin-top:10px;" onclick="buyBooster('ld')">Acheter un L&D (600 🟡)</button>
+        </div>
+      </div>
+
+      <div id="summon-msg" class="summon-msg"></div>
+      <div id="pull-results" class="pull-results"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4 : DECK & COLLECTION -->
+  <section id="tab-deck" class="tab">
+    <div class="panel deck-bar">
       <div class="flex-between">
-        <h3>Ton Deck de Combat (<span id="deck-count">0</span>/5)</h3>
-        <span class="muted-sm">Clique sur un slot pour le retirer</span>
+        <div>
+          <h3>🛡️ Ton Équipe Active (<span id="deck-count">0</span>/5)</h3>
+          <span class="muted-sm">Clique sur un Slime de ton équipe pour le retirer</span>
+        </div>
+        <div class="power-pill">⚔️ Puissance : <span id="deck-power">0</span></div>
       </div>
       <div class="deck-slots" id="deck-slots"></div>
     </div>
 
     <div id="essences-bar" class="essences-bar"></div>
 
-    <div class="flex-between" style="margin-bottom:12px;">
-      <h3>Ta Collection de Slimes (<span id="col-count">0</span>)</h3>
+    <div class="flex-between" style="margin-bottom:14px;">
+      <h3>📚 Ta Collection (<span id="col-count">0</span> Slimes)</h3>
       <div class="btn-row">
-        <button class="btn btn-sm" onclick="setFilter('all')">Tous</button>
-        <button class="btn btn-sm" style="background:#ff5252;" onclick="setFilter('fire')">Feu</button>
-        <button class="btn btn-sm" style="background:#1e90ff;" onclick="setFilter('water')">Eau</button>
-        <button class="btn btn-sm" style="background:#2ed573;color:#111;" onclick="setFilter('wind')">Vent</button>
-        <button class="btn btn-sm" style="background:#ffd32a;color:#111;" onclick="setFilter('light')">Lumière</button>
-        <button class="btn btn-sm" style="background:#a55eea;" onclick="setFilter('dark')">Ténèbres</button>
+        <button class="btn btn-sm btn-glass" onclick="setFilter('all')">Tous</button>
+        <button class="btn btn-sm" style="background:#e74c3c;" onclick="setFilter('fire')">🔥 Feu</button>
+        <button class="btn btn-sm" style="background:#2980b9;" onclick="setFilter('water')">💧 Eau</button>
+        <button class="btn btn-sm" style="background:#27ae60;" onclick="setFilter('wind')">🍃 Vent</button>
+        <button class="btn btn-sm" style="background:#f1c40f;color:#111;" onclick="setFilter('light')">✨ Lumière</button>
+        <button class="btn btn-sm" style="background:#8e44ad;" onclick="setFilter('dark')">🌑 Ténèbres</button>
       </div>
     </div>
     <div class="grid" id="collection-grid"></div>
   </section>
 
-  <!-- TAB 2: RUNES -->
+  <!-- TAB 5 : RUNES -->
   <section id="tab-runes" class="tab">
     <div class="runes-layout">
       <div class="panel">
@@ -67,114 +167,81 @@
         </div>
         <div id="rune-slots" class="rune-slots"></div>
 
-        <h4 style="margin: 16px 0 8px;">Inventaire des Runes (Clique pour équiper)</h4>
+        <h4 style="margin: 18px 0 10px;">Inventaire des Runes (Clique pour équiper ou vendre)</h4>
         <div id="rune-inventory" class="rune-inventory"></div>
       </div>
     </div>
   </section>
+</main>
 
-  <!-- TAB 3: INVOCATIONS -->
-  <section id="tab-booster" class="tab">
-    <div class="booster-zone">
-      <h2>Autel d'Invocation</h2>
-      <p class="muted-sm" style="margin-top:6px;">
-        Taux officiels : <span class="c-r3">3★ (89.5%)</span> •
-        <span class="c-r4">4★ (1/10 — 10%)</span> •
-        <span class="c-r5">5★ Natif (1/200 — 0.5%)</span>
-      </p>
-
-      <div class="boosters-row">
-        <div>
-          <div id="pack-classic" class="booster-pack" onclick="openBooster('classic', 1)">
-            <div style="font-size:2.4rem;">🧪</div>
-            <div>CLASSIQUE</div>
-            <div style="font-size:0.72rem; opacity:0.9;">Feu • Eau • Vent</div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-gold btn-sm" onclick="openBooster('classic', 1)">Ouvrir x1</button>
-            <button class="btn btn-gold btn-sm" onclick="openBooster('classic', 10)">Ouvrir x10</button>
-          </div>
-          <div style="margin-top:8px;">
-            <button class="btn btn-sm" onclick="buyBooster('classic')">Acheter (150 🟡)</button>
-          </div>
-        </div>
-
-        <div>
-          <div id="pack-ld" class="booster-pack booster-ld" onclick="openBooster('ld', 1)">
-            <div style="font-size:2.4rem;">☯️</div>
-            <div>NOIR & BLANC</div>
-            <div style="font-size:0.72rem; opacity:0.9;">Lumière • Ténèbres</div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-gold btn-sm" onclick="openBooster('ld', 1)">Ouvrir x1</button>
-          </div>
-          <div style="margin-top:8px;">
-            <button class="btn btn-sm" onclick="buyBooster('ld')">Acheter (600 🟡)</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="summon-msg" style="font-weight:800; color:var(--gold); min-height:24px; margin-top:10px;"></div>
-      <div id="pull-results" class="pull-results"></div>
-    </div>
-  </section>
-
-  <!-- TAB 4: ARÈNE DE COMBAT (3 VAGUES + BOSS) -->
-  <section id="tab-battle" class="tab">
-    <div class="battle-header">
+<!-- SCÈNE DE COMBAT PLEIN ÉCRAN (CAMPAGNE & DONJONS) -->
+<div id="battle-overlay" class="battle-overlay" style="display:none;">
+  <div id="arena-stage" class="arena-stage theme-water">
+    <div class="arena-top-bar">
       <div class="btn-row">
-        <select id="dungeon-select" class="btn btn-sm" style="background:#242b4d;" onchange="updateDungeonUI()">
-          <option value="giant">🗿 Géant des Abysses (Vitesse / Désespoir / Énergie)</option>
-          <option value="dragon">🐉 Dragon Magma (Violent / Fatal)</option>
-          <option value="hall_fire">🔥 Hall du Feu (Essences Feu)</option>
-          <option value="hall_water">💧 Hall de l’Eau (Essences Eau)</option>
-          <option value="hall_wind">🍃 Hall du Vent (Essences Vent)</option>
-          <option value="hall_light">✨ Hall de Lumière (Essences Lumière)</option>
-          <option value="hall_dark">🌑 Hall des Ténèbres (Essences Ténèbres)</option>
-        </select>
-        <select id="floor-select" class="btn btn-sm" style="background:#242b4d;"></select>
-
-        <button class="btn btn-green" onclick="startBattle(1)">🏰 Lancer x1</button>
-        <button class="btn btn-gold" onclick="startBattle(5)">🔁 Loop x5</button>
-        <button class="btn btn-gold" onclick="startBattle(10)">🔁 Loop x10</button>
+        <span id="wave-badge" class="wave-badge">VAGUE 1/3</span>
+        <span id="battle-title" class="battle-title">Combat</span>
       </div>
       <div class="btn-row">
         <button id="btn-stop-loop" class="btn btn-red btn-sm" style="display:none;" onclick="stopLoop()">⏹️ Stop Loop</button>
-        <button id="btn-auto" class="btn btn-sm" onclick="toggleAuto()">🤖 Auto : OFF</button>
-        <button id="btn-speed" class="btn btn-sm" onclick="toggleSpeed()">⏩ Vitesse : x1</button>
+        <button id="btn-auto" class="btn btn-sm btn-glass" onclick="toggleAuto()">🤖 Auto : OFF</button>
+        <button id="btn-speed" class="btn btn-sm btn-glass" onclick="toggleSpeed()">⏩ x1</button>
+        <button class="btn btn-sm btn-red" onclick="exitBattle()">✖ Quitter</button>
       </div>
     </div>
 
-    <div id="dungeon-info" class="muted-sm" style="text-align:center; margin-bottom:8px;"></div>
     <div id="loop-banner" class="loop-banner" style="display:none;"></div>
+    <div id="battle-status" class="battle-status">Le combat commence !</div>
 
-    <!-- SCÈNE D'ARÈNE VISUELLE -->
-    <div id="arena-stage" class="arena-stage theme-water">
-      <div class="arena-top-bar">
-        <span id="wave-badge" class="wave-badge">Prêt au combat</span>
-        <span id="battle-status" class="battle-status">Choisis un donjon et lance le combat !</span>
-      </div>
+    <div class="arena-grid">
+      <div id="allies-stage" class="stage-side allies-side"></div>
+      <div class="vs-divider">⚔️</div>
+      <div id="enemies-stage" class="stage-side enemies-side"></div>
+    </div>
 
-      <div class="arena-grid">
-        <div id="allies-stage" class="stage-side allies-side"></div>
-        <div class="vs-divider">⚔️</div>
-        <div id="enemies-stage" class="stage-side enemies-side"></div>
-      </div>
+    <!-- RÉSULTAT FIN DE COMBAT -->
+    <div id="battle-result-box" class="battle-result-box" style="display:none;">
+      <h2 id="result-title">🏆 VICTOIRE !</h2>
+      <div id="result-rewards" class="result-rewards"></div>
+      <div id="result-actions" class="btn-row" style="margin-top:12px;"></div>
     </div>
 
     <div class="battle-controls">
-      <div class="panel">
-        <div id="active-unit-title" style="font-weight:800;">En attente de combat...</div>
-        <div id="active-unit-passive" class="passive-box"></div>
+      <div class="panel control-panel">
+        <div class="flex-between">
+          <div id="active-unit-title" style="font-weight:900; color:var(--gold);">En attente...</div>
+          <div id="active-unit-passive" class="passive-box"></div>
+        </div>
         <div id="skills-grid" class="skills-grid"></div>
       </div>
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">📜 Journal de combat</div>
+      <div class="panel control-panel">
+        <div style="font-weight:800; margin-bottom:6px; font-size:0.84rem;">📜 Journal</div>
         <div id="battle-log" class="log-box"></div>
       </div>
     </div>
-  </section>
-</main>
+  </div>
+</div>
+
+<!-- MODALE SAUVEGARDE (EXPORT / IMPORT / RESET) -->
+<div id="save-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeSaveModal()">
+  <div class="modal-box">
+    <div class="flex-between" style="margin-bottom:12px;">
+      <h3>💾 Gestion de ta Sauvegarde</h3>
+      <button class="btn btn-sm btn-glass" onclick="closeSaveModal()">✖</button>
+    </div>
+    <p class="muted-sm" style="margin-bottom:10px;">
+      Ta partie est sauvegardée automatiquement sur ce navigateur. Tu peux aussi copier ton code ci-dessous pour la transférer ailleurs.
+    </p>
+    <textarea id="save-code-box" rows="4" class="save-textarea" placeholder="Clique sur Exporter ou colle ton code ici..."></textarea>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-gold btn-sm" onclick="exportSaveCode()">📋 Exporter & Copier</button>
+      <button class="btn btn-green btn-sm" onclick="importSaveCode()">📥 Importer ce code</button>
+      <button class="btn btn-red btn-sm" onclick="resetSaveConfirm()">🗑️ Nouvelle partie (10 Vélins)</button>
+    </div>
+  </div>
+</div>
+
+<div id="flash-screen" class="flash-screen"></div>
 
 <script src="assets.js"></script>
 <script src="data.js"></script>
