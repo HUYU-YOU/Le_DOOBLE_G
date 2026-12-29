@@ -361,7 +361,13 @@ function importSaveCode() {
 
 function resetSaveConfirm() {
   if (!confirm('Recommencer une nouvelle partie à zéro (10 Vélins Mystiques + 1 L&D offerts) ?')) return;
-  localStorage.removeItem(SAVE_KEY);
+  if (window.SlimeSave && typeof window.SlimeSave.clearAll === 'function') {
+    window.SlimeSave.clearAll();
+  }
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(SAVE_KEY + '_backup');
+  } catch (_) {}
   state = defaultState();
   selectedRuneSlimeUid = null;
   saveState();
