@@ -1,5 +1,5 @@
 // ==========================================
-// 1. ÉLÉMENTS, RUNES & COÛTS D'ÉVEIL
+// 1. ÉLÉMENTS, RUNES, ÉVEIL & CONSOMMABLES
 // ==========================================
 const ELEMENTS = {
   fire:  { name: 'Feu',      color: '#ff5252', beats: 'wind' },
@@ -18,6 +18,51 @@ const RUNE_SETS = {
 };
 
 const AWAKEN_COST = { 3: 10, 4: 25, 5: 50 };
+const MAX_RUNE_LEVEL = 12;
+
+const SCROLL_TYPES = {
+  classic: {
+    id: 'classic', stateKey: 'boosters', icon: '🧪', name: 'Vélin Mystique',
+    elems: ['fire', 'water', 'wind'], cost: 150, minStars: 3,
+    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    desc: 'Invoque un Slime Feu, Eau ou Vent (3★ à 5★).'
+  },
+  fire: {
+    id: 'fire', stateKey: 'fireScrolls', icon: '🔥', name: 'Vélin Feu',
+    elems: ['fire'], cost: 200, minStars: 3,
+    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    desc: 'Invoque uniquement un Slime Feu (3★ à 5★).'
+  },
+  water: {
+    id: 'water', stateKey: 'waterScrolls', icon: '💧', name: 'Vélin Eau',
+    elems: ['water'], cost: 200, minStars: 3,
+    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    desc: 'Invoque uniquement un Slime Eau (3★ à 5★).'
+  },
+  wind: {
+    id: 'wind', stateKey: 'windScrolls', icon: '🍃', name: 'Vélin Vent',
+    elems: ['wind'], cost: 200, minStars: 3,
+    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    desc: 'Invoque uniquement un Slime Vent (3★ à 5★).'
+  },
+  ld: {
+    id: 'ld', stateKey: 'ldBoosters', icon: '☯️', name: 'Vélin Noir & Blanc',
+    elems: ['light', 'dark'], cost: 600, minStars: 3,
+    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    desc: 'Invoque un Slime Lumière ou Ténèbres (3★ à 5★).'
+  },
+  legend: {
+    id: 'legend', stateKey: 'legendScrolls', icon: '🌟', name: 'Vélin Légendaire',
+    elems: ['fire', 'water', 'wind'], cost: null, minStars: 4,
+    rates: { r5: 0.10, r4: 0.90 }, usesPity: false,
+    desc: 'Garantit un Slime 4★ (90%) ou 5★ (10%) !'
+  }
+};
+
+const FRAGMENT_RECIPES = {
+  ldPieces:     { req: 50,  resultKey: 'ldBoosters',    icon: '☯️', name: 'Fragments Noir & Blanc', resultLabel: '1 Vélin Noir & Blanc' },
+  legendPieces: { req: 100, resultKey: 'legendScrolls', icon: '🌟', name: 'Fragments Légendaires',  resultLabel: '1 Vélin Légendaire' }
+};
 
 // ==========================================
 // 2. FAMILLES 3★ (63 SLIMES ILLUSTRÉS + ÉVEIL)
@@ -203,42 +248,54 @@ const DUNGEON_MOBS = {
 };
 
 const STORY_DIFFS = {
-  normal: { label: 'Normal',    mult: 0.62, goldMult: 1.0, scrollBonus: 1, bossLD: 0 },
-  hard:   { label: 'Difficile', mult: 1.25, goldMult: 1.7, scrollBonus: 2, bossLD: 1 },
-  hell:   { label: 'Enfer',     mult: 2.10, goldMult: 2.8, scrollBonus: 3, bossLD: 2 }
+  normal: { label: 'Normal',    mult: 0.62, goldMult: 1.0, scrollBonus: 1, bossLD: 0, bossLegend: 0 },
+  hard:   { label: 'Difficile', mult: 1.25, goldMult: 1.7, scrollBonus: 2, bossLD: 1, bossLegend: 0 },
+  hell:   { label: 'Enfer',     mult: 2.10, goldMult: 2.8, scrollBonus: 3, bossLD: 1, bossLegend: 1 }
 };
 
 const CAMPAIGN_ZONES = [
   {
     id: 'z1', name: 'Chapitre 1 — Forêt de Gelée', elem: 'wind', desc: 'Les premiers sentiers envahis par les Gargouilles et Golems.',
     stages: [
-      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]], firstReward: { gold: 150, boosters: 1 } },
-      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.golem]], firstReward: { gold: 200, boosters: 1 } },
-      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.oeil]], firstReward: { gold: 320, boosters: 2 } }
+      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 150, boosters: 1, xpPotion: 1 } },
+      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 200, boosters: 1, ldPieces: 10 } },
+      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.oeil]],
+        firstReward: { gold: 320, boosters: 1, windScrolls: 1, royalJelly: 1 } }
     ]
   },
   {
     id: 'z2', name: 'Chapitre 2 — Crête Volcanique', elem: 'fire', desc: 'Les forges antiques protégées par des Automates de feu.',
     stages: [
-      { id: '1', name: '2-1 Sentier de Braise', scale: 1.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.automate, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]], firstReward: { gold: 240, boosters: 1 } },
-      { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.armure], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]], firstReward: { gold: 300, boosters: 1 } },
-      { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]], firstReward: { gold: 450, boosters: 2 } }
+      { id: '1', name: '2-1 Sentier de Braise', scale: 1.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.automate, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
+        firstReward: { gold: 240, boosters: 1, xpPotion: 1 } },
+      { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.armure], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
+        firstReward: { gold: 300, boosters: 1, legendPieces: 15 } },
+      { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]],
+        firstReward: { gold: 450, boosters: 1, fireScrolls: 1, ldPieces: 15 } }
     ]
   },
   {
     id: 'z3', name: 'Chapitre 3 — Temple des Abysses', elem: 'water', desc: 'Les ruines englouties où veillent les Yeux Runiques.',
     stages: [
-      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure]], firstReward: { gold: 320, boosters: 1 } },
-      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem]], firstReward: { gold: 380, boosters: 2 } },
-      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.golem]], firstReward: { gold: 550, boosters: 2, ldBoosters: 1 } }
+      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure]],
+        firstReward: { gold: 320, boosters: 1, xpPotion: 2 } },
+      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 380, boosters: 1, legendPieces: 20 } },
+      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 550, boosters: 1, waterScrolls: 1, ldBoosters: 1 } }
     ]
   },
   {
     id: 'z4', name: 'Chapitre 4 — Citadelle du Chasseur', elem: 'dark', desc: 'Le repaire du grand ennemi qui capture les Slimes !',
     stages: [
-      { id: '1', name: '4-1 Porte d’Obsidienne', scale: 2.05, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.armure, DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil]], firstReward: { gold: 420, boosters: 2 } },
-      { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure], [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil]], firstReward: { gold: 500, boosters: 2 } },
-      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]], firstReward: { gold: 800, boosters: 3, ldBoosters: 1 } }
+      { id: '1', name: '4-1 Porte d’Obsidienne', scale: 2.05, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.armure, DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil]],
+        firstReward: { gold: 420, boosters: 2, xpPotion: 2 } },
+      { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure], [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil]],
+        firstReward: { gold: 500, boosters: 2, legendPieces: 25 } },
+      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]],
+        firstReward: { gold: 800, boosters: 2, ldBoosters: 1, royalJelly: 1 } }
     ]
   }
 ];
@@ -321,3 +378,126 @@ const DUNGEONS = {
   hall_light: makeEssenceDungeon('light', '✨ Hall de Lumière',   'Essences de Lumière'),
   hall_dark:  makeEssenceDungeon('dark',  '🌑 Hall des Ténèbres', 'Essences de Ténèbres')
 };
+
+// ==========================================
+// 5. TOUR DE L'ÉPREUVE (50 ÉTAGES / 10 PALIERS)
+// ==========================================
+const TOWER_MILESTONES = {
+  5:  { label: '🎴 +1 Mystique • 🧪 +1 XP',      reward: { gold: 250, boosters: 1, xpPotion: 1 } },
+  10: { label: '🔥 +1 Feu • ☯️ +15 frag.',       reward: { gold: 400, fireScrolls: 1, ldPieces: 15 } },
+  15: { label: '👑 +1 Gelée Royale • 🟡 +500',   reward: { gold: 500, royalJelly: 1, boosters: 1 } },
+  20: { label: '☯️ +1 Noir & Blanc • 🟡 +650',   reward: { gold: 650, ldBoosters: 1 } },
+  25: { label: '💧 +1 Eau • 🌟 +25 frag.',       reward: { gold: 750, waterScrolls: 1, legendPieces: 25 } },
+  30: { label: '🌟 +1 Légendaire • 👑 +1 Royale',reward: { gold: 950, legendScrolls: 1, royalJelly: 1 } },
+  35: { label: '🍃 +1 Vent • ☯️ +25 frag.',      reward: { gold: 1100, windScrolls: 1, ldPieces: 25 } },
+  40: { label: '☯️ +1 Noir & Blanc • 👑 +2 Roy.',reward: { gold: 1300, ldBoosters: 1, royalJelly: 2 } },
+  45: { label: '🎴 +3 Mystiques • 🌟 +35 frag.', reward: { gold: 1600, boosters: 3, legendPieces: 35 } },
+  50: { label: '🌟 +1 Lég. • ☯️ +1 L&D • 👑 +2', reward: { gold: 2500, legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } }
+};
+
+function getTowerFloorConfig(floor) {
+  const f = Math.max(1, Math.min(50, floor));
+  const isBoss = f % 5 === 0;
+  const themes = ['wind', 'water', 'fire', 'light', 'dark'];
+  const elem = themes[Math.floor((f - 1) / 5) % themes.length];
+  const scale = 0.65 + (f - 1) * 0.085;
+  const spdBonus = Math.floor(f * 0.45);
+  const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate];
+
+  const pick = (offset) => mobPool[(f * 3 + offset) % mobPool.length];
+  const wave1 = [pick(0), pick(1), pick(2)];
+
+  let wave2;
+  if (isBoss) {
+    const bossPool = [
+      DUNGEONS.giant.boss,
+      DUNGEONS.dragon.boss,
+      DUNGEONS.hall_wind.boss,
+      DUNGEONS.hall_light.boss,
+      DUNGEON_MOBS.chasseur
+    ];
+    const bossTpl = { ...bossPool[(f / 5 - 1) % bossPool.length], isBoss: true };
+    wave2 = [pick(3), bossTpl, pick(4)];
+  } else {
+    wave2 = [pick(2), pick(3), pick(4)];
+  }
+
+  return {
+    floor: f,
+    elem,
+    isBoss,
+    scale,
+    spdBonus,
+    waves: [wave1, wave2],
+    gold: 70 + f * 22,
+    xp: 40 + f * 12,
+    milestone: TOWER_MILESTONES[f] || null
+  };
+}
+
+// ==========================================
+// 6. MISSIONS (VOIE DE L'INVOCATEUR)
+// ==========================================
+const MISSIONS_DEF = [
+  { id: 'm_summon_10', icon: '🎴', title: 'Première salve', desc: 'Effectuer 10 invocations', target: 10,
+    progress: (s) => s.totalSummons || 0,
+    reward: { boosters: 2, xpPotion: 2 } },
+  { id: 'm_summon_25', icon: '🔥', title: 'Trio élémentaire', desc: 'Effectuer 25 invocations', target: 25,
+    progress: (s) => s.totalSummons || 0,
+    reward: { fireScrolls: 1, waterScrolls: 1, windScrolls: 1 } },
+  { id: 'm_summon_50', icon: '☯️', title: 'Invocateur confirmé', desc: 'Effectuer 50 invocations', target: 50,
+    progress: (s) => s.totalSummons || 0,
+    reward: { ldBoosters: 1, royalJelly: 1 } },
+  { id: 'm_wins_20', icon: '⚔️', title: 'Vétéran des arènes', desc: 'Remporter 20 combats', target: 20,
+    progress: (s) => s.totalWins || 0,
+    reward: { gold: 400, boosters: 2 } },
+  { id: 'm_story_z1', icon: '🗺️', title: 'Gardien de la Forêt', desc: 'Terminer le Chapitre 1 (Normal)', target: 1,
+    progress: (s) => s.storyCleared?.normal_z1_3 ? 1 : 0,
+    reward: { gold: 300, boosters: 2 } },
+  { id: 'm_story_z4', icon: '🏴', title: 'Chasseur chassé', desc: 'Terminer le Chapitre 4 (Normal)', target: 1,
+    progress: (s) => s.storyCleared?.normal_z4_3 ? 1 : 0,
+    reward: { ldBoosters: 1, ldPieces: 25 } },
+  { id: 'm_story_hard_z4', icon: '🔥', title: 'Maître de la Campagne', desc: 'Terminer le Chapitre 4 (Difficile)', target: 1,
+    progress: (s) => s.storyCleared?.hard_z4_3 ? 1 : 0,
+    reward: { legendScrolls: 1, royalJelly: 1 } },
+  { id: 'm_story_hell_z4', icon: '💀', title: 'Légende des Enfers', desc: 'Terminer le Chapitre 4 (Enfer)', target: 1,
+    progress: (s) => s.storyCleared?.hell_z4_3 ? 1 : 0,
+    reward: { legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } },
+  { id: 'm_giant_5', icon: '🗿', title: 'Dompteur du Géant', desc: 'Vaincre le Géant des Abysses B5', target: 1,
+    progress: (s) => (s.dungeonProgress?.giant || 1) >= 6 ? 1 : 0,
+    reward: { boosters: 2, xpPotion: 2 } },
+  { id: 'm_dragon_5', icon: '🐉', title: 'Tueur de Dragon', desc: 'Vaincre le Dragon Magma B5', target: 1,
+    progress: (s) => (s.dungeonProgress?.dragon || 1) >= 6 ? 1 : 0,
+    reward: { fireScrolls: 1, royalJelly: 1 } },
+  { id: 'm_awaken_1', icon: '✨', title: 'Premier Éveil', desc: 'Éveiller 1 Slime', target: 1,
+    progress: (s) => (s.collection || []).filter(c => c.awakened).length,
+    reward: { waterScrolls: 1, xpPotion: 1 } },
+  { id: 'm_awaken_5', icon: '💜', title: 'Équipe Éveillée', desc: 'Éveiller 5 Slimes', target: 5,
+    progress: (s) => (s.collection || []).filter(c => c.awakened).length,
+    reward: { ldBoosters: 1, legendPieces: 50 } },
+  { id: 'm_runes_4', icon: '💎', title: 'Runage complet', desc: 'Équiper 4 runes sur un même Slime', target: 4,
+    progress: (s) => Math.max(0, ...(s.collection || []).map(c => (c.runes || []).filter(Boolean).length)),
+    reward: { boosters: 1, gold: 300 } },
+  { id: 'm_rune_up', icon: '🔨', title: 'Forge Runique', desc: 'Améliorer une rune au niveau +3', target: 3,
+    progress: (s) => s.maxRuneLvl || 0,
+    reward: { boosters: 1, xpPotion: 1 } },
+  { id: 'm_tower_10', icon: '🗼', title: 'Ascension Débutante', desc: 'Terminer l’étage 10 de la Tour', target: 10,
+    progress: (s) => s.towerMaxCleared || 0,
+    reward: { windScrolls: 1, ldPieces: 25 } },
+  { id: 'm_tower_30', icon: '🌠', title: 'Sommet Intermédiaire', desc: 'Terminer l’étage 30 de la Tour', target: 30,
+    progress: (s) => s.towerMaxCleared || 0,
+    reward: { legendScrolls: 1, royalJelly: 1 } },
+  { id: 'm_tower_50', icon: '👑', title: 'Conquérant de la Tour', desc: 'Terminer l’étage 50 de la Tour', target: 50,
+    progress: (s) => s.towerMaxCleared || 0,
+    reward: { legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } }
+];
+
+// ==========================================
+// 7. PALIERS DU SLIDEX (BESTIAIRE)
+// ==========================================
+const SLIDEX_MILESTONES = [
+  { id: 'slidex_25',  pct: 25,  title: 'Collectionneur (25%)',  reward: { gold: 500, boosters: 3, fireScrolls: 1, waterScrolls: 1, windScrolls: 1 } },
+  { id: 'slidex_50',  pct: 50,  title: 'Archiviste (50%)',      reward: { gold: 1000, ldBoosters: 1, royalJelly: 2 } },
+  { id: 'slidex_75',  pct: 75,  title: 'Maître Slime (75%)',    reward: { gold: 2000, legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } },
+  { id: 'slidex_100', pct: 100, title: 'Panthéon (100%)',       reward: { gold: 5000, legendScrolls: 2, ldBoosters: 2, royalJelly: 5 } }
+];
