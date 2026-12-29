@@ -4,7 +4,7 @@
 
   const PRIMARY_KEY = 'slime_tactics_v5_save';
   const BACKUP_KEY  = PRIMARY_KEY + '_backup';
-  const LEGACY_KEYS = ['slime_tactics_v4_save', 'slime_tactics_v3_save', 'slimeClickerSave'];
+  const LEGACY_KEYS = ['slime_tactics_v4_save', 'slime_tactics_v3_save'];
   const NAME_PREFIX = 'SLIME_TACTICS_SAVE_V5:';
 
   function storageAvailable() {
