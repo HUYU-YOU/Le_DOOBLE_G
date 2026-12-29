@@ -1397,13 +1397,25 @@ function makeAllyUnit(inst, idx) {
   return u;
 }
 
-function makeEnemyUnit(tpl, idx, scale, spdBonus = 0) {
+function makeEnemyUnit(tpl, idx, scale, spdBonus = 0, isBossRoom = false) {
+  const mode = battle.mode || 'dungeon';
+  const diff = battle.diff || 'normal';
+  const modeMult = mode === 'story'
+    ? (MODE_DIFF_MULT.story[diff] ?? 1.0)
+    : (MODE_DIFF_MULT[mode] ?? 1.0);
+  const bossMult = isBossRoom
+    ? (mode === 'story' ? (BOSS_ROOM_MULT.story[diff] ?? 1.0) : (BOSS_ROOM_MULT[mode] ?? 1.0))
+    : 1.0;
+  const autoMult = battle.auto ? AUTO_DIFF_MULT : 1.0;
+  const finalScale = scale * modeMult * bossMult * autoMult;
+  const spdMult = ENEMY_SPD_MULT[diff] ?? 1.0;
+
   return {
     bid: `enemy_${idx}`, side: 'enemy', name: tpl.name, elem: tpl.elem, data: tpl,
     awakened: false, skillLvl: 0, isBoss: !!tpl.isBoss,
-    maxHp: Math.round(tpl.hp * scale), hp: Math.round(tpl.hp * scale),
-    atk: Math.round(tpl.atk * scale), def: Math.round(tpl.def * scale),
-    spd: Math.round(tpl.spd + spdBonus),
+    maxHp: Math.round(tpl.hp * finalScale), hp: Math.round(tpl.hp * finalScale),
+    atk: Math.round(tpl.atk * finalScale), def: Math.round(tpl.def * finalScale),
+    spd: Math.round((tpl.spd + spdBonus) * spdMult),
     sets: [], hitCounter: 0, atb: Math.random() * 10, cds: [0, 0, 0], statuses: {}
   };
 }
