@@ -282,17 +282,18 @@ function sanitizeState(s) {
   return s;
 }
 
+const SAVE_KEY = 'slime_tactics_v5_save';
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return sanitizeState(JSON.parse(raw));
-    // Migration douce depuis V4 si elle existe
-    const v4 = localStorage.getItem('slime_tactics_v4_save');
-    if (v4) return sanitizeState(JSON.parse(v4));
-    return defaultState();
-  } catch {
-    return defaultState();
+    const data = window.SlimeSave
+      ? window.SlimeSave.load()
+      : JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (data) return sanitizeState(data);
+  } catch (e) {
+    console.error('Erreur de chargement :', e);
   }
+  return defaultState();
 }
 
 function saveState() {
