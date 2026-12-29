@@ -296,12 +296,38 @@ function loadState() {
 }
 
 function saveState() {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    const badge = document.getElementById('save-indicator');
-    if (badge) { badge.textContent = '✓ Sauvegardé'; badge.style.opacity = '1'; }
-  } catch (e) { console.warn('Erreur sauvegarde:', e); }
-  updateHeader();
+  if (!state) return;
+
+  let savedViaHelper = false;
+  if (window.SlimeSave && typeof window.SlimeSave.save === 'function') {
+    try {
+      savedViaHelper = !!window.SlimeSave.save(state);
+    } catch (e) {
+      console.warn('Erreur SlimeSave:', e);
+    }
+  }
+
+  if (!savedViaHelper) {
+    try {
+      const payload = JSON.stringify(state);
+      localStorage.setItem(SAVE_KEY, payload);
+      localStorage.setItem(SAVE_KEY + '_backup', payload);
+      try {
+        window.name = 'SLIME_TACTICS_SAVE_V5:' + payload;
+      } catch (_) {}
+      const badge = document.getElementById('save-indicator');
+      if (badge) {
+        badge.textContent = '✓ Sauvegardé';
+        badge.style.opacity = '1';
+      }
+    } catch (e) {
+      console.warn('Erreur sauvegarde:', e);
+    }
+  }
+
+  if (typeof updateHeader === 'function') {
+    updateHeader();
+  }
 }
 
 function manualSave() {
