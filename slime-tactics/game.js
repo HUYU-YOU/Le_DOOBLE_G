@@ -149,23 +149,22 @@ function showToast(icon, title, text) {
 // ==========================================
 // 3. ÉTAT DU JOUEUR & SAUVEGARDE
 // ==========================================
-const SAVE_KEY = 'slime_tactics_v5_save';
 const MODE_DIFF_MULT = {
-  story:   { normal: 1.0, hard: 3.5, hell: 10 },
-  dungeon: 3.05,
-  tower:   2.85
+  story:   { normal: 1.6, hard: 6.5, hell: 16.0 },
+  dungeon: 4.8,
+  tower:   4.5
 };
 const BOSS_ROOM_MULT = {
-  story:   { normal: 1.0, hard: 3.5, hell: 10.5 },
-  dungeon: 3.4,
-  tower:   3.2
+  story:   { normal: 1.8, hard: 6.0, hell: 18.0 },
+  dungeon: 5.2,
+  tower:   5.0
 };
 const ENEMY_SPD_MULT = {
-  normal: 1.0,
-  hard:   1.35,
-  hell:   1.99
+  normal: 1.15,
+  hard:   2.55,
+  hell:   3.35
 };
-const AUTO_DIFF_MULT = 1.35; // Bonus de difficulté quand le combat démarre en Auto
+const AUTO_DIFF_MULT = 2.; // Malus lourd si le combat démarre en Auto
 let state = null;
 let selectedRuneSlimeUid = null;
 let currentFilter = 'all';
