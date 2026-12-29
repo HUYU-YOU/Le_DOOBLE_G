@@ -150,6 +150,11 @@ function showToast(icon, title, text) {
 // 3. ÉTAT DU JOUEUR & SAUVEGARDE
 // ==========================================
 const SAVE_KEY = 'slime_tactics_v5_save';
+const MODE_DIFF_MULT = {
+  story:   { normal: 1.0, hard: 4, hell: 10 },
+  dungeon: 3.05,
+  tower:   2.85
+};
 let state = null;
 let selectedRuneSlimeUid = null;
 let currentFilter = 'all';
