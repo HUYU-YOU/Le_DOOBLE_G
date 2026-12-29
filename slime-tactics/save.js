@@ -90,17 +90,16 @@
     },
 
     load() {
-      const candidates = [];
-
-      if (HAS_STORAGE) {
-        for (const k of [PRIMARY_KEY, BACKUP_KEY, ...LEGACY_KEYS]) {
-          try {
-            const raw = global.localStorage.getItem(k);
-            const parsed = safeParse(raw);
-            if (parsed) candidates.push({ key: k, data: parsed });
-          } catch (_) {}
-        }
-      }
+  const read = (k) => {
+    if (!HAS_STORAGE) return null;
+    try { return safeParse(global.localStorage.getItem(k)); } catch (_) { return null; }
+  };
+  return read(PRIMARY_KEY)
+    || read(BACKUP_KEY)
+    || readWindowNameBackup()
+    || LEGACY_KEYS.map(read).find(Boolean)
+    || null;
+},
 
       const winData = readWindowNameBackup();
       if (winData) candidates.push({ key: 'window.name', data: winData });
