@@ -24,31 +24,31 @@ const SCROLL_TYPES = {
   classic: {
     id: 'classic', stateKey: 'boosters', icon: '🧪', name: 'Vélin Mystique',
     elems: ['fire', 'water', 'wind'], cost: 150, minStars: 3,
-    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    rates: { r5: 0.005, r4: 0.08 }, usesPity: true,
     desc: 'Invoque un Slime Feu, Eau ou Vent (3★ à 5★).'
   },
   fire: {
     id: 'fire', stateKey: 'fireScrolls', icon: '🔥', name: 'Vélin Feu',
     elems: ['fire'], cost: 200, minStars: 3,
-    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    rates: { r5: 0.005, r4: 0.08 }, usesPity: true,
     desc: 'Invoque uniquement un Slime Feu (3★ à 5★).'
   },
   water: {
     id: 'water', stateKey: 'waterScrolls', icon: '💧', name: 'Vélin Eau',
     elems: ['water'], cost: 200, minStars: 3,
-    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    rates: { r5: 0.005, r4: 0.08 }, usesPity: true,
     desc: 'Invoque uniquement un Slime Eau (3★ à 5★).'
   },
   wind: {
     id: 'wind', stateKey: 'windScrolls', icon: '🍃', name: 'Vélin Vent',
     elems: ['wind'], cost: 200, minStars: 3,
-    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    rates: { r5: 0.005, r4: 0.08 }, usesPity: true,
     desc: 'Invoque uniquement un Slime Vent (3★ à 5★).'
   },
   ld: {
     id: 'ld', stateKey: 'ldBoosters', icon: '☯️', name: 'Vélin Noir & Blanc',
     elems: ['light', 'dark'], cost: 600, minStars: 3,
-    rates: { r5: 0.005, r4: 0.10 }, usesPity: true,
+    rates: { r5: 0.005, r4: 0.08 }, usesPity: true,
     desc: 'Invoque un Slime Lumière ou Ténèbres (3★ à 5★).'
   },
   legend: {
