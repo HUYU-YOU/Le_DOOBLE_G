@@ -745,3 +745,167 @@ main { flex: 1; padding: 20px; max-width: 1300px; width: 100%; margin: 0 auto; }
   .stages-row, .deck-slots, .arena-grid, .runes-layout, .battle-controls, .skills-grid { grid-template-columns: 1fr; }
   .vs-divider { display: none; }
 }
+
+/* =====================================================
+   AMÉLIORATIONS — Slime Tactics (toutes les sections)
+   Ambiance forêt émeraude et or. Aucune mise en page modifiée.
+   ===================================================== */
+
+:root {
+  --or: #ffd66b; --or-fonce: #c9a24a; --vert-nuit: #0c2019; --vert-panneau: #13332a;
+  --vert-bord: #2c5e4c; --texte-doux: #cfe9dc; --ombre: 0 10px 22px rgba(0,0,0,.45);
+}
+
+body {
+  background: radial-gradient(120% 70% at 50% 0%, #1d4a3c 0%, var(--vert-nuit) 55%, #050f0b 100%) fixed !important;
+}
+
+/* ---------- Panneaux et bannières ---------- */
+.panel, .altar-panel, .zone-card, .dungeon-card, .tower-tier-card, .mission-card, .milestone-card, .inv-card, .rune-card {
+  background: linear-gradient(180deg, var(--vert-panneau), #0b221b) !important;
+  border: 1px solid var(--vert-bord) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--ombre), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+.hero-banner, .tower-banner {
+  background: linear-gradient(180deg, #1b4636, #0b221b) !important;
+  border: 2px solid var(--or-fonce) !important; border-radius: 20px !important;
+  box-shadow: inset 0 0 0 3px var(--vert-nuit), var(--ombre) !important;
+}
+.hero-banner h1, .section-heading, .zone-title, .altar-header h2 {
+  color: var(--or) !important; text-shadow: 0 2px 0 #5a3a00;
+}
+
+/* ---------- Onglets (menu) ---------- */
+.tab { border-radius: 14px !important; }
+.diff-pills, .diff-btn { border-radius: 999px !important; }
+.diff-btn.active {
+  background: linear-gradient(180deg, #ffe08a, #d99a2b) !important; color: #2b1a00 !important;
+  box-shadow: 0 0 12px rgba(255,207,92,.5) !important;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+  border-radius: 999px !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 3px 0 rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.3) !important;
+  transition: transform .08s, filter .15s;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-gold {
+  background: linear-gradient(180deg, #ffe08a, #e0a533 55%, #b97a1d) !important; color: #2b1a00 !important;
+  border: 2px solid #fff1b8 !important;
+}
+.btn-green { background: linear-gradient(180deg, #5fd69a, #1f8f5f) !important; border: 2px solid #b9f5d6 !important; }
+.btn-glass { background: linear-gradient(180deg, #24513f, #163a2e) !important; border: 1px solid var(--vert-bord) !important; }
+
+/* ---------- Invocations : paquets ---------- */
+.booster-pack {
+  border-radius: 20px !important; border: 2px solid var(--or-fonce) !important;
+  background: linear-gradient(180deg, #1f4d3d, #0b221b) !important;
+  box-shadow: var(--ombre) !important;
+}
+.booster-pack:hover { transform: translateY(-3px); box-shadow: 0 14px 26px rgba(0,0,0,.5), 0 0 16px rgba(255,207,92,.35) !important; }
+.pack-title { color: var(--or) !important; text-shadow: 0 2px 0 #3d2800; }
+.pack-stock, .pity-pill, .power-pill { border-radius: 999px !important; }
+.summon-msg { color: var(--or) !important; }
+
+/* ---------- Donjons ---------- */
+.dungeon-card { overflow: hidden; }
+.dungeon-card-top { border-bottom: 1px solid var(--vert-bord); }
+.dungeon-boss-pic { filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.essences-bar, .boosters-row { gap: 8px !important; }
+.ess-pill { border-radius: 999px !important; border: 1px solid var(--or-fonce) !important; }
+
+/* ---------- Tour ---------- */
+.tower-tier-card { border-left: 4px solid var(--or-fonce) !important; }
+.tower-tier-title { color: var(--or) !important; }
+.tower-floor-btn {
+  border-radius: 12px !important; border: 1px solid var(--vert-bord) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 3px 0 rgba(0,0,0,.3) !important;
+}
+.tower-floor-btn.cleared, .tower-floor-btn.claimed { border-color: #4ade80 !important; }
+.tower-reward-tag { border-radius: 999px !important; background: rgba(255,207,92,.15) !important; color: var(--or) !important; }
+
+/* ---------- Histoire ---------- */
+.stage-card {
+  background: linear-gradient(90deg, #163a2e, #0e2620) !important;
+  border: 1px solid var(--vert-bord) !important; border-left: 4px solid var(--or-fonce) !important;
+  border-radius: 16px !important;
+}
+.stage-card.locked, .stage-card.locked * { filter: grayscale(.7); opacity: .65; }
+.stage-reward { color: var(--or) !important; }
+.zone-header { border-bottom: 1px solid var(--vert-bord); }
+
+/* ---------- Slidex ---------- */
+.slidex-card {
+  border-radius: 16px !important; background: var(--vert-panneau) !important;
+  border: 1px solid var(--vert-bord) !important; box-shadow: 0 6px 14px rgba(0,0,0,.35) !important;
+}
+.slidex-card.missing { filter: grayscale(1) brightness(.5); opacity: .6; }
+.slidex-progress-bar, .slidex-bar-fill {
+  background: linear-gradient(90deg, #ffd66b, #e0a533) !important; border-radius: 999px !important;
+  box-shadow: 0 0 10px rgba(255,207,92,.5);
+}
+.slidex-progress-wrap { border-radius: 999px !important; background: #06140e !important; }
+
+/* ---------- Slimes & Deck ---------- */
+.deck-slot {
+  border-radius: 16px !important; background: var(--vert-panneau) !important;
+  border: 2px dashed var(--vert-bord) !important;
+}
+.deck-slot.filled { border: 2px solid var(--or-fonce) !important; box-shadow: 0 0 12px rgba(255,207,92,.25); }
+.card { border-radius: 16px !important; }
+.card.r3 { border: 2px solid #38bdf8 !important; }
+.card.r4 { border: 2px solid #e879f9 !important; box-shadow: 0 0 10px rgba(232,121,249,.4) !important; }
+.card.r5 { border: 2px solid var(--or) !important; box-shadow: 0 0 14px rgba(255,207,92,.55) !important; }
+.card.in-deck { outline: 3px solid #4ade80 !important; }
+
+/* ---------- Runes ---------- */
+.rune-slot, .rune-slime-item { border-radius: 14px !important; border: 1px solid var(--vert-bord) !important; }
+.rune-slot.filled { border-color: var(--or-fonce) !important; }
+.rune-lvl-badge { border-radius: 999px !important; background: var(--or) !important; color: #2b1a00 !important; }
+.inv-icon { filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+
+/* ---------- Missions et paliers ---------- */
+.mission-bar, .mission-bar-fill, .xp-mini-bar, .xp-mini-fill { border-radius: 999px !important; }
+.mission-bar-fill, .xp-mini-fill { background: linear-gradient(90deg, #5fd69a, #ffd66b) !important; }
+.mission-reward, .reward-chip {
+  border-radius: 999px !important; background: rgba(255,207,92,.12) !important; color: var(--or) !important;
+  border: 1px solid var(--or-fonce) !important;
+}
+.milestone-card.claimed { border-color: #4ade80 !important; }
+
+/* ---------- Ressources et en-tête ---------- */
+.res-pill { background: #06140e !important; border: 2px solid var(--or-fonce) !important; border-radius: 999px !important; }
+.res-gold { color: var(--or) !important; }
+
+/* ---------- Barre de navigation ---------- */
+@media (max-width: 700px) {
+  nav {
+    position: fixed !important; left: 0; right: 0; bottom: 0; top: auto !important; z-index: 120;
+    display: flex !important; overflow-x: auto; gap: 4px !important;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important;
+    background: linear-gradient(180deg, #0f2a20, #06140e) !important;
+    border-top: 2px solid var(--or-fonce) !important; box-shadow: 0 -6px 18px rgba(0,0,0,.5);
+  }
+  nav button {
+    flex: 0 0 auto; min-width: 74px; padding: 7px 8px !important; border-radius: 12px !important;
+    font-size: .68rem !important; background: #163a2e !important; color: var(--texte-doux) !important;
+    border: 1px solid var(--vert-bord) !important; box-shadow: none !important;
+  }
+  nav button.active {
+    background: linear-gradient(180deg, #ffd66b, #d99a2b) !important; color: #2b1a00 !important;
+    border-color: #fff3c4 !important; box-shadow: 0 0 12px rgba(255,207,92,.6) !important;
+  }
+  main { padding-bottom: 96px !important; }
+  #toast-container { bottom: 96px !important; }
+}
+
+/* ---------- Campagne : bouton « Combattre » ---------- */
+.stage-card .btn-green, .stage-card .btn-glass {
+  background: linear-gradient(180deg, #ffe08a, #e0a533 55%, #b97a1d) !important;
+  color: #2b1a00 !important; font-weight: 900 !important; border: 2px solid #fff1b8 !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #7a4f12, 0 6px 14px rgba(255,190,60,.35) !important;
+}
+.stage-card .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #7a4f12 !important; }
