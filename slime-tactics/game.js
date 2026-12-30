@@ -150,14 +150,14 @@ function showToast(icon, title, text) {
 // 3. ÉTAT DU JOUEUR & SAUVEGARDE
 // ==========================================
 const MODE_DIFF_MULT = {
-  story:   { normal: 1.6, hard: 6.5, hell: 16.0 },
-  dungeon: 4.8,
-  tower:   4.5
+  story:   { normal: 1.6, hard: 3.5, hell: 10 },
+  dungeon: 3.0,
+  tower:   3.0
 };
 const BOSS_ROOM_MULT = {
-  story:   { normal: 1.8, hard: 6.0, hell: 18.0 },
-  dungeon: 5.2,
-  tower:   5.0
+  story:   { normal: 1.8, hard: 3.5, hell: 10 },
+  dungeon: 3.0,
+  tower:   3.0
 };
 const ENEMY_SPD_MULT = {
   normal: 1.15,
