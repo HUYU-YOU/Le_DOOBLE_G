@@ -90,46 +90,15 @@
     },
 
     load() {
-  const read = (k) => {
-    if (!HAS_STORAGE) return null;
-    try { return safeParse(global.localStorage.getItem(k)); } catch (_) { return null; }
-  };
-  return read(PRIMARY_KEY)
-    || read(BACKUP_KEY)
-    || readWindowNameBackup()
-    || LEGACY_KEYS.map(read).find(Boolean)
-    || null;
-},
-
-      const winData = readWindowNameBackup();
-      if (winData) candidates.push({ key: 'window.name', data: winData });
-
-      if (candidates.length === 0) return null;
-
-      // Choisit la sauvegarde avec le plus de collection / progression
-      candidates.sort((a, b) => {
-        const lenA = Array.isArray(a.data.collection) ? a.data.collection.length : 0;
-        const lenB = Array.isArray(b.data.collection) ? b.data.collection.length : 0;
-        if (lenB !== lenA) return lenB - lenA;
-        const stA = Number(a.data.stats?.totalSummons || 0);
-        const stB = Number(b.data.stats?.totalSummons || 0);
-        return stB - stA;
-      });
-
-      const best = candidates[0].data;
-      // Répare automatiquement les clés manquantes si besoin
-      if (HAS_STORAGE) {
-        try {
-          const json = JSON.stringify(best);
-          if (!global.localStorage.getItem(PRIMARY_KEY)) {
-            global.localStorage.setItem(PRIMARY_KEY, json);
-          }
-          if (!global.localStorage.getItem(BACKUP_KEY)) {
-            global.localStorage.setItem(BACKUP_KEY, json);
-          }
-        } catch (_) {}
-      }
-      return best;
+      const read = (k) => {
+        if (!HAS_STORAGE) return null;
+        try { return safeParse(global.localStorage.getItem(k)); } catch (_) { return null; }
+      };
+      return read(PRIMARY_KEY)
+        || read(BACKUP_KEY)
+        || readWindowNameBackup()
+        || LEGACY_KEYS.map(read).find(Boolean)
+        || null;
     },
 
     exportJson(stateObj) {
