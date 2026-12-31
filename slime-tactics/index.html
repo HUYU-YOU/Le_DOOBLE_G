@@ -2,8 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Slime Tactics — Summoners RPG</title>
+  <meta name="theme-color" content="#07120d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DynaPuff:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -12,10 +13,8 @@
   <link rel="stylesheet" href="deck.css">
   <!-- dans <head>, après les autres CSS -->
   <link rel="stylesheet" href="extension.css">
-  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="combat.css">
-  <link rel="stylesheet" href="pack.css">
-<link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="maj.css" />
 </head>
 <body>
 
@@ -73,12 +72,12 @@
            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" />
       <span class="btn btn-sm btn-glass hub-fallback" style="display:none;">← Hub</span>
     </a>
-    <button class="btn btn-sm btn-save-hub" id="btn-save" onclick="manualSave()">💾 Sauvegarder</button>
+    <button class="btn btn-sm btn-save-hub" id="btn-save" onclick="manualSave()">💾 <span class="lbl">Sauvegarder</span></button>
   </div>
 
   <!-- ZONE CENTRE : Titre & Auto-save -->
   <div class="header-center">
-    <div class="logo" id="game-title">🧪 SLIME TACTICS</div>
+    <div class="logo" id="game-title"><img src="assets/MAJ/logo_slime_tactics.png" alt="Slime Tactics" class="logo-img" onerror="this.parentNode.textContent='🧪 SLIME TACTICS'" /></div>
     <span id="save-indicator" class="save-badge">✓ Auto-save</span>
   </div>
 
@@ -105,27 +104,19 @@
   </div>
 </header>
 
-<!-- NAVIGATION -->
-<nav>
-  <button class="active" data-tab="story" onclick="switchTab('story')">🗺️ Histoire</button>
-  <button data-tab="dungeons" onclick="switchTab('dungeons')">🏰 Donjons & Éveil</button>
-  <button data-tab="tower" onclick="switchTab('tower')">🗼 Tour</button>
-  <button data-tab="booster" onclick="switchTab('booster')">
-    ✨ Invocations <span id="nav-summon-badge" class="nav-badge" style="display:none;">0</span>
-  </button>
-  <button data-tab="inventory" onclick="switchTab('inventory')">
-    🎒 Inventaire <span id="nav-inv-badge" class="nav-badge badge-green" style="display:none;">0</span>
-  </button>
-  <button data-tab="slidex" onclick="switchTab('slidex')">
-    📖 Slidex <span id="nav-slidex-badge" class="nav-badge badge-gold" style="display:none;">0</span>
-  </button>
-  <button data-tab="deck" onclick="switchTab('deck')">🃏 Slimes & Deck</button>
-  <button data-tab="runes" onclick="switchTab('runes')">💎 Runes</button>
+<!-- NAVIGATION : 5 entrées (sous-onglets gérés par maj.js) -->
+<nav class="barre-bas" id="barre-bas">
+  <button class="bb-btn" data-groupe="campagne" data-tab="story" onclick="switchTab('story')"><img class="bb-ico" src="assets/MAJ/icone_campagne.png" alt=""><span class="bb-txt">Carte</span></button>
+  <button class="bb-btn" data-groupe="equipe" data-tab="deck" onclick="switchTab('deck')"><img class="bb-ico" src="assets/MAJ/icone_equipe_slimes.png" alt=""><span class="bb-txt">Équipe</span><span id="nav-slidex-badge" class="nav-badge badge-gold" style="display:none;">0</span></button>
+  <button class="bb-btn" data-groupe="invocations" data-tab="booster" onclick="switchTab('booster')"><img class="bb-ico" src="assets/MAJ/icone_invocations.png" alt=""><span class="bb-txt">Invocations</span><span id="nav-summon-badge" class="nav-badge" style="display:none;">0</span></button>
+  <button class="bb-btn" data-groupe="donjons" data-tab="dungeons" onclick="switchTab('dungeons')"><img class="bb-ico" src="assets/MAJ/icone_donjons.png" alt=""><span class="bb-txt">Donjons</span></button>
+  <button class="bb-btn" data-groupe="sac" data-tab="inventory" onclick="switchTab('inventory')"><img class="bb-ico" src="assets/MAJ/icone_inventaire_runes.png" alt=""><span class="bb-txt">Sac / Runes</span><span id="nav-inv-badge" class="nav-badge badge-green" style="display:none;">0</span></button>
 </nav>
 
 <main>
   <!-- TAB 1 : HISTOIRE / CAMPAGNE -->
   <section id="tab-story" class="tab active">
+    <div class="sous-onglets" data-groupe="campagne"><button type="button" data-tab="story" onclick="switchTab('story')">🗺️ Carte</button><button type="button" data-tab="tower" onclick="switchTab('tower')">🗼 Tour</button></div>
     <div class="hero-banner">
       <div>
         <h1>🗺️ Campagne des Royaumes Gluants</h1>
@@ -162,6 +153,7 @@
 
   <!-- TAB 3 : TOUR DE L'ÉPREUVE (50 ÉTAGES) -->
   <section id="tab-tower" class="tab">
+    <div class="sous-onglets" data-groupe="campagne"><button type="button" data-tab="story" onclick="switchTab('story')">🗺️ Carte</button><button type="button" data-tab="tower" onclick="switchTab('tower')">🗼 Tour</button></div>
     <div class="hero-banner tower-banner">
       <div>
         <h1>🗼 Tour de l'Épreuve (50 Étages)</h1>
@@ -294,6 +286,7 @@
 
   <!-- TAB 5 : INVENTAIRE & VOIE DE L'INVOCATEUR -->
   <section id="tab-inventory" class="tab">
+    <div class="sous-onglets" data-groupe="sac"><button type="button" data-tab="inventory" onclick="switchTab('inventory')">🎒 Sac</button><button type="button" data-tab="runes" onclick="switchTab('runes')">💎 Runes</button></div>
     <div class="hero-banner">
       <div>
         <h1>🎒 Inventaire & Objectifs</h1>
@@ -313,6 +306,7 @@
 
   <!-- TAB 6 : SLIDEX (BESTIAIRE DES 113 SLIMES) -->
   <section id="tab-slidex" class="tab">
+    <div class="sous-onglets" data-groupe="equipe"><button type="button" data-tab="deck" onclick="switchTab('deck')">🃏 Équipe</button><button type="button" data-tab="slidex" onclick="switchTab('slidex')">📖 Slidex</button></div>
     <div class="hero-banner">
       <div style="flex:1; min-width:260px;">
         <h1>📖 Slidex — Bestiaire</h1>
@@ -344,6 +338,7 @@
 
   <!-- TAB 7 : DECK & COLLECTION -->
   <section id="tab-deck" class="tab">
+    <div class="sous-onglets" data-groupe="equipe"><button type="button" data-tab="deck" onclick="switchTab('deck')">🃏 Équipe</button><button type="button" data-tab="slidex" onclick="switchTab('slidex')">📖 Slidex</button></div>
     <div class="panel deck-bar">
       <div class="flex-between">
         <div>
@@ -376,6 +371,7 @@
 
   <!-- TAB 8 : RUNES -->
   <section id="tab-runes" class="tab">
+    <div class="sous-onglets" data-groupe="sac"><button type="button" data-tab="inventory" onclick="switchTab('inventory')">🎒 Sac</button><button type="button" data-tab="runes" onclick="switchTab('runes')">💎 Runes</button></div>
     <div class="runes-layout">
       <div class="panel">
         <h3>1. Choisis un Slime</h3>
@@ -456,7 +452,7 @@
 <script src="extension.js"></script>
 <script src="extension2.js"></script>
 <script src="mini.js"></script>
+<script src="maj.js"></script>
 <script src="lang.js"></script>
-<script src="nav.js"></script>
 </body>
 </html>
