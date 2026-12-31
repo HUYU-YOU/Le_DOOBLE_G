@@ -130,11 +130,14 @@
     const entetesZone = cartes[chapitre].querySelector('.zone-header');
     const rangee = cartes[chapitre].querySelector('.stages-row');
     if (entetesZone) entetesZone.style.display = 'none';
+    // Chemin et panneau dans un même bloc : colonnes sur PC, empilés sur téléphone
+    const mise = document.createElement('div');
+    mise.className = 'carte-corps';
+    mise.append(chemin, panneau);
     if (rangee) {
       rangee.style.display = 'none';
       rangee.after(entete);
-      entete.after(chemin);
-      chemin.after(panneau);
+      entete.after(mise);
     }
   }
 })();
