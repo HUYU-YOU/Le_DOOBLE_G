@@ -1,0 +1,95 @@
+/* Cartes de combat : cadre doré en biseau, fond coloré par élément, plus grandes.
+   combat_cartes.js ajoute data-elem sur chaque carte. */
+
+#allies-stage .fighter,
+#enemies-stage .fighter {
+  --or: linear-gradient(180deg, #fff8dc 0%, #f4c430 40%, #9a5b13 100%);
+  --fond: linear-gradient(176deg, #cbd5e1 0%, #475569 25%, #1e293b 65%, #0f172a 100%);
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 4px 8px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--fond) content-box, var(--or) border-box;
+  clip-path: polygon(8% 0, 92% 0, 100% 5%, 100% 90%, 50% 100%, 0 90%, 0 5%);
+  box-shadow: inset 0 -26px 24px -14px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s;
+}
+#allies-stage .fighter::after,
+#enemies-stage .fighter::after { display: none; }
+
+/* Couleur par élément */
+#allies-stage .fighter[data-elem="fire"],  #enemies-stage .fighter[data-elem="fire"]  { --fond: linear-gradient(176deg, #fed7aa 0%, #f97316 25%, #9a3412 65%, #450a0a 100%); }
+#allies-stage .fighter[data-elem="water"], #enemies-stage .fighter[data-elem="water"] { --fond: linear-gradient(176deg, #cffafe 0%, #06b6d4 25%, #0e7490 62%, #083344 100%); }
+#allies-stage .fighter[data-elem="wind"],  #enemies-stage .fighter[data-elem="wind"]  { --fond: linear-gradient(176deg, #ecfccb 0%, #84cc16 25%, #15803d 62%, #052e16 100%); }
+#allies-stage .fighter[data-elem="light"], #enemies-stage .fighter[data-elem="light"] { --fond: linear-gradient(176deg, #fffbeb 0%, #fcd34d 25%, #b45309 62%, #451a03 100%); }
+#allies-stage .fighter[data-elem="dark"],  #enemies-stage .fighter[data-elem="dark"]  { --fond: linear-gradient(176deg, #f3e8ff 0%, #a855f7 25%, #6b21a8 62%, #1e1b4b 100%); }
+
+/* Boss : cadre or, fond rouge et or */
+#enemies-stage .fighter.boss-unit {
+  --or: linear-gradient(180deg, #fffbeb 0%, #fbbf24 35%, #b45309 100%);
+  --fond: linear-gradient(176deg, #fef2f2 0%, #dc2626 22%, #7f1d1d 62%, #1c0505 100%);
+  padding: 5px 5px 9px;
+}
+
+/* États : tour actif, cible */
+#allies-stage .fighter.active-turn,
+#enemies-stage .fighter.active-turn { --or: linear-gradient(180deg, #ffffff 0%, #fde047 40%, #ca8a04 100%); transform: translateY(-4px); }
+#enemies-stage .fighter.targeted { --or: linear-gradient(180deg, #ffe4e6 0%, #fb7185 40%, #881337 100%); }
+
+/* Texte et barres */
+#allies-stage .fighter-name,
+#enemies-stage .fighter-name {
+  font-size: 0.6rem; font-weight: 900; margin-top: 4px; line-height: 1.1;
+  text-shadow: 0 1px 0 #000, 0 0 6px rgba(0, 0, 0, 0.85);
+  white-space: normal; overflow: hidden; max-height: 2.2em;
+}
+/* Noms : bandeau sombre et couleur claire par élément, lisible sur tous les fonds */
+#allies-stage .fighter-name,
+#enemies-stage .fighter-name { background: rgba(8, 10, 24, 0.7); border-radius: 5px; padding: 1px 4px; }
+#allies-stage .fighter[data-elem="fire"] .fighter-name,  #enemies-stage .fighter[data-elem="fire"] .fighter-name  { color: #fed7aa !important; }
+#allies-stage .fighter[data-elem="water"] .fighter-name, #enemies-stage .fighter[data-elem="water"] .fighter-name { color: #cffafe !important; }
+#allies-stage .fighter[data-elem="wind"] .fighter-name,  #enemies-stage .fighter[data-elem="wind"] .fighter-name  { color: #ecfccb !important; }
+#allies-stage .fighter[data-elem="light"] .fighter-name, #enemies-stage .fighter[data-elem="light"] .fighter-name { color: #fef3c7 !important; }
+#allies-stage .fighter[data-elem="dark"] .fighter-name,  #enemies-stage .fighter[data-elem="dark"] .fighter-name  { color: #f3e8ff !important; }
+#enemies-stage .fighter.boss-unit .fighter-name { color: #fef3c7 !important; }
+
+#allies-stage .fighter-hp-txt,
+#enemies-stage .fighter-hp-txt { color: #fff; font-size: 0.58rem; font-weight: 800; text-shadow: 0 1px 2px #000; }
+#allies-stage .bar-bg,
+#enemies-stage .bar-bg { height: 7px; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 5px; margin-bottom: 2px; }
+#allies-stage .hp-fill { background: linear-gradient(90deg, #bbf7d0, #22c55e 55%, #15803d); }
+#enemies-stage .hp-fill { background: linear-gradient(90deg, #fecaca, #f87171 55%, #b91c1c); }
+#allies-stage .atb-fill,
+#enemies-stage .atb-fill { background: linear-gradient(90deg, #e0f2fe, #38bdf8 55%, #2563eb); }
+#allies-stage .status-list,
+#enemies-stage .status-list { min-height: 0; }
+
+/* Avatars : remplissent la carte, légère ombre */
+#allies-stage .fighter-avatar,
+#enemies-stage .fighter-avatar {
+  width: 100% !important; height: auto !important; aspect-ratio: 1; margin: 0 auto;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+}
+
+/* Téléphone : cinq alliés et trois ennemis tiennent sur la largeur */
+@media (max-width: 700px) {
+  #allies-stage .fighter { flex: 1 1 0 !important; max-width: 92px !important; padding: 3px 3px 6px !important; }
+  #enemies-stage .fighter { flex: 1 1 0 !important; max-width: 150px !important; padding: 4px 4px 7px !important; }
+  #enemies-stage .fighter.boss-unit { flex: 1.2 1 0 !important; max-width: 172px !important; padding: 5px 5px 9px !important; }
+  #allies-stage .fighter-avatar { max-width: 68px !important; }
+  #enemies-stage .fighter-avatar { max-width: 100px !important; }
+  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 122px !important; }
+}
+
+/* PC : cartes plus grandes */
+@media (min-width: 701px) {
+  #allies-stage .fighter { width: 130px !important; max-width: 130px !important; }
+  #enemies-stage .fighter { width: 180px !important; max-width: 180px !important; }
+  #enemies-stage .fighter.boss-unit { width: 220px !important; max-width: 220px !important; }
+  #allies-stage .fighter-avatar { max-width: 106px !important; }
+  #enemies-stage .fighter-avatar { max-width: 140px !important; }
+  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 170px !important; }
+  #allies-stage .fighter-name, #enemies-stage .fighter-name { font-size: 0.8rem; }
+}

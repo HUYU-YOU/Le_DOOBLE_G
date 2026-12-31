@@ -148,7 +148,8 @@ const BASE_ASSETS = {
   mob_oeil: 'Œil runique.png',
   mob_golem: 'Golem de cristal.jpeg',
   mob_gargouille: 'Gargouille de donjon.png',
-  mob_automate: 'Automate ancien.png'
+  mob_automate: 'Automate ancien.png',
+  mob_archange: 'Archange gélatineux.webp'
 };
 
 // === SKINS ÉVEILLÉS (63) ===
