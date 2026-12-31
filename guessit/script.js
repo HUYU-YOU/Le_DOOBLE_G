@@ -404,45 +404,4 @@ function displayLeaderboard() {
     });
 }
 
-// --- SCRIPT DE NAVIGATION PAR SWIPE (TACTILE) ---
-const gamesHubList = [
-    "../cybertank/index.html",
-    "../tower_defense/index.html",
-    "../edgeofwar/index.html",
-    "../cyber_smash/index.html",
-    "../guessthemanga/index.html",
-    "../drawer/index.html",
-    "../texas_poker/index.html"
-];
 
-let touchstartX = 0;
-let touchendX = 0;
-
-function handleSwipeGesture() {
-    const swipeThreshold = 75; 
-    if (touchendX < touchstartX - swipeThreshold) navigateGames(1);
-    if (touchendX > touchstartX + swipeThreshold) navigateGames(-1);
-}
-
-function navigateGames(direction) {
-    const currentPath = window.location.pathname;
-    let currentIndex = gamesHubList.findIndex(game => {
-        let folderName = game.split('/')[1]; 
-        return currentPath.includes(folderName);
-    });
-    
-    if (currentIndex === -1) return;
-    let nextIndex = (currentIndex + direction + gamesHubList.length) % gamesHubList.length;
-    window.location.href = gamesHubList[nextIndex];
-}
-
-document.addEventListener('touchstart', e => {
-    if (e.target.tagName.toLowerCase() === 'canvas') return;
-    touchstartX = e.changedTouches[0].screenX;
-}, { passive: true });
-
-document.addEventListener('touchend', e => {
-    if (e.target.tagName.toLowerCase() === 'canvas') return;
-    touchendX = e.changedTouches[0].screenX;
-    handleSwipeGesture();
-}, { passive: true });

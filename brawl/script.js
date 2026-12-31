@@ -275,30 +275,7 @@ document.querySelectorAll('.char-card').forEach(card => {
 });
 
 
-// --- SCRIPT DE NAVIGATION PAR SWIPE ---
-const gamesHubList = [
-    "../cybertank/index.html", "../tower_defense/index.html", "../edgeofwar/index.html",
-    "../cyber_smash/index.html", "../guessthemanga/index.html", "../drawer/index.html",
-    "../texas_poker/index.html", "../blindtest/index.html", "../2048slime/index.html",
-    "../worms/index.html"
-];
-let touchstartX = 0; let touchendX = 0; let mouseX = 0; let endMouseX = 0;
-function handleSwipeGesture(start, end) {
-    const swipeThreshold = 75; 
-    if (end < start - swipeThreshold) navigateGames(1);
-    if (end > start + swipeThreshold) navigateGames(-1);
-}
-function navigateGames(direction) {
-    const currentPath = window.location.pathname;
-    let currentIndex = gamesHubList.findIndex(game => currentPath.includes(game.split('/')[1]));
-    if (currentIndex === -1) return;
-    window.location.href = gamesHubList[(currentIndex + direction + gamesHubList.length) % gamesHubList.length];
-}
-function isProtectedElement(e) { return e.target.tagName.toLowerCase() === 'canvas' || e.target.tagName.toLowerCase() === 'button' || e.target.tagName.toLowerCase() === 'input'; }
-document.addEventListener('touchstart', e => { if (isProtectedElement(e)) return; touchstartX = e.changedTouches[0].screenX; }, { passive: true });
-document.addEventListener('touchend', e => { if (isProtectedElement(e)) return; touchendX = e.changedTouches[0].screenX; handleSwipeGesture(touchstartX, touchendX); }, { passive: true });
-document.addEventListener('mousedown', e => { if (isProtectedElement(e)) return; mouseX = e.screenX; });
-document.addEventListener('mouseup', e => { if (isProtectedElement(e)) return; endMouseX = e.screenX; handleSwipeGesture(mouseX, endMouseX); });
+
 
 
 // --- LE MOTEUR DE JEU JAVASCRIPT COMPLET DE SLMASH ---

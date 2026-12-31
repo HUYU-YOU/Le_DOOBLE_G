@@ -103,17 +103,32 @@ try {
   if (AC) audioCtx = new AC();
 } catch {}
 
+// Un seul bruitage à la fois, par priorité (victoire, invocation, critique > soin, coup, récompense > clic).
+// Un son plus prioritaire encore en cours n'est pas coupé ; sinon le nouveau remplace l'ancien, en fondu (sans clic).
+const SFX_PRIORITE = { win: 3, summon5: 3, summon4: 3, crit: 3, reward: 2, heal: 2, hit: 2, click: 1 };
+let sfxSortie = null, sfxPrio = 0, sfxFin = 0;
 function playSound(type) {
   if (!userSettings.sound || !audioCtx) return;
   try {
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const now = audioCtx.currentTime;
+    const prio = SFX_PRIORITE[type] || 1;
+    if (sfxFin > now && prio < sfxPrio) return; // un son plus prioritaire est encore en cours
+    if (sfxSortie) { // le nouveau son remplace l'ancien : fondu rapide, puis déconnexion
+      const vieux = sfxSortie;
+      vieux.gain.setTargetAtTime(0.0001, now, 0.01);
+      setTimeout(() => vieux.disconnect(), 80);
+    }
+    const sortie = audioCtx.createGain();
+    sortie.connect(audioCtx.destination);
+    sfxSortie = sortie; sfxPrio = prio; sfxFin = now;
     const tone = (f1, f2, dur, oscType = 'sine', vol = 0.07, delay = 0) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = oscType;
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(sortie);
+      sfxFin = Math.max(sfxFin, now + delay + dur);
       osc.frequency.setValueAtTime(f1, now + delay);
       osc.frequency.exponentialRampToValueAtTime(f2, now + delay + dur);
       gain.gain.setValueAtTime(0.001, now + delay);

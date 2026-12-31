@@ -1012,43 +1012,4 @@ function gameLoop() {
     ctxEnt.restore(); drawRadar(); requestAnimationFrame(gameLoop);
 }
 
-const gamesHubList = [
-    "../cybertank/index.html", "../tower_defense/index.html", "../edgeofwar/index.html",
-    "../cyber_smash/index.html", "../guessthemanga/index.html", "../drawer/index.html",
-    "../texas_poker/index.html", "../blindtest/index.html", "../2048slime/index.html",
-    "../worms/index.html"
-];
 
-let globalTouchStartX = 0, globalTouchStartY = 0; let globalTouchEndX = 0, globalTouchEndY = 0;
-function handleSwipeGesture() {
-    const swipeThreshold = 75; 
-    let diffX = globalTouchEndX - globalTouchStartX; let diffY = globalTouchEndY - globalTouchStartY;
-    if (Math.abs(diffX) > Math.abs(diffY)) {
-        if (diffX < -swipeThreshold) navigateGames(1);       
-        else if (diffX > swipeThreshold) navigateGames(-1);  
-    } else {
-        if (diffY < -swipeThreshold) navigateGames(1);       
-        else if (diffY > swipeThreshold) navigateGames(-1);  
-    }
-}
-
-function navigateGames(direction) {
-    const currentPath = window.location.pathname;
-    let currentIndex = gamesHubList.findIndex(game => { let folderName = game.split('/')[1]; return currentPath.includes(folderName); });
-    if (currentIndex === -1) return;
-    let nextIndex = (currentIndex + direction + gamesHubList.length) % gamesHubList.length;
-    window.location.href = gamesHubList[nextIndex];
-}
-
-function isExcludedElement(target) {
-    const tag = target.tagName.toLowerCase();
-    if (tag === 'input' || tag === 'button' || tag === 'canvas' || tag === 'select') return true;
-    if (target.closest('#game-wrapper') || target.closest('#weapon-panel') || target.closest('#settings-modal') || target.closest('.settings-btn-wrapper') || target.closest('.hub-link-wrapper')) return true;
-    return false;
-}
-
-document.addEventListener('touchstart', e => { if (isExcludedElement(e.target)) return; globalTouchStartX = e.changedTouches[0].screenX; globalTouchStartY = e.changedTouches[0].screenY; }, { passive: true });
-document.addEventListener('touchend', e => { if (isExcludedElement(e.target)) return; globalTouchEndX = e.changedTouches[0].screenX; globalTouchEndY = e.changedTouches[0].screenY; handleSwipeGesture(); }, { passive: true });
-let isMouseDown = false;
-document.addEventListener('mousedown', e => { if (isExcludedElement(e.target)) return; isMouseDown = true; globalTouchStartX = e.screenX; globalTouchStartY = e.screenY; });
-document.addEventListener('mouseup', e => { if (isExcludedElement(e.target) || !isMouseDown) { isMouseDown = false; return; } isMouseDown = false; globalTouchEndX = e.screenX; globalTouchEndY = e.screenY; handleSwipeGesture(); });
