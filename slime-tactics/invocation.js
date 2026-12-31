@@ -16,6 +16,7 @@
   const suite = scene.querySelector('.iv-suite');
   const passer = scene.querySelector('.iv-passer');
   let tirages = [], i = 0, etape = 'ferme', minuteur;
+  let videoAuDebut = false; // vrai seulement au lancement d'un tirage : la vidéo ne joue qu'une fois
 
   const carte = (p, neuf) => `
     <div class="hexa r${p.stars}" style="--c:${COULEURS[p.stars]}">
@@ -53,7 +54,10 @@
     clearTimeout(minuteur);
     phase('charge', stars);
     contenu.innerHTML = `<div class="iv-velin">${icone}</div>`;
-    minuteur = setTimeout(reveler, { 3: 800, 4: 1500, 5: 2500 }[stars]);
+    // Vidéo d'invocation (maj_invocation.js) : elle remplace l'attente, la révélation part à sa fin
+    const avecVideo = videoAuDebut && window.MAJ_VIDEO && MAJ_VIDEO.jouer(stars, reveler);
+    videoAuDebut = false;
+    if (!avecVideo) minuteur = setTimeout(reveler, { 3: 800, 4: 1500, 5: 2500 }[stars]);
   }
 
   function reveler() {
@@ -112,6 +116,7 @@
     document.getElementById('pull-results').innerHTML = '';
     document.getElementById('summon-msg').textContent = '';
     passer.hidden = count === 1;
+    videoAuDebut = true;
     charger(Math.max(...tirages.map(t => t.p.stars)), cfg.icon);
   };
 })();
