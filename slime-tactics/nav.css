@@ -1,0 +1,6 @@
+nav button .nav-ico { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto 2px; }
+#game-title .logo-img { height: 46px; width: auto; display: block; margin: 0 auto; }
+@media (max-width: 700px) {
+  nav button .nav-ico { width: 26px; height: 26px; }
+  #game-title .logo-img { height: 34px; }
+}
