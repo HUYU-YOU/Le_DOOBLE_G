@@ -1,6 +1,8 @@
 // Musique d'ambiance (Slime Tactics) : boucle douce, lancée au premier toucher (règle des navigateurs mobiles).
 // Réglage « Musique » dans ⚙️ Paramètres, mémorisé avec les autres réglages (userSettings.music).
 (function () {
+  // iPhone / iPad : le son du jeu se mélange aux autres audios (YouTube) au lieu de les couper.
+  try { if ('audioSession' in navigator) navigator.audioSession.type = 'ambient'; } catch (e) { /* navigateur sans cette option */ }
   const piste = new Audio('assets/MAJ/musique_aventure_slime.mp3');
   piste.loop = true;
   piste.volume = 0.3;
@@ -14,8 +16,10 @@
 
   // Chrome n'accepte la lecture qu'après un geste « finalisé » : relâchement ou clic, pas seulement l'appui
   ['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, jouer, { passive: true }));
+  // Ne plus mettre la musique en pause quand on quitte le jeu (multitâche : vidéo YouTube, etc.).
+  // Au retour sur le jeu, on relance seulement si la musique s'était arrêtée toute seule.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) piste.pause(); else jouer();
+    if (!document.hidden) jouer();
   });
 
   // Ligne « Musique » dans ⚙️ Paramètres, juste après « Effets sonores »

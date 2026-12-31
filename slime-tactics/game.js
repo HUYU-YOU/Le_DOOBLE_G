@@ -212,6 +212,7 @@ function defaultState() {
     legendPieces: 0,
     royalJelly: 1,     // 1 Gelée Royale offerte
     xpPotion: 2,       // 2 Potions d'XP offertes
+    dust: 0,           // Poussières d'étoile (uniquement via les Halls)
     pity5: 0,
     totalSummons: 0,
     totalWins: 0,
@@ -251,6 +252,7 @@ function sanitizeState(s) {
   s.legendPieces = num(s.legendPieces, 0);
   s.royalJelly = num(s.royalJelly, 1);
   s.xpPotion = num(s.xpPotion, 2);
+  s.dust = num(s.dust, 0);
   s.pity5 = num(s.pity5, 0);
   s.totalSummons = num(s.totalSummons, 0);
   s.totalWins = num(s.totalWins, 0);
@@ -693,53 +695,109 @@ function renderDungeonsTab() {
 // ==========================================
 // 8. TOUR DE L'ÉPREUVE (50 ÉTAGES)
 // ==========================================
+const TOUR_ELEM_NAME = { fire: 'Feu', water: 'Eau', wind: 'Vent', light: 'Lumière', dark: 'Ténèbres' };
+const TOUR_ELEM_COLOR = { fire: '#ff6b6b', water: '#5cc8ff', wind: '#5ef08a', light: '#ffe07a', dark: '#d08cff' };
+
+// Étage hors boss : case avec le monstre de l'étage, bordure à la couleur de l'élément de l'arène.
+function tourCellHtml(f, cleared, nextFloor) {
+  const cfg = getTowerFloorConfig(f);
+  const mob = cfg.waves[0][0];
+  const url = getAssetUrl(mob.id);
+  const etat = f <= cleared ? 'done' : (f === nextFloor ? 'current' : 'locked');
+  return `
+    <button type="button" class="tb-cell ${etat}" style="--ec:${TOUR_ELEM_COLOR[cfg.elem]}"
+            onclick="startTowerFloor(${f})" ${etat === 'locked' ? 'disabled' : ''}
+            title="Étage ${f} · ${TOUR_ELEM_NAME[cfg.elem]} · ${mob.name}" aria-label="Étage ${f}">
+      ${url ? `<img src="${url}" alt="" loading="lazy">` : ''}
+      <span class="tb-num">${f}</span>
+      ${etat === 'done' ? '<span class="tb-check">✓</span>' : ''}
+    </button>`;
+}
+
+// Boss de fin de bande (10, 20, 30, 40, 50) avec sa vraie skin.
+function tourBossHtml(boss, cleared, nextFloor) {
+  const data = TOWER_BOSSES[boss];
+  const url = getAssetUrl(data.id);
+  const etat = boss <= cleared ? 'done' : (boss === nextFloor ? 'current' : 'locked');
+  return `
+    <button type="button" class="tb-boss ${etat}" style="--ec:${TOUR_ELEM_COLOR[data.elem]}"
+            onclick="startTowerFloor(${boss})" ${etat === 'locked' ? 'disabled' : ''}
+            title="Étage ${boss} · ${data.name}" aria-label="Boss étage ${boss} : ${data.name}">
+      <span class="tb-skull" aria-hidden="true">💀</span>
+      ${url ? `<img src="${url}" alt="" loading="lazy">` : ''}
+      <span class="tb-num">${boss}</span>
+      ${etat === 'done' ? '<span class="tb-check">✓</span>' : ''}
+    </button>`;
+}
+
 function renderTowerTab() {
   const cleared = state.towerMaxCleared || 0;
-  const nextFloor = Math.min(50, cleared + 1);
-  document.getElementById('tower-progress-txt').textContent = `Étage : ${cleared} / 50`;
+  const maxFloor = TOWER_SOMMET.floor;
+  const nextFloor = Math.min(maxFloor, cleared + 1);
+  const sommetDebloque = cleared >= 50;
+  const sommetFait = cleared >= maxFloor;
 
+  document.getElementById('tower-progress-txt').textContent = `Étage : ${Math.min(cleared, 50)} / 50`;
   const nextMilestone = Object.keys(TOWER_MILESTONES).map(Number).find(f => f > cleared);
   document.getElementById('tower-next-milestone').textContent = nextMilestone
     ? `Prochain palier (Étage ${nextMilestone}) : ${TOWER_MILESTONES[nextMilestone].label}`
-    : '👑 Tour terminée !';
+    : (sommetFait ? '👑 Tour et sommet terminés !' : '⬆️ Sommet : étage 51 à conquérir');
 
   const startBtn = document.getElementById('btn-tower-start');
-  startBtn.textContent = cleared >= 50 ? '🔁 Refaire l’étage 50' : `⚔️ Lancer l’étage ${nextFloor}`;
+  startBtn.textContent = sommetFait ? '🔁 Refaire le sommet' : sommetDebloque ? '👑 Monter au sommet (étage 51)' : `⚔️ Lancer l’étage ${nextFloor}`;
 
+  // 5 bandes de 10 étages : 9 cases + le boss en bout de bande
   let html = '';
-  for (let start = 1; start <= 50; start += 5) {
-    const end = start + 4;
-    const ms = TOWER_MILESTONES[end];
-    const isTierCleared = cleared >= end;
-    const isTierCurrent = nextFloor >= start && nextFloor <= end && cleared < 50;
-
-    let floorsHtml = '';
-    for (let f = start; f <= end; f++) {
-      const fCleared = f <= cleared;
-      const fCurrent = f === nextFloor && cleared < 50;
-      const fUnlocked = f <= nextFloor;
-      const isBoss = f % 5 === 0;
-      floorsHtml += `
-        <button class="tower-floor-btn ${fCleared ? 'cleared' : ''} ${fCurrent ? 'current' : ''} ${isBoss ? 'boss-floor' : ''}"
-                onclick="startTowerFloor(${f})" ${!fUnlocked ? 'disabled' : ''}>
-          ${isBoss ? '💀' : ''}${f}
-        </button>`;
-    }
-
+  for (let b = 0; b < 5; b++) {
+    const start = b * 10 + 1;
+    const boss = start + 9;
+    const bandeFaite = cleared >= boss;
+    const bandeEnCours = nextFloor >= start && nextFloor <= boss && !sommetFait;
+    const elem = getTowerFloorConfig(start).elem;
+    const cells = [];
+    for (let f = start; f < boss; f++) cells.push(tourCellHtml(f, cleared, nextFloor));
+    const r1 = TOWER_MILESTONES[start + 4];
+    const r2 = TOWER_MILESTONES[boss];
+    const statut = bandeFaite ? '✅ Terminé' : bandeEnCours ? '▶ En cours' : '🔒 À venir';
     html += `
-      <div class="tower-tier-card ${isTierCleared ? 'tier-cleared' : ''} ${isTierCurrent ? 'tier-current' : ''}">
-        <div class="tower-tier-head">
-          <span class="tower-tier-title">Étages ${start} – ${end}</span>
-          <span class="tower-reward-tag">${ms.label}</span>
+      <article class="tb-band tb-el-${elem} ${bandeFaite ? 'is-done' : ''} ${bandeEnCours ? 'is-current' : ''}">
+        <div class="tb-label-col">
+          <div class="tb-range">
+            <span>Étages</span>
+            <strong>${start} – ${boss}</strong>
+            <small>${TOWER_BOSSES[boss].name} · ${statut}</small>
+          </div>
+          <div class="tb-rewards">
+            <div class="tb-reward"><b>${start + 4}</b><span>${r1.label}</span></div>
+            <div class="tb-reward"><b>${boss}</b><span>${r2.label}</span></div>
+          </div>
         </div>
-        <div class="tower-floor-grid">${floorsHtml}</div>
-      </div>`;
+        <div class="tb-cells">${cells.join('')}</div>
+        ${tourBossHtml(boss, cleared, nextFloor)}
+      </article>`;
   }
+
+  // Le Sommet (étage 51) : les 5 boss ensemble
+  const bossDuSommet = Object.values(TOWER_BOSSES).map(t => `<img src="${getAssetUrl(t.id)}" alt="${t.name}" title="${t.name}" loading="lazy">`).join('');
+  html += `
+    <article class="tb-summit ${sommetFait ? 'is-done' : ''} ${sommetDebloque && !sommetFait ? 'is-current' : ''}">
+      <div class="tb-summit-info">
+        <span class="tb-range"><span>Étage</span><strong>${maxFloor}</strong></span>
+        <h3>👑 Le Sommet</h3>
+        <p>Les 5 gardiens de la tour combattent ensemble. Il faut tous les abattre.</p>
+        <span class="tb-status">${sommetFait ? '✅ Conquis' : sommetDebloque ? '⬆️ Débloqué' : '🔒 Verrouillé'}</span>
+      </div>
+      <div class="tb-summit-bosses">${bossDuSommet}</div>
+      <button type="button" class="btn btn-gold tb-summit-btn" onclick="lancerSommet()" ${sommetDebloque ? '' : 'disabled'}>
+        👑 ${sommetFait ? 'Refaire le sommet' : 'Affronter le sommet'}
+      </button>
+    </article>`;
   document.getElementById('tower-tiers').innerHTML = html;
 }
 
 function startCurrentTowerFloor() {
-  const nextFloor = Math.min(50, (state.towerMaxCleared || 0) + 1);
+  const nextFloor = Math.min(TOWER_SOMMET.floor, (state.towerMaxCleared || 0) + 1);
+  if (nextFloor === TOWER_SOMMET.floor) return lancerSommet();
   startTowerFloor(nextFloor);
 }
 
@@ -1170,12 +1228,29 @@ function levelUp(uid) {
   renderDeckAndCollection();
 }
 
+// Poussières d'étoile : seulement dans les Halls d'Éveil (catégorie 'hall'), 1 à 4 par victoire selon l'étage.
+function grantHallDust(d, floor) {
+  if (!d || d.category !== 'hall') return 0;
+  const qty = 1 + Math.floor(floor / 3);
+  state.dust = (state.dust || 0) + qty;
+  return qty;
+}
+
+// Montée d'étoile (3→4 inchangé). 4→5 : or + poussières. 5→6 : très cher (or + gelées + poussières).
+function starUpCost(inst) {
+  if (inst.stars >= 5) return { gold: 5000, royal: 6, dust: 30 };
+  if (inst.stars === 4) return { gold: 800, royal: 0, dust: 10 };
+  return { gold: 600, royal: 0, dust: 0 };
+}
+
 function evolveUnit(uid) {
   const inst = state.collection.find(c => c.uid === uid);
   if (!inst || inst.stars >= 6) return;
-  const cost = inst.stars * 200;
-  if (state.gold < cost) return;
-  state.gold -= cost;
+  const cost = starUpCost(inst);
+  if (state.gold < cost.gold || (state.royalJelly || 0) < cost.royal || (state.dust || 0) < cost.dust) return;
+  state.gold -= cost.gold;
+  state.royalJelly = (state.royalJelly || 0) - cost.royal;
+  state.dust = (state.dust || 0) - cost.dust;
   inst.stars++;
   playSound('reward');
   saveState();
@@ -1200,7 +1275,7 @@ function renderDeckAndCollection() {
 
   document.getElementById('essences-bar').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
     `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0}</div>`
-  ).join('');
+  ).join('') + `<div class="ess-pill" style="color:#f0abfc;">💫 Poussière : ${state.dust || 0}</div>`;
 
   const slotsEl = document.getElementById('deck-slots');
   slotsEl.innerHTML = '';
@@ -1222,19 +1297,28 @@ function renderDeckAndCollection() {
   const filtered = state.collection.filter(inst => currentFilter === 'all' || getSlimeData(inst.id).elem === currentFilter);
   const sorted = [...filtered].sort((a, b) => b.stars - a.stars || (b.awakened ? 1 : 0) - (a.awakened ? 1 : 0) || b.level - a.level);
 
-  document.getElementById('collection-grid').innerHTML = sorted.map(inst => {
+  // Une seule carte par espèce : l'exemplaire en équipe s'il y en a un, sinon le plus fort.
+  // Le badge ×N (extension2.js) compte tous les exemplaires de l'espèce.
+  const parEspece = new Map();
+  sorted.forEach(inst => {
+    const deja = parEspece.get(inst.id);
+    if (!deja || (!state.deck.includes(deja.uid) && state.deck.includes(inst.uid))) parEspece.set(inst.id, inst);
+  });
+
+  document.getElementById('collection-grid').innerHTML = [...parEspece.values()].map(inst => {
     const data = getSlimeData(inst.id);
     const st = getUnitStats(inst);
     const inDeck = state.deck.includes(inst.uid);
     const lvlCost = inst.level * 40;
-    const evolveCost = inst.stars * 200;
+    const evolveCost = starUpCost(inst);
+    const canEvolve = state.gold >= evolveCost.gold && (state.royalJelly || 0) >= evolveCost.royal && (state.dust || 0) >= evolveCost.dust;
     const hasFood = inst.skillLvl < 5 && !!findSkillUpFood(inst);
     const awCost = AWAKEN_COST[data.stars] || 15;
     const canAwaken = !inst.awakened && (state.essences[data.elem] || 0) >= awCost;
     const xpPct = Math.min(100, Math.round(((inst.xp || 0) / xpNeededFor(inst.level)) * 100));
 
     return `
-      <div class="card r${data.stars} ${inDeck ? 'in-deck' : ''} ${inst.awakened ? 'awakened' : ''}">
+      <div class="card equipe-card elem-${data.elem} r${data.stars} ${inDeck ? 'in-deck' : ''} ${inst.awakened ? 'awakened' : ''}">
         <span class="card-elem" style="background:${ELEMENTS[data.elem].color};">${ELEMENTS[data.elem].name}</span>
         <span class="card-stars ${inst.awakened ? 'stars-awakened' : ''}">${'★'.repeat(inst.stars)}</span>
         <div class="card-visual">${renderGemVisual(data, inst.awakened)}</div>
@@ -1249,7 +1333,7 @@ function renderDeckAndCollection() {
         <div class="card-actions">
           <button class="btn btn-sm ${inDeck ? 'btn-red' : 'btn-green'}" onclick="toggleDeck('${inst.uid}')">${inDeck ? 'Retirer' : '+ Deck'}</button>
           <button class="btn btn-sm" onclick="levelUp('${inst.uid}')" ${state.gold < lvlCost ? 'disabled' : ''}>+Nv (${lvlCost}🟡)</button>
-          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${state.gold < evolveCost ? 'disabled' : ''}>+★ (${evolveCost}🟡)</button>` : ''}
+          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${canEvolve ? '' : 'disabled'}>+★ (${evolveCost.gold}🟡${evolveCost.royal ? ' + ' + evolveCost.royal + '👑' : ''}${evolveCost.dust ? ' + ' + evolveCost.dust + '💫' : ''})</button>` : ''}
           ${!inst.awakened ? `<button class="btn btn-sm" style="background:#9333ea;" onclick="awakenUnit('${inst.uid}')" ${!canAwaken ? 'disabled' : ''}>✨ Éveil (${awCost})</button>` : ''}
           ${hasFood ? `<button class="btn btn-sm" style="background:#7e22ce;" onclick="skillUpUnit('${inst.uid}')">⚡ Skill-Up</button>` : ''}
           ${inst.skillLvl < 5 && state.royalJelly > 0 ? `<button class="btn btn-sm btn-royal" onclick="useRoyalJelly('${inst.uid}')" title="Gelée Royale (+1 Skill)">👑</button>` : ''}
@@ -1263,10 +1347,39 @@ function renderDeckAndCollection() {
 // 13. RUNES (+0 À +12)
 // ==========================================
 function getRuneUpgradeCost(r) { return 40 + (r.lvl || 0) * 30; }
+// Palier visuel d'une rune selon son niveau (couleur + libellé).
+function getRuneTier(r) {
+  const l = (r && r.lvl) || 0;
+  if (l >= 10) return { id: 'legendaire', label: 'Légendaire' };
+  if (l >= 7) return { id: 'epique', label: 'Épique' };
+  if (l >= 4) return { id: 'rare', label: 'Rare' };
+  return { id: 'commune', label: 'Commune' };
+}
+// Or déjà investi dans une rune : somme des coûts payés de +0 jusqu'au niveau actuel.
+function getRuneInvested(r) {
+  const l = (r && r.lvl) || 0;
+  let total = 0;
+  for (let i = 0; i < l; i++) total += 40 + i * 30;
+  return total;
+}
+// Revente : 45 🟡 + 50 % de l'or investi, pour qu'une rune +12 ne se brade plus à 45 🟡.
+function getRuneSellValue(r) { return 45 + Math.floor(getRuneInvested(r) * 0.5); }
+// Progression des sets : « Vitesse 2/2 ✔ • Fatal 1/2 » (✔ = set actif).
+function getSetProgress(inst) {
+  const counts = {};
+  (inst.runes || []).forEach(r => { if (r) counts[r.set] = (counts[r.set] || 0) + 1; });
+  const parts = Object.keys(counts).map(id => {
+    const rs = RUNE_SETS[id];
+    const n = counts[id];
+    return `<span style="color:${rs.color};font-weight:800;">${rs.name} ${Math.min(n, rs.req)}/${rs.req}${n >= rs.req ? ' ✔' : ''}</span>`;
+  });
+  return parts.length ? parts.join(' • ') : 'aucune rune équipée';
+}
+
 function upgradeRuneObj(r) {
   if (!r || (r.lvl || 0) >= MAX_RUNE_LEVEL) return false;
   const cost = getRuneUpgradeCost(r);
-  if (state.gold < cost) { alert(`Pas assez de Gelée (${cost} 🟡 requis).`); return false; }
+  if (state.gold < cost) { alert(`Pas assez d'or (${cost} 🟡 requis).`); return false; }
   state.gold -= cost;
   r.lvl = (r.lvl || 0) + 1;
   const bonus = { hp: 28, atk: 4, def: 4, spd: 1 }[r.mainStat] || 3;
@@ -1329,24 +1442,25 @@ function renderRunesTab() {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
   const data = getSlimeData(inst.id);
-  const sets = getActiveSets(inst);
   document.getElementById('rune-selected-title').textContent = `Runes de ${data.name}`;
-  document.getElementById('rune-active-sets').textContent = sets.length
-    ? 'Sets actifs : ' + sets.map(s => RUNE_SETS[s].name).join(', ')
-    : 'Aucun set actif';
+  document.getElementById('rune-active-sets').innerHTML =
+    `<div>Sets : ${getSetProgress(inst)}</div>` +
+    `<button class="btn btn-sm btn-green" style="margin-top:6px;" onclick="equipBestRunes()">⚡ Équiper les meilleures</button>`;
 
   document.getElementById('rune-slots').innerHTML = (inst.runes || [null, null, null, null]).map((r, i) => {
     if (!r) return `<div class="rune-slot">Slot ${i + 1}<br><span class="muted-sm">Vide</span></div>`;
     const rs = RUNE_SETS[r.set];
     const lvl = r.lvl || 0;
+    const t = getRuneTier(r);
     const cost = getRuneUpgradeCost(r);
     return `
-      <div class="rune-slot equipped" onclick="unequipRune(${i})">
+      <div class="rune-slot equipped tier-${t.id}" onclick="unequipRune(${i})">
         <div class="flex-between" style="width:100%; justify-content:center; gap:6px;">
           <span style="color:${rs.color};font-weight:900;">${rs.name}</span>
           <span class="rune-lvl-badge">+${lvl}</span>
         </div>
         <div style="font-weight:800;">+${r.val} ${r.mainStat.toUpperCase()}</div>
+        <div class="tier-label">${t.label}</div>
         ${lvl < MAX_RUNE_LEVEL
           ? `<button class="btn btn-sm btn-gold" style="margin-top:4px;padding:3px 8px;font-size:0.7rem;" onclick="upgradeEquippedRune(${i}, event)">🔨 +1 (${cost}🟡)</button>`
           : '<span style="color:#4ade80;font-size:0.7rem;font-weight:900;">MAX</span>'
@@ -1360,21 +1474,24 @@ function renderRunesTab() {
     : getRuneInventoryOrder().map(r => {
         const rs = RUNE_SETS[r.set];
         const lvl = r.lvl || 0;
+        const t = getRuneTier(r);
         const cost = getRuneUpgradeCost(r);
+        const revente = getRuneSellValue(r);
         return `
-          <div class="rune-card">
+          <div class="rune-card tier-${t.id}">
             <div>
               <div class="flex-between">
                 <span style="color:${rs.color};font-weight:900;">💎 ${rs.name}</span>
                 <span class="rune-lvl-badge">+${lvl}</span>
               </div>
               <div style="font-weight:800;margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
+              <div class="tier-label">${t.label}</div>
               <div class="muted-sm" style="font-size:0.72rem;">${rs.desc}</div>
             </div>
             <div class="btn-row" style="justify-content:space-between;">
               <button class="btn btn-sm btn-green" onclick="equipRune('${r.rid}')">Équiper</button>
               ${lvl < MAX_RUNE_LEVEL ? `<button class="btn btn-sm btn-gold" onclick="upgradeInventoryRune('${r.rid}')" title="Améliorer (${cost}🟡)">🔨</button>` : ''}
-              <button class="btn btn-sm btn-glass" onclick="sellRune('${r.rid}')">+45🟡</button>
+              <button class="btn btn-sm btn-glass" onclick="sellRune('${r.rid}')" title="Revente : ${revente}🟡">+${revente}🟡</button>
             </div>
           </div>`;
       }).join('');
@@ -1393,6 +1510,17 @@ function equipRune(rid) {
   playSound('click');
   saveState(); renderRunesTab();
 }
+// Équipe les 4 meilleures runes du slime sélectionné (niveau puis valeur). Le reste retourne en stock.
+function equipBestRunes() {
+  const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
+  if (!inst) return;
+  const pool = [...state.runes, ...(inst.runes || []).filter(Boolean)]
+    .sort((a, b) => ((b.lvl || 0) - (a.lvl || 0)) || ((b.val || 0) - (a.val || 0)));
+  inst.runes = [0, 1, 2, 3].map(i => pool[i] || null);
+  state.runes = pool.slice(4);
+  playSound('click');
+  saveState(); renderRunesTab();
+}
 function unequipRune(slotIdx) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst || !inst.runes || !inst.runes[slotIdx]) return;
@@ -1404,8 +1532,11 @@ function unequipRune(slotIdx) {
 function sellRune(rid) {
   const rIdx = state.runes.findIndex(r => r.rid === rid);
   if (rIdx === -1) return;
+  const r = state.runes[rIdx];
+  const val = getRuneSellValue(r);
+  if ((r.lvl || 0) >= 5 && !confirm(`Vendre la rune +${r.lvl} pour ${val}🟡 ? (50 % de l'or investi est rendu)`)) return;
   state.runes.splice(rIdx, 1);
-  state.gold += 45;
+  state.gold += val;
   playSound('click');
   saveState(); renderRunesTab();
 }
@@ -1419,6 +1550,7 @@ const STATUS_INFO = {
   stun:     { label: 'STUN',    type: 'debuff' },
   burn:     { label: 'BRÛLURE', type: 'debuff' },
   atkUp:    { label: 'ATK+',    type: 'buff' },
+  defUp:    { label: 'DEF+',    type: 'buff' },
   spdUp:    { label: 'SPD+',    type: 'buff' },
   immunity: { label: 'IMMUN',   type: 'buff' },
   regen:    { label: 'RÉGÉN.',  type: 'buff' },
@@ -1537,7 +1669,7 @@ function startTowerFloor(floor) {
     enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
   };
 
-  openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.isBoss ? ' (BOSS)' : ''}`);
+  openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.summit ? ' — SOMMET' : cfg.isBoss ? ' (BOSS)' : ''}`);
   loadCurrentWave();
   nextTurn();
 }
@@ -1841,7 +1973,7 @@ function executeSkill(actor, skillIdx, target) {
       if (actor.data.passive.id === 'solar_burn' && actor.hp > actor.maxHp * 0.5) atkVal *= 1.15;
       if (actor.data.passive.id === 'broken_wrath' && actor.hp < actor.maxHp * 0.5) atkVal *= 1.4;
 
-      const defVal = t.def * (t.statuses.defBreak ? 0.3 : t.statuses.defDown ? 0.6 : 1.0) * (1 - (skill.pierce || 0));
+      const defVal = t.def * (t.statuses.defBreak ? 0.3 : t.statuses.defDown ? 0.6 : 1.0) * (t.statuses.defUp ? 1.5 : 1.0) * (1 - (skill.pierce || 0));
       const elemMult = ELEMENTS[actor.elem].beats === t.elem ? 1.2 : (ELEMENTS[t.elem].beats === actor.elem ? 0.85 : 1.0);
       let bonus = skillPowerMult;
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
@@ -1995,6 +2127,7 @@ function endBattle(win) {
       if (isFirst) {
         state.towerMaxCleared = cfg.floor;
         if (cfg.milestone) chips = chips.concat(grantRewardBundle(cfg.milestone.reward).map(c => c + ' (Palier !)'));
+        else if (cfg.summit) chips = chips.concat(grantRewardBundle(TOWER_SOMMET.reward).map(c => c + ' (Sommet !)'));
         else if (cfg.floor % 2 === 0) { state.ldPieces += 3; chips.push('☯️ +3 frag. L&D'); }
         else { state.legendPieces += 4; chips.push('🌟 +4 frag. Lég.'); }
       }
@@ -2026,6 +2159,9 @@ function endBattle(win) {
         chips.push(`💎 Rune ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()})`);
         lootCount = 1;
       }
+
+      const dustQty = grantHallDust(d, battle.floor);
+      if (dustQty) chips.push(`💫 +${dustQty} Poussière d'étoile`);
 
       // Petit bonus de fragments en donjon élevé
       if (Math.random() < 0.25) {
@@ -2068,7 +2204,9 @@ function endBattle(win) {
     }
   } else if (battle.mode === 'tower') {
     actionsHtml += `<button class="btn btn-gold" onclick="startTowerFloor(${battle.towerFloor})">🔁 Rejouer</button>`;
-    if (win && battle.towerFloor < 50) {
+    if (win && battle.towerFloor === 50) {
+      actionsHtml += `<button class="btn btn-green" onclick="lancerSommet()">⬆️ Monter au sommet (étage 51)</button>`;
+    } else if (win && battle.towerFloor < 50) {
       actionsHtml += `<button class="btn btn-green" onclick="startTowerFloor(${battle.towerFloor + 1})">⬆️ Étage ${battle.towerFloor + 1}</button>`;
     }
   } else {

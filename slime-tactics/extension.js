@@ -16,14 +16,14 @@
     skills: [ { name: 'Lance', cd: 0, type: 'single', mult: 1.15, desc: 'Frappe.' },
       { name: 'Grâce', cd: 3, type: 'allies', healPct: 0.2, desc: 'Soin.' },
       { name: 'Égide', cd: 4, type: 'allies', cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Immunité.' } ] };
-  const oeil = (name, elem) => ({ ...M.oeil, name, elem, hp: 1700, isBoss: true });
+  const oeil = (name, elem, skin) => ({ ...M.oeil, id: skin || M.oeil.id, name, elem, hp: 1700, isBoss: true });
   CAMPAIGN_ZONES.push({ id: 'z5', name: 'Chapitre 5 — Sanctuaire de Lumière', elem: 'light',
     desc: 'L’Archange veille, puis les trois Yeux Runiques.', stages: [
       { id: '1', name: '5-1 Parvis Radieux', scale: 2.55, waves: [[M.oeil, M.golem], [M.oeil, M.armure, M.quartz]], firstReward: { gold: 600, boosters: 2, xpPotion: 2 } },
       { id: '2', name: '5-2 Nef des Reflets', scale: 2.7, waves: [[M.oeil, M.automate, M.quartz], [M.armure, M.oeil, M.oeil]], firstReward: { gold: 700, boosters: 2, legendPieces: 25 } },
       { id: '3', name: '5-3 BOSS : Archange', scale: 2.8, isBossStage: true, waves: [[M.oeil, M.armure], [M.oeil, archange, M.oeil]], firstReward: { gold: 900, ldBoosters: 1, royalJelly: 1 } },
       { id: '4', name: '5-4 FINAL : Les Trois Yeux', scale: 2.9, isBossStage: true,
-        waves: [[oeil('Œil du Passé', 'water'), oeil('Œil Suprême', 'light'), oeil('Œil du Néant', 'dark')]],
+        waves: [[oeil('Œil du Passé', 'water', 'mob_oeil_passe'), oeil('Œil Suprême', 'light', 'mob_oeil_supreme'), oeil('Œil du Néant', 'dark', 'mob_oeil_neant')]],
         firstReward: { gold: 1500, legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } }
     ] });
 

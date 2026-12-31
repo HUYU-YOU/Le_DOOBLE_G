@@ -133,6 +133,11 @@ const BASE_ASSETS = {
   // === BOSS, GARDIENS, CRISTAUX & MOBS DE DONJON (18) ===
   boss_giant: 'Géant des Abysses.jpeg',
   boss_dragon: 'Dragon Magma.jpeg',
+  boss_tour_dragon_eau: 'Dragon Eau.webp',
+  boss_tour_roi_singe: 'Roi Singe.webp',
+  boss_tour_cerf: 'Cerf des Forets.webp',
+  boss_tour_phenix: 'Phenix de Braise.webp',
+  boss_tour_loup: 'Loup des Tenebres.webp',
   guard_fire: 'Gardien Feu.jpeg',
   guard_water: 'Gardien Eau.jpeg',
   guard_wind: 'Gardien Vent.jpeg',
@@ -146,6 +151,9 @@ const BASE_ASSETS = {
   mob_chasseur: 'Chasseur de slimes.png',
   mob_armure: 'Armure hantée.png',
   mob_oeil: 'Œil runique.png',
+  mob_oeil_passe: 'Oeil du Passe.webp',
+  mob_oeil_supreme: 'Oeil Supreme.webp',
+  mob_oeil_neant: 'Oeil du Neant.webp',
   mob_golem: 'Golem de cristal.jpeg',
   mob_gargouille: 'Gargouille de donjon.png',
   mob_automate: 'Automate ancien.png',
@@ -159,7 +167,18 @@ const BASE_ASSETS = {
   mob_chaman_mycelium: 'Chaman de Mycélium.webp',
   mob_scarabee_obsidienne: 'Scarabée Obsidienne.webp',
   mob_archere_spectrale: 'Archère Spectrale.webp',
-  mob_golem_quartz: 'Golem de Quartz.webp'
+  mob_golem_quartz: 'Golem de Quartz.webp',
+  // 10 nouveaux 5★ (dessins reçus)
+  forgeron_infernal_fire: 'Feu - Slime Forgeron Infernal.webp',
+  grand_alchimiste_water: 'Eau - Slime Grand Alchimiste.webp',
+  virtuose_wind: 'Vent - Slime Virtuose.webp',
+  lotus_wind: 'Vent - Slime Lotus.webp',
+  archiviste_light: 'Lumiere - Slime Archiviste.webp',
+  joaillier_light: 'Lumiere - Slime Joaillier.webp',
+  harpiste_lunaire_light: 'Lumiere - Slime Harpiste Lunaire.webp',
+  peintre_light: 'Lumiere - Slime Peintre.webp',
+  astronome_dark: 'Tenebres - Slime Astronome.webp',
+  arlequin_dark: 'Tenebres - Slime Arlequin.webp'
 };
 
 // === SKINS ÉVEILLÉS (63) ===

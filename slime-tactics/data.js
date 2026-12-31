@@ -152,7 +152,7 @@ const ARCHETYPES = {
     skills: [ { name: 'Lueur', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe douce.' },
               { name: 'Soin Majeur', cd: 2, type: 'allies', healPct: 0.32, desc: 'Soigne toute l’équipe (32%).' },
               { name: 'Miracle', cd: 4, type: 'allies', healPct: 0.42, cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Cleanse + Soin 42% + Immunité.' } ] },
-  tank:    { passive: { id: 'stone_skin', name: 'Forteresse', desc: '-20% dégâts subis.' },
+  tank:    { passive: { id: 'stone_skin', name: 'Forteresse', desc: '-18% dégâts subis.' },
     skills: [ { name: 'Heurt', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'stun', dur: 1, chance: 0.35 }, desc: '35% Stun.' },
               { name: 'Rempart', cd: 3, type: 'allies', healPct: 0.22, buff: { id: 'immunity', dur: 2 }, desc: 'Soin 22% + Immunité (2t).' },
               { name: 'Onde de Choc', cd: 4, type: 'aoe', mult: 1.2, debuff: { id: 'defBreak', dur: 2, chance: 0.7 }, desc: 'Zone + 70% Break Def.' } ] },
@@ -224,8 +224,58 @@ const UNIQUE_4_5_STARS = [
   makeUnique('mimic', 'Slime Mimic', 'dark', 4, 'Bruiser Piège', 'bruiser', 1160, 140, 114, 104),
   makeUnique('faucheur', 'Slime Faucheur', 'dark', 5, 'Execution Ultime', 'exec', 1080, 178, 104, 116),
   makeUnique('demon', 'Slime Démon', 'dark', 5, 'Nuker Abyssal', 'nuker', 1140, 182, 108, 112),
-  makeUnique('trou_noir', 'Slime Trou Noir', 'dark', 5, 'Contrôle Cosmique', 'strip', 1200, 152, 118, 118)
+  makeUnique('trou_noir', 'Slime Trou Noir', 'dark', 5, 'Contrôle Cosmique', 'strip', 1200, 152, 118, 118),
+
+  // 10 nouveaux 5★ (dessins reçus)
+  makeUnique('forgeron_infernal', 'Slime Forgeron Infernal', 'fire', 5, 'Exécution Brûlante', 'exec', 1090, 174, 108, 115),
+  makeUnique('grand_alchimiste', 'Slime Grand Alchimiste', 'water', 5, 'Setup / Corrosion', 'setup', 1140, 142, 112, 112),
+  makeUnique('virtuose', 'Slime Virtuose', 'wind', 5, 'Nuker Orageux', 'nuker', 1090, 176, 106, 112),
+  makeUnique('lotus', 'Slime Lotus', 'wind', 5, 'Contrôle Floral', 'control', 1200, 126, 122, 110),
+  makeUnique('archiviste', 'Slime Archiviste', 'light', 5, 'Strip / Savoir', 'strip', 1220, 152, 122, 112),
+  makeUnique('joaillier', 'Slime Joaillier', 'light', 5, 'Crit Précieux', 'crit', 1100, 170, 104, 114),
+  makeUnique('harpiste_lunaire', 'Slime Harpiste Lunaire', 'light', 5, 'Healer Lunaire', 'healer', 1270, 106, 128, 113),
+  makeUnique('peintre', 'Slime Peintre', 'light', 5, 'Tank Chromatique', 'tank', 1300, 148, 128, 107),
+  makeUnique('astronome', 'Slime Astronome', 'dark', 5, 'Booster Stellaire', 'booster', 1140, 134, 114, 121),
+  makeUnique('arlequin', 'Slime Arlequin', 'dark', 5, 'Strip / Illusion', 'strip', 1180, 150, 116, 115)
 ];
+
+// Passif propre à chaque famille de 3★ (avant : un seul passif par élément, identique pour toutes les familles).
+// Ce sont des mécanismes déjà présents dans le combat : seul le choix par famille change.
+const PASSIFS_3_STARS = {
+  recrue:        { id: 'blade_focus',    name: 'Élan Ardent',          desc: '25% de critique (+50% dégâts).' },
+  molosse:       { id: 'tailwind',       name: 'Vent Porteur',         desc: '+15% ATB au début du combat.' },
+  crapaud:       { id: 'corrosive',      name: 'Gelée Gluante',        desc: '+15% de chance sur ses propres debuffs.' },
+  tortue:        { id: 'stone_skin',     name: 'Carapace Dure',        desc: '-18% dégâts subis.' },
+  gobelin:       { id: 'reaper',         name: 'Pillage',              desc: '+50% ATB quand il élimine un ennemi.' },
+  crabe:         { id: 'molten',         name: 'Pinces Brisantes',     desc: '+20% dégâts sur une cible BRK DEF.' },
+  mineur:        { id: 'solar_burn',     name: 'Filon Doré',           desc: '+15% ATK tant qu’il a plus de 50% PV.' },
+  barde:         { id: 'royal_aura',     name: 'Chant Vital',          desc: 'À son tour : soigne l’allié le plus blessé (12% PV max).' },
+  chauve_souris: { id: 'mist_dodge',     name: 'Vol Brumeux',          desc: '15% de chance d’esquiver une attaque.' },
+  voleur:        { id: 'shadow_step',    name: 'Pas d’Ombre',          desc: '+15% ATB quand il est touché.' },
+  epouvantail:   { id: 'hunter_eye',     name: 'Regard Terrifiant',    desc: 'Cible l’ennemi avec le moins de PV.' },
+  cactus:        { id: 'quartz_reflect', name: 'Épines Vives',         desc: 'Renvoie 10% des dégâts subis à l’attaquant.' },
+  escargot:      { id: 'bubble_shield',  name: 'Coquille Protectrice', desc: 'Immunité (1 tour) au début du combat.' },
+  viking:        { id: 'broken_wrath',   name: 'Rage Viking',          desc: '+40% ATK sous 50% PV.' },
+  sanglier:      { id: 'tailwind',       name: 'Charge Initiale',      desc: '+15% ATB au début du combat.' }
+};
+FAMILIES_3_STARS.forEach(u => { if (PASSIFS_3_STARS[u.family]) u.passive = PASSIFS_3_STARS[u.family]; });
+
+// Boost DEF : les 10 nouveaux 5★ donnent +50 % de DEF à toute l'équipe pendant 2 tours, avec une de leurs compétences.
+// La liste de compétences est recopiée : les autres unités du même archétype ne changent pas.
+function ajouterBoostDef(famille, elem, numSlot) {
+  const u = UNIQUE_4_5_STARS.find(x => x.family === famille && x.elem === elem);
+  if (!u) return;
+  u.skills = u.skills.map((s, i) => {
+    if (i !== numSlot) return { ...s };
+    const base = (s.desc || '').replace(/\.$/, '');
+    return { ...s, teamBuff: { id: 'defUp', dur: 2 }, desc: (base ? base + ' · ' : '') + 'DEF équipe +50 % (2 tours).' };
+  });
+}
+[
+  ['forgeron_infernal', 'fire', 1], ['grand_alchimiste', 'water', 1], ['virtuose', 'wind', 1], ['lotus', 'wind', 2],
+  ['archiviste', 'light', 1], ['joaillier', 'light', 1], ['harpiste_lunaire', 'light', 1], ['peintre', 'light', 1],
+  ['astronome', 'dark', 1], ['arlequin', 'dark', 2]
+].forEach(([f, e, slot]) => ajouterBoostDef(f, e, slot));
 
 const SLIME_DB = [...FAMILIES_3_STARS, ...UNIQUE_4_5_STARS];
 
@@ -233,7 +283,7 @@ const SLIME_DB = [...FAMILIES_3_STARS, ...UNIQUE_4_5_STARS];
 // 4. MOBS, CAMPAGNE HISTOIRE & 7 DONJONS
 // ==========================================
 const DUNGEON_MOBS = {
-  golem:    { id: 'mob_golem', name: 'Golem de Cristal', elem: 'water', stars: 3, hp: 920, atk: 92, def: 108, spd: 90, passive: { id: 'stone_skin', name: 'Roc', desc: '-15% dégâts subis.' },
+  golem:    { id: 'mob_golem', name: 'Golem de Cristal', elem: 'water', stars: 3, hp: 920, atk: 92, def: 108, spd: 90, passive: { id: 'stone_skin', name: 'Roc', desc: '-18% dégâts subis.' },
     skills: [ { name: 'Poing de Pierre', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, debuff: { id: 'stun', dur: 1, chance: 0.35 }, desc: 'Stun.' }, { name: 'Choc', cd: 3, type: 'single', mult: 1.3, desc: 'Frappe.' } ] },
   armure:   { id: 'mob_armure', name: 'Armure Hantée', elem: 'dark', stars: 4, hp: 1020, atk: 108, def: 112, spd: 95, passive: { id: 'none', name: 'Vide', desc: '' },
     skills: [ { name: 'Bouclier', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' }, { name: 'Brise-Garde', cd: 3, type: 'single', mult: 1.25, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, desc: 'Break Def.' }, { name: 'Coup', cd: 3, type: 'single', mult: 1.2, desc: 'Frappe.' } ] },
@@ -370,7 +420,7 @@ function makeEssenceDungeon(elem, name, dropLabel) {
     boss: {
       id: `guard_${elem}`, name: `Gardien ${ELEMENTS[elem].name}`, elem, stars: 5, isBoss: true,
       hp: 2600, atk: 128, def: 110, spd: 96,
-      passive: { id: 'stone_skin', name: 'Garde Élémentaire', desc: '-15% dégâts subis.' },
+      passive: { id: 'stone_skin', name: 'Garde Élémentaire', desc: '-18% dégâts subis.' },
       skills: [
         { name: 'Frappe Pure', cd: 0, type: 'single', mult: 1.2, desc: 'Frappe.' },
         { name: 'Vague Élémentaire', cd: 3, type: 'aoe', mult: 1.25, desc: 'Zone.' },
@@ -456,13 +506,38 @@ const TOWER_MILESTONES = {
   50: { label: '🌟 +1 Lég. • ☯️ +1 L&D • 👑 +2', reward: { gold: 2500, legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } }
 };
 
+// Boss de la tour : un tous les 10 étages (10, 20, 30, 40, 50). Chacun a sa skin et l'élément
+// du palier où il se trouve (voir themes plus bas), pour que l'arène colle au boss.
+const TOWER_BOSSES = {
+  10: { ...DUNGEONS.giant.boss, id: 'boss_tour_dragon_eau', name: "Dragon d'Eau", elem: 'water' },
+  20: { ...DUNGEONS.hall_light.boss, id: 'boss_tour_roi_singe', name: 'Roi Singe Doré', elem: 'light' },
+  30: { ...DUNGEONS.hall_wind.boss, id: 'boss_tour_cerf', name: 'Cerf des Forêts', elem: 'wind' },
+  40: { ...DUNGEONS.dragon.boss, id: 'boss_tour_phenix', name: 'Phénix de Braise', elem: 'fire' },
+  50: { ...DUNGEON_MOBS.chasseur, id: 'boss_tour_loup', name: 'Loup des Ténèbres', elem: 'dark' }
+};
+
+// Sommet (étage 51) : les 5 boss ensemble dans une seule vague.
+// hpMult réduit les PV de chacun pour que les cinq ne pèsent pas cinq fois un boss seul (à régler).
+const TOWER_SOMMET = {
+  floor: 51, elem: 'light', hpMult: 0.5,
+  reward: { gold: 4000, legendScrolls: 2, ldBoosters: 2, royalJelly: 4 }
+};
+
 function getTowerFloorConfig(floor) {
-  const f = Math.max(1, Math.min(50, floor));
-  const isBoss = f % 5 === 0;
+  const f = Math.max(1, Math.min(TOWER_SOMMET.floor, floor));
+  const isBoss = f % 10 === 0;
   const themes = ['wind', 'water', 'fire', 'light', 'dark'];
   const elem = themes[Math.floor((f - 1) / 5) % themes.length];
   const scale = 0.65 + (f - 1) * 0.085;
   const spdBonus = Math.floor(f * 0.45);
+
+  if (f === TOWER_SOMMET.floor) {
+    const bosses = Object.values(TOWER_BOSSES).map(t => ({ ...t, hp: Math.round(t.hp * TOWER_SOMMET.hpMult) }));
+    return {
+      floor: f, elem: TOWER_SOMMET.elem, isBoss: true, summit: true, scale, spdBonus,
+      waves: [bosses], gold: 70 + f * 22, xp: 40 + f * 12, milestone: null
+    };
+  }
   const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate,
     DUNGEON_MOBS.gargouillePierre, DUNGEON_MOBS.acolyte, DUNGEON_MOBS.guepe, DUNGEON_MOBS.meduse, DUNGEON_MOBS.sentinelle,
     DUNGEON_MOBS.fee, DUNGEON_MOBS.chaman, DUNGEON_MOBS.scarabee, DUNGEON_MOBS.archere, DUNGEON_MOBS.quartz];
@@ -472,14 +547,7 @@ function getTowerFloorConfig(floor) {
 
   let wave2;
   if (isBoss) {
-    const bossPool = [
-      DUNGEONS.giant.boss,
-      DUNGEONS.dragon.boss,
-      DUNGEONS.hall_wind.boss,
-      DUNGEONS.hall_light.boss,
-      DUNGEON_MOBS.chasseur
-    ];
-    const bossTpl = { ...bossPool[(f / 5 - 1) % bossPool.length], isBoss: true };
+    const bossTpl = { ...TOWER_BOSSES[f], isBoss: true };
     wave2 = [pick(3), bossTpl, pick(4)];
   } else {
     wave2 = [pick(2), pick(3), pick(4)];
@@ -491,6 +559,7 @@ function getTowerFloorConfig(floor) {
     isBoss,
     scale,
     spdBonus,
+    summit: false,
     waves: [wave1, wave2],
     gold: 70 + f * 22,
     xp: 40 + f * 12,

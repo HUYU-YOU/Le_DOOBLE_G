@@ -1,0 +1,35 @@
+/* ==========================================
+   ÉQUIPE : cartes colorées par élément
+   ========================================== */
+.equipe-card.elem-fire  { --ec: #ff6b6b; --ec-deep: #4a1014; --ec-soft: rgba(255, 107, 107, .45); }
+.equipe-card.elem-water { --ec: #5cc8ff; --ec-deep: #0b3050; --ec-soft: rgba(92, 200, 255, .45); }
+.equipe-card.elem-wind  { --ec: #5ef08a; --ec-deep: #0f4024; --ec-soft: rgba(94, 240, 138, .45); }
+.equipe-card.elem-light { --ec: #ffe07a; --ec-deep: #4a3510; --ec-soft: rgba(255, 224, 122, .45); }
+.equipe-card.elem-dark  { --ec: #d08cff; --ec-deep: #2b1248; --ec-soft: rgba(208, 140, 255, .45); }
+
+.equipe-card {
+  background: linear-gradient(180deg, var(--ec-deep) 0%, #13332a 46%, #0b0e1d 100%) !important;
+  box-shadow: 0 0 16px var(--ec-soft), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
+.equipe-card .card-name { color: #fff; text-shadow: 0 0 10px var(--ec-soft), 0 1px 2px #000; }
+.equipe-card .card-role { color: var(--ec); font-weight: 800; }
+.equipe-card .card-visual { filter: drop-shadow(0 0 10px var(--ec-soft)); }
+.equipe-card .card-passive { border-left: 3px solid var(--ec); background: rgba(0, 0, 0, .28); border-radius: 8px; }
+.equipe-card .card-stats > div { border-radius: 8px; padding: 2px 4px; background: rgba(0, 0, 0, .3); }
+.equipe-card .card-stats > div:nth-child(1) { color: #86efac; }
+.equipe-card .card-stats > div:nth-child(2) { color: #fca5a5; }
+.equipe-card .card-stats > div:nth-child(3) { color: #93c5fd; }
+.equipe-card .card-stats > div:nth-child(4) { color: #fde68a; }
+.equipe-card .xp-mini-fill { background: linear-gradient(90deg, var(--ec), #ffffff); }
+
+/* ==========================================
+   RUNES : couleur par palier de niveau
+   ========================================== */
+.tier-label { font-size: .66rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.tier-commune .tier-label { color: #cbd5e1; }
+.tier-rare .tier-label { color: #7dd3fc; }
+.tier-epique .tier-label { color: #e9a8ff; }
+.tier-legendaire .tier-label { color: #fde68a; }
+.rune-slot.tier-rare, .rune-card.tier-rare { background: linear-gradient(180deg, rgba(14, 116, 144, .45), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 12px rgba(56, 189, 248, .35) !important; }
+.rune-slot.tier-epique, .rune-card.tier-epique { background: linear-gradient(180deg, rgba(126, 34, 206, .5), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 14px rgba(192, 132, 252, .45) !important; }
+.rune-slot.tier-legendaire, .rune-card.tier-legendaire { background: linear-gradient(180deg, rgba(180, 83, 9, .55), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 18px rgba(251, 191, 36, .6) !important; }

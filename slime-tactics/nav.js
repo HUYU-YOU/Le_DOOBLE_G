@@ -90,7 +90,7 @@
 
     // 5) Logo à la place de l'emoji du titre
     const titre = document.getElementById('game-title');
-    if (titre) titre.innerHTML = '<img src="' + CHEMIN + 'logo_slime_tactics.png" alt="Slime Tactics" class="logo-img">';
+    if (titre) titre.innerHTML = '<img src="' + CHEMIN + 'logo_slime_tactics_v2.webp" alt="Slime Tactics" class="logo-img">';
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

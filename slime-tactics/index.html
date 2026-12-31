@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="maj.css" />
   <link rel="stylesheet" href="boutique.css" />
   <link rel="stylesheet" href="combat_cartes.css" />
+  <link rel="stylesheet" href="tour_sommet.css" />
+  <link rel="stylesheet" href="equipe.css" />
+  <link rel="stylesheet" href="tour_affiche.css" />
 </head>
 <body>
 
@@ -79,7 +82,7 @@
 
   <!-- ZONE CENTRE : Titre & Auto-save -->
   <div class="header-center">
-    <div class="logo" id="game-title"><img src="assets/MAJ/logo_slime_tactics.png" alt="Slime Tactics" class="logo-img" onerror="this.parentNode.textContent='🧪 SLIME TACTICS'" /></div>
+    <div class="logo" id="game-title"><img src="assets/MAJ/logo_slime_tactics_v2.webp" alt="Slime Tactics" class="logo-img" onerror="this.parentNode.textContent='🧪 SLIME TACTICS'" /></div>
     <span id="save-indicator" class="save-badge">✓ Auto-save</span>
   </div>
 
@@ -156,23 +159,19 @@
   <!-- TAB 3 : TOUR DE L'ÉPREUVE (50 ÉTAGES) -->
   <section id="tab-tower" class="tab">
     <div class="sous-onglets" data-groupe="campagne"><button type="button" data-tab="story" onclick="switchTab('story')">🗺️ Carte</button><button type="button" data-tab="tower" onclick="switchTab('tower')">🗼 Tour</button></div>
-    <div class="hero-banner tower-banner">
-      <div>
-        <h1>🗼 Tour de l'Épreuve (50 Étages)</h1>
-        <p class="muted-sm">
-          Grimpe les 50 étages avec des Boss tous les 5 étages. Récompenses spéciales en <b>Vélins</b>, <b>Gelées Royales</b>, <b>L&D</b> et <b>Légendaire</b> !
-        </p>
+    <div class="tb-header">
+      <img class="tb-icon" src="assets/MAJ/icone_tour.png" alt="" onerror="this.style.display='none'">
+      <div class="tb-head-main">
+        <h1 class="tb-title">Tour de l'Épreuve <span>(50 étages)</span></h1>
         <div class="tower-meta-row">
-          <span class="power-pill" id="tower-progress-txt">Étage : 1 / 50</span>
-          <span class="pity-pill" id="tower-next-milestone">Prochain palier : Étage 5</span>
+          <span class="power-pill" id="tower-progress-txt">Étage : 0 / 50</span>
+          <span class="pity-pill" id="tower-next-milestone">Prochain palier (Étage 5)</span>
         </div>
       </div>
-      <div class="btn-row">
-        <button id="btn-tower-start" class="btn btn-gold" onclick="startCurrentTowerFloor()">⚔️ Lancer l'étage 1</button>
-      </div>
+      <button id="btn-tower-start" class="btn btn-gold tb-start" onclick="startCurrentTowerFloor()">⚔️ Lancer l'étage 1</button>
     </div>
 
-    <div id="tower-tiers" class="tower-tiers"></div>
+    <div id="tower-tiers" class="tb-board"></div>
   </section>
 
   <!-- TAB 4 : AUTEL D'INVOCATION (6 TYPES DE VÉLINS) -->
@@ -462,5 +461,6 @@
 <script src="musique.js"></script>
 <script src="musique_combat.js"></script>
 <script src="combat_cartes.js"></script>
+<script src="tour_sommet.js"></script>
 </body>
 </html>

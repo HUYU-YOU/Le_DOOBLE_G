@@ -11,7 +11,7 @@
   function pastille(el, id) {
     el.querySelector('.nb-copies')?.remove();
     const n = copies(id);
-    if (n) el.insertAdjacentHTML('beforeend', `<span class="nb-copies">×${n}</span>`);
+    if (n > 1) el.insertAdjacentHTML('beforeend', `<span class="nb-copies">×${n}</span>`);
   }
   const deck0 = renderDeckAndCollection;
   renderDeckAndCollection = function () {
