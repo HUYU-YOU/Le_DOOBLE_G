@@ -100,7 +100,6 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
   border-radius: 18px; padding: 14px 12px;
   background:
     linear-gradient(180deg, rgba(4, 14, 10, .15) 0%, rgba(4, 14, 10, .88) 75%),
-    url('assets/MAJ/bg_carte.jpg') center top / cover no-repeat,
     radial-gradient(ellipse at 50% 12%, #356b43 0%, #17372a 48%, #07120d 100%);
 }
 #story-zones { display: flex; flex-direction: column; gap: 10px; }
@@ -126,17 +125,20 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
 .carte-barre { height: 10px; margin-top: 10px; border-radius: 999px; background: #0a1a13; border: 1px solid #3d5a2f; overflow: hidden; }
 .carte-barre i { display: block; height: 100%; background: linear-gradient(90deg, #f5c542, #ffe9a0); }
 
-.carte-chemin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 22px 0 10px; }
+/* Chemin : la carte longue IMG_1084 montre le biome du chapitre (fenêtre de 800 px), les étapes zigzaguent dessus */
+.carte-chemin {
+  position: relative; width: 100%; aspect-ratio: 756 / 800; overflow: hidden;
+  border: 2px solid #b8862b; border-radius: 16px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  background: #0b1a13 url('assets/MAJ/IMG_1084.webp') 0 0 / 100% auto no-repeat;
+}
 .carte-chemin::before {
-  content: ''; position: absolute; top: 30px; bottom: 30px; left: 50%; width: 6px; margin-left: -3px; border-radius: 6px;
+  content: ''; position: absolute; top: 6%; bottom: 6%; left: 50%; width: 6px; margin-left: -3px; border-radius: 6px;
   background: repeating-linear-gradient(180deg, rgba(255, 214, 107, .85) 0 10px, transparent 10px 20px); opacity: .55;
 }
 .noeud {
-  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: none; border: none; color: #fff; cursor: pointer;
 }
-.noeud:nth-child(odd) { transform: translateX(-46px); }
-.noeud:nth-child(even) { transform: translateX(46px); }
 .noeud-cercle {
   position: relative; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 35%, #2f5240, #0b1a13); border: 3px solid #b8862b;
@@ -173,7 +175,30 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
 }
 #tab-booster {
   border-radius: 18px;
-  background: linear-gradient(rgba(5, 15, 11, .5), rgba(5, 15, 11, .92)), url('assets/MAJ/bg_autel.jpg') center top / cover no-repeat;
+  background: linear-gradient(rgba(5, 15, 11, .25), rgba(5, 15, 11, .85)), url('assets/MAJ/IMG_1077.jpeg') center 62% / cover no-repeat;
+}
+
+/* ---------- Vidéo d'invocation (maj_invocation.js) ---------- */
+#maj-video {
+  display: none; position: fixed; inset: 0; z-index: 6000;
+  background: #000; align-items: center; justify-content: center;
+  animation: mv-in .25s ease both;
+}
+#maj-video.visible { display: flex; }
+#maj-video video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+#maj-video .mv-passer {
+  position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); min-height: 44px; padding: 10px 22px;
+  border-radius: 999px; border: 1px solid rgba(251, 191, 36, .7);
+  background: rgba(8, 14, 20, .7); color: #fde68a;
+  font-weight: 700; font-size: .95rem; letter-spacing: .06em; cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#maj-video .mv-passer:active { transform: translateX(-50%) scale(.96); }
+@keyframes mv-in { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 701px) {
+  #maj-video video { object-fit: contain; }
+  #tab-booster { background-position: center 66%; }
 }
 
 /* ---------- Vélins : la carte illustrée remplace le fond des packs ---------- */
@@ -203,5 +228,14 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
 @media (min-width: 900px) {
   .carte-chapitres { flex-wrap: wrap; overflow: visible; }
   .carte-corps { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+  .carte-chemin { max-width: 520px; justify-self: center; }
   .carte-panneau { position: sticky; top: 118px; }
 }
+
+/* ---------- Onglet Runes : équipe d'abord, XP visible ---------- */
+.rune-tag-equipe {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; vertical-align: middle;
+  background: rgba(74, 222, 128, .16); border: 1px solid rgba(74, 222, 128, .6);
+  color: #86efac; font-size: .66rem; font-weight: 900; white-space: nowrap;
+}
+.rune-slime-item .xp-mini-bar { width: 100%; margin: 5px 0 0; }
