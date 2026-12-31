@@ -1,6 +1,20 @@
-nav button .nav-ico { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto 2px; }
-#game-title .logo-img { height: 46px; width: auto; display: block; margin: 0 auto; }
-@media (max-width: 700px) {
-  nav button .nav-ico { width: 26px; height: 26px; }
-  #game-title .logo-img { height: 34px; }
+/* Barre principale à 5 entrées */
+#nav-groupes button { display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+#nav-groupes .nav-ico { width: 44px; height: 44px; object-fit: contain; }
+#nav-groupes button span:not(.nav-badge) { font-size: 0.72rem; font-weight: 800; }
+#nav-groupes .nav-badge { position: absolute; top: 2px; right: 6px; }
+
+/* Logo du titre */
+#game-title .logo-img { height: 46px; width: auto; display: block; }
+@media (max-width: 700px) { #game-title .logo-img { height: 38px; } }
+
+/* Sous-onglets (Carte / Tour, Équipe / Slidex, Sac / Runes) */
+.sous-onglets { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.sous-onglets button {
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--or-fonce, #8a6d2b);
+  background: rgba(0, 0, 0, 0.35); color: #f5e6b8; font-weight: 800;
+}
+.sous-onglets button.active {
+  background: linear-gradient(135deg, #f5c542, #b8860b); color: #1a1205;
 }
