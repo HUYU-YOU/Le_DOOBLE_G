@@ -376,6 +376,11 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 #tab-booster .booster-pack .pack-sub,
 #tab-booster .altar-col > .muted-sm { display: none !important; }
 #tab-booster #summon-msg, #tab-booster #pull-results { position: relative; z-index: 2; }
+/* Téléphone : le bouton de l'invocation Légendaire garde son texte entier (« 🌟 Ouvrir x1 » sur deux lignes, pas « Ouvrir... ») */
+@media (max-width: 700px) {
+  #tab-booster .altar-col:has(#pack-legend) .btn-row { width: 60px; }
+  #tab-booster .altar-col:has(#pack-legend) .btn-row > .btn { width: 60px; white-space: normal; line-height: 1.05; min-height: 30px; padding: 3px 2px; }
+}
 @media (min-width: 701px) {
   #tab-booster .altar-col { width: 128px; margin: 0 -4px; height: 250px; }
   #tab-booster .booster-pack { width: 104px !important; height: 150px !important; }
