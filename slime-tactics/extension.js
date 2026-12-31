@@ -154,6 +154,7 @@
   /* ---------- Onglet Histoire ---------- */
   const panneau = document.createElement('div');
   panneau.className = 'ext-barre';
+  panneau.id = 'story-survie';
   document.getElementById('story-zones').before(panneau);
   const rendreHistoire = renderStoryTab;
   renderStoryTab = function () {

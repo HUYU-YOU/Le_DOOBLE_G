@@ -83,6 +83,8 @@
 
   /* ---------- 2. Carte de l'histoire : une seule carte, chapitre 1 en bas, on monte au fil de la progression ---------- */
 
+  // Survie et Run (créés par extension.js) : gardés ici, car la carte est reconstruite à chaque affichage
+  let survieEl = null;
   const diffOrigine = setStoryDiff;
   setStoryDiff = function (d) { choix = null; diffOrigine(d); };
 
@@ -196,9 +198,11 @@
 
     const entete = document.createElement('div');
     entete.className = 'cp-entete';
+    const totalEtapes = CAMPAIGN_ZONES.reduce((acc, z) => acc + z.stages.length, 0) * 3;
+    const dejaFaites = Object.keys(state.storyCleared || {}).length;
     entete.dataset.aide = `${zone.name} : ${zone.desc}`;
     entete.innerHTML = `<span>${zone.name.includes('—') ? zone.name.split('—')[1].trim() : zone.name}</span>` +
-      `<span>${STORY_DIFFS[diff].label}</span>`;
+      `<span>${STORY_DIFFS[diff].label} · ${dejaFaites}/${totalEtapes}</span>`;
     const barre = document.createElement('div');
     barre.className = 'carte-barre';
     barre.innerHTML = `<i style="width:${Math.round(100 * termines / zone.stages.length)}%"></i>`;
@@ -213,6 +217,9 @@
       if (nomEtape && recompense) nomEtape.dataset.aide = recompense.textContent.trim();
       panneau.appendChild(corps);
     }
+    // Survie et Run passent en bas du panneau, en petite rangée
+    if (!survieEl) survieEl = document.getElementById('story-survie');
+    if (survieEl) panneau.appendChild(survieEl);
     return panneau;
   }
 
@@ -227,7 +234,7 @@
     const panneau = bloc.querySelector('.carte-panneau');
     const monde = bloc.querySelector('.carte-monde');
     // Espace en bas pour que le dernier nœud reste visible au-dessus du panneau
-    if (panneau && monde) monde.style.paddingBottom = (panneau.offsetHeight + 12) + 'px';
+    if (panneau && monde) monde.style.paddingBottom = (panneau.offsetHeight + 44) + 'px';
   }
   window.addEventListener('resize', () => requestAnimationFrame(ajusterHauteur));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => requestAnimationFrame(ajusterHauteur));

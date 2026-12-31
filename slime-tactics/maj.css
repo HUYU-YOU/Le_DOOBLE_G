@@ -277,20 +277,27 @@ body.onglet-carte main { padding: 4px 0 0 !important; }
   position: relative; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: none !important;
   display: flex !important; flex-direction: column;
 }
-/* Les commandes (onglets, titre, Survie / Run) flottent au-dessus de la carte, qui va jusqu'à la barre du bas */
+/* Haut de la carte : onglets Carte / Tour à gauche, difficulté en petites pastilles à droite, posés sur la carte */
 body.onglet-carte #tab-story > .sous-onglets,
-body.onglet-carte #tab-story .hero-banner,
-body.onglet-carte #tab-story .ext-barre { position: relative; z-index: 5; }
-body.onglet-carte #tab-story .hero-banner { margin: 0 8px 6px !important; padding: 8px 12px !important; border-radius: 14px !important; background: rgba(6, 20, 14, .72) !important; }
-body.onglet-carte #tab-story .hero-banner h1 { font-size: 1.05rem !important; margin: 0 !important; }
-body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
+body.onglet-carte #tab-story > .hero-banner {
+  position: absolute; top: 8px; left: 0; right: 0; z-index: 6; box-sizing: border-box; pointer-events: none;
+}
+body.onglet-carte #tab-story > .sous-onglets { margin: 0 !important; padding: 0 10px !important; overflow: visible; }
+body.onglet-carte #tab-story > .sous-onglets button { pointer-events: auto; padding: 5px 11px; font-size: .76rem; }
+body.onglet-carte #tab-story > .hero-banner {
+  display: flex; justify-content: flex-end; margin: 0 !important; padding: 0 10px !important;
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
+body.onglet-carte #tab-story > .hero-banner > div:first-child { display: none; }
+body.onglet-carte #tab-story .diff-pills { pointer-events: auto; padding: 3px; gap: 2px; background: rgba(6, 20, 14, .8); border: 1px solid #b8862b; }
+body.onglet-carte #tab-story .diff-btn { padding: 4px 10px; font-size: .8rem; line-height: 1.1; }
 #story-zones { position: absolute !important; top: 0; left: 0; right: 0; z-index: 1; gap: 0 !important; }
 #story-zones .carte-bloc {
   position: relative; width: 100%; margin: 0; overflow: hidden;
   background: #07120d; border: none; border-radius: 0; box-shadow: none;
 }
 @media (min-width: 701px) {
-  #story-zones .carte-bloc { max-width: 520px; margin: 0 auto; border: 2px solid #b8862b; border-radius: 18px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+  #story-zones .carte-bloc { max-width: 600px; margin: 0 auto; border: 2px solid #b8862b; border-radius: 18px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
 }
 #story-zones .carte-monde {
   position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
@@ -300,6 +307,11 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 #story-zones .carte-long {
   position: relative; width: 100%; aspect-ratio: 724 / 2172;
   background: #07120d url('assets/MAJ/carte_histoire.webp') center / 100% 100% no-repeat;
+}
+/* Le bas de la carte s'éteint doucement vers le panneau ; les nœuds restent nets au-dessus du fondu */
+#story-zones .carte-long::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 18, 13, 0), #07120d);
 }
 #story-zones .carte-voile { position: absolute; left: 0; right: 0; background: rgba(4, 14, 10, .6); pointer-events: none; z-index: 0; }
 #story-zones .carte-segment {
@@ -332,9 +344,9 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 #story-zones .noeud-cercle img { width: 100% !important; height: 100% !important; }
 #story-zones .noeud-nom { font-size: .66rem; }
 #story-zones .carte-panneau {
-  position: absolute !important; top: auto !important; left: 0; right: 0; bottom: 0; z-index: 3;
-  padding: 36px 12px 12px; border: none; border-radius: 0; box-shadow: none;
-  background: linear-gradient(0deg, rgba(4, 14, 10, .97) 60%, rgba(4, 14, 10, 0));
+  position: absolute !important; top: auto !important; left: 10px; right: 10px; bottom: 10px; z-index: 3;
+  padding: 10px 12px 12px; border: 2px solid #b8862b; border-radius: 18px; box-shadow: 0 10px 26px rgba(0, 0, 0, .55);
+  background: linear-gradient(180deg, rgba(16, 44, 33, .93), rgba(4, 14, 10, .96));
 }
 #story-zones .carte-panneau .cp-entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
 #story-zones .carte-panneau .cp-entete span:first-child { font-family: 'Cinzel', serif; color: #ffd66b; font-size: .95rem; }
@@ -342,8 +354,14 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 #story-zones .carte-panneau .carte-barre { margin: 6px 0 8px; }
 #story-zones .carte-panneau .stage-reward,
 #story-zones .carte-panneau .cleared-tag { display: none !important; }
-#story-zones .carte-panneau .stage-body { gap: 6px; }
+#story-zones .carte-panneau .stage-body { gap: 6px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+#story-zones .carte-panneau .stage-body > .stage-name { flex: 0 0 100%; }
+#story-zones .carte-panneau .stage-body > button:first-of-type { flex: 1 1 0; min-height: 44px; margin-top: 0 !important; font-size: .98rem !important; }
+#story-zones .carte-panneau .stage-body > button + button { flex: 0 0 96px; min-height: 44px; margin-top: 0 !important; }
 #story-zones .carte-panneau .btn { min-height: 40px; }
+/* Survie et Run : petite rangée sous Combattre, dans le panneau */
+body.onglet-carte #story-zones .carte-panneau > #story-survie { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0 !important; padding: 0; }
+body.onglet-carte #story-zones .carte-panneau > #story-survie > button { flex: 1 1 0; width: auto; min-height: 30px; padding: 4px 8px; font-size: .72rem !important; }
 
 /* Autel, Tour, Donjons : le fond est plein écran, les boutons se posent dessus */
 #tab-booster.active, #tab-tower.active, #tab-dungeons.active {
@@ -398,13 +416,11 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 /* PC : la carte reste une colonne centrée, posée sur l'art du chapitre flouté */
 @media (min-width: 701px) {
   #tab-story.active {
-    background: linear-gradient(rgba(4, 14, 10, .55), rgba(4, 14, 10, .86)), url('assets/MAJ/IMG_1084.webp') center / cover no-repeat !important;
+    background: linear-gradient(rgba(4, 14, 10, .55), rgba(4, 14, 10, .86)), url('assets/MAJ/carte_histoire.webp') center 88% / cover no-repeat !important;
     border-radius: 18px !important;
   }
   body.onglet-carte #tab-story > .sous-onglets,
-  body.onglet-carte #tab-story .hero-banner,
-  body.onglet-carte #tab-story .ext-barre { width: 100%; max-width: 520px; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
-  body.onglet-carte #tab-story .ext-barre { display: flex; flex-wrap: wrap; justify-content: center; }
+  body.onglet-carte #tab-story > .hero-banner { width: 100%; max-width: 600px; margin-left: auto !important; margin-right: auto !important; }
   #tab-story.active { min-height: calc(100dvh - 210px); }
 }
 
