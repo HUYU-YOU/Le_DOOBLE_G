@@ -229,6 +229,7 @@ function defaultState() {
     xpPotion: 2,       // 2 Potions d'XP offertes
     dust: 0,           // Poussières d'étoile (uniquement via les Halls)
     pity5: 0,
+    achatsPartie: 0,   // achats à la boutique dans cette partie : un seul, ensuite la boutique ferme
     totalSummons: 0,
     totalWins: 0,
     maxRuneLvl: 0,
@@ -269,6 +270,7 @@ function sanitizeState(s) {
   s.xpPotion = num(s.xpPotion, 2);
   s.dust = num(s.dust, 0);
   s.pity5 = num(s.pity5, 0);
+  s.achatsPartie = num(s.achatsPartie, 0);
   s.totalSummons = num(s.totalSummons, 0);
   s.totalWins = num(s.totalWins, 0);
   s.maxRuneLvl = num(s.maxRuneLvl, 0);
@@ -853,7 +855,7 @@ function renderInventoryTab() {
         <div class="inv-desc">${st.desc}</div>
         <div class="btn-row" style="margin-top:6px;">
           <button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 1);" ${qty < 1 ? 'disabled' : ''}>Ouvrir x1</button>
-          ${st.id === 'classic' && qty >= 10 ? `<button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('classic', 10);">x10</button>` : ''}
+          ${(st.id === 'classic' || st.id === 'ld') && qty >= 10 ? `<button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 10);">x10</button>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -2125,7 +2127,7 @@ function endBattle(win) {
         state.storyCleared[key] = true;
         const rew = getStoryFirstReward(stage, battle.diff);
         chips = chips.concat(grantRewardBundle(rew).map(c => c + ' (1ère vic.)'));
-      } else if (Math.random() < 0.11) { // Vélins en répétition : chance divisée par 2 (22 % → 11 %)
+      } else if (Math.random() < 0.05) { // Vélins en répétition : 5 % par victoire (11 % avant, 22 % à l'origine)
         state.boosters++;
         chips.push('🎴 +1 Vélin Mystique (Drop !)');
       }

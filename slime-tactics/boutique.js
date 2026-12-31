@@ -17,6 +17,8 @@
 
   const valeur = c => VALEUR_DOUBLON[c.stars] || 1;
   const copiesDe = id => state.collection.filter(c => c.id === id).length;
+  // Un seul achat par partie : une fois fait, la boutique ferme pour le reste de la partie
+  const boutiqueFermee = () => !!state && (state.achatsPartie || 0) >= 1;
 
   // Copie sacrifiable : même carte, hors équipe, la plus faible d'abord (la meilleure reste)
   function doublonDe(id, sauf) {
@@ -51,6 +53,7 @@
   }
 
   function sacrifier(id) {
+    if (boutiqueFermee()) return;
     const doublon = doublonDe(id, null);
     if (!doublon) return;
     const gain = valeur(doublon);
@@ -63,11 +66,13 @@
 
   function acheter(id) {
     const o = OBJETS.find(x => x.id === id);
-    if (!o || (state.jetons || 0) < o.prix) return;
+    if (!o || boutiqueFermee() || (state.jetons || 0) < o.prix) return;
     state.jetons -= o.prix;
+    state.achatsPartie = (state.achatsPartie || 0) + 1;
     const morceaux = grantRewardBundle(o.gain);
     playSound('reward');
     showToast(o.icone, `Acheté : ${o.nom}`, morceaux.join(' · '));
+    if (boutiqueFermee()) showToast('🔒', 'Boutique fermée', 'Un seul achat par partie. Nouvelle partie pour la rouvrir.');
     updateHeader();
     rafraichir();
   }
@@ -96,13 +101,14 @@
       rangee.className = 'bq-dup';
       rangee.innerHTML = `
         <button type="button" class="bq-b" ${monterOk ? '' : 'disabled'} onclick="BQ.monter('${inst.uid}')">⚡ Skill +1</button>
-        <button type="button" class="bq-b bq-vert" ${cible ? '' : 'disabled'} onclick="BQ.sacrifier('${inst.id}')">🪙 +${cible ? valeur(cible) : 0}</button>`;
+        ${boutiqueFermee() ? '' : `<button type="button" class="bq-b bq-vert" ${cible ? '' : 'disabled'} onclick="BQ.sacrifier('${inst.id}')">🪙 +${cible ? valeur(cible) : 0}</button>`}`;
       carte.appendChild(rangee);
     });
   };
 
   /* ---------- Boutique : dans l'onglet Sac, sous le bandeau ---------- */
   function creerZone() {
+    if (!state || boutiqueFermee()) { document.getElementById('bq-boutique')?.remove(); return; }
     const onglet = document.getElementById('tab-inventory');
     if (!onglet || document.getElementById('bq-boutique')) return;
     const zone = document.createElement('section');
@@ -114,11 +120,12 @@
   function renderBoutique() {
     const zone = document.getElementById('bq-boutique');
     if (!zone) return;
+    if (boutiqueFermee()) { zone.remove(); return; }
     const jetons = state.jetons || 0;
     const ids = [...new Set(state.collection.map(c => c.id))].filter(id => doublonDe(id, null));
     zone.innerHTML = `
       <div class="bq-tete"><h2>🛒 Boutique</h2><span class="bq-jetons">🪙 <b>${jetons}</b> jetons</span></div>
-      <p class="bq-aide">Sacrifie un doublon hors équipe pour gagner des jetons : 3★ = 1 · 4★ = 3 · 5★ = 8. Les objets se paient en jetons.</p>
+      <p class="bq-aide">Sacrifie un doublon hors équipe pour gagner des jetons : 3★ = 1 · 4★ = 3 · 5★ = 8. Les objets se paient en jetons, un seul achat par partie.</p>
       <h3 class="bq-titre">Doublons à sacrifier</h3>
       <div class="bq-grille">${ids.length ? ids.map(id => {
         const data = getSlimeData(id);
