@@ -93,3 +93,22 @@
   #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 170px !important; }
   #allies-stage .fighter-name, #enemies-stage .fighter-name { font-size: 0.8rem; }
 }
+
+/* Cases de compétence : une couleur par type d'effet, légende sous les cases */
+[data-kind="attack"] { --kc: #ef4444; --kbg: rgba(239, 68, 68, 0.22); }
+[data-kind="aoe"]    { --kc: #f97316; --kbg: rgba(249, 115, 22, 0.22); }
+[data-kind="heal"]   { --kc: #22c55e; --kbg: rgba(34, 197, 94, 0.2); }
+[data-kind="shield"] { --kc: #22d3ee; --kbg: rgba(34, 211, 238, 0.2); }
+[data-kind="buff"]   { --kc: #3b82f6; --kbg: rgba(59, 130, 246, 0.24); }
+[data-kind="debuff"] { --kc: #a855f7; --kbg: rgba(168, 85, 247, 0.26); }
+[data-kind="taunt"]  { --kc: #facc15; --kbg: rgba(250, 204, 21, 0.2); }
+[data-kind="revive"] { --kc: #f472b6; --kbg: rgba(244, 114, 182, 0.24); }
+.skill-btn[data-kind] { border-left: 5px solid var(--kc); background: linear-gradient(180deg, var(--kbg), #1a2142 90%); }
+.skill-tag { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; font-size: 0.6rem; font-weight: 900; letter-spacing: 0.3px; background: var(--kc); color: #0b1020; }
+.skill-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.skill-legend span { padding: 2px 8px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: var(--kc); color: #0b1020; }
+
+/* Badges d'état : la dernière ligne ne doit pas tomber dans les coins biseautés du bas de la carte */
+#allies-stage .fighter,
+#enemies-stage .fighter { padding-bottom: 16px !important; }
+#enemies-stage .fighter.boss-unit { padding-bottom: 18px !important; }

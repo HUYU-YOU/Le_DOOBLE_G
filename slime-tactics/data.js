@@ -244,7 +244,59 @@ const DUNGEON_MOBS = {
   automate: { id: 'mob_automate', name: 'Automate Ancien', elem: 'fire', stars: 4, hp: 980, atk: 110, def: 106, spd: 96, passive: { id: 'none', name: 'Engrenage', desc: '' },
     skills: [ { name: 'Tir', cd: 0, type: 'single', mult: 1.05, desc: 'Tir.' }, { name: 'Salve', cd: 3, type: 'aoe', mult: 1.0, desc: 'Zone.' }, { name: 'Surcharge', cd: 4, type: 'allies', buff: { id: 'atkUp', dur: 2 }, desc: 'Buff Atk.' } ] },
   chasseur: { id: 'mob_chasseur', name: 'Chasseur de Slimes', elem: 'dark', stars: 5, hp: 1850, atk: 132, def: 110, spd: 102, isBoss: true, passive: { id: 'corrosive', name: 'Capture', desc: '+15% chance debuffs.' },
-    skills: [ { name: 'Aspiration', cd: 0, type: 'single', mult: 1.1, atbDrain: 20, desc: 'Drain ATB.' }, { name: 'Fiole Acide', cd: 3, type: 'aoe', mult: 1.0, debuff: { id: 'defBreak', dur: 2, chance: 0.65 }, desc: 'Break Def zone.' }, { name: 'Filet Gluant', cd: 4, type: 'aoe', mult: 1.1, debuff: { id: 'stun', dur: 1, chance: 0.4 }, desc: 'Zone + Stun.' } ] }
+    skills: [ { name: 'Aspiration', cd: 0, type: 'single', mult: 1.1, atbDrain: 20, desc: 'Drain ATB.' }, { name: 'Fiole Acide', cd: 3, type: 'aoe', mult: 1.0, debuff: { id: 'defBreak', dur: 2, chance: 0.65 }, desc: 'Break Def zone.' }, { name: 'Filet Gluant', cd: 4, type: 'aoe', mult: 1.1, debuff: { id: 'stun', dur: 1, chance: 0.4 }, desc: 'Zone + Stun.' } ] },
+
+  /* ---- 10 ennemis basiques ajoutés (vague 2). Stats calées sur les basiques existants (PV ~900, ATK ~100, DEF ~100). ---- */
+  gargouillePierre: { id: 'mob_gargouille_pierre', name: 'Gargouille de Pierre', elem: 'light', stars: 3, hp: 1050, atk: 96, def: 124, spd: 86,
+    passive: { id: 'rune_guard', name: 'Garde Runique', desc: 'Début du combat : −35 % dégâts subis jusqu’à son premier tour.' },
+    skills: [ { name: 'Griffe de Pierre', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe.' },
+      { name: 'Coup de Roc', cd: 3, type: 'single', mult: 1.2, desc: 'Frappe lourde.' },
+      { name: 'Éboulement', cd: 4, type: 'aoe', mult: 0.8, debuff: { id: 'defDown', dur: 2, chance: 0.35 }, desc: 'Zone + DEF −.' } ] },
+  acolyte: { id: 'mob_acolyte_runique', name: 'Acolyte Runique', elem: 'dark', stars: 3, hp: 800, atk: 92, def: 94, spd: 110,
+    passive: { id: 'none', name: 'Runes', desc: '' },
+    skills: [ { name: 'Murmure Runique', cd: 0, type: 'single', mult: 0.7, debuff: { id: 'defDown', dur: 2, chance: 0.45 }, desc: 'Frappe + DEF −.' },
+      { name: 'Encensoir', cd: 3, type: 'aoe', mult: 0.6, atbDrain: 15, desc: 'Zone + jauge ralentie.' },
+      { name: 'Sceau Maudit', cd: 4, type: 'single', mult: 0.8, debuff: { id: 'defDown', dur: 2, chance: 0.7 }, desc: 'Frappe + DEF −.' } ] },
+  guepe: { id: 'mob_guepe_braise', name: 'Guêpe de Braise', elem: 'fire', stars: 4, hp: 830, atk: 124, def: 86, spd: 116,
+    passive: { id: 'none', name: 'Cendres', desc: '' },
+    skills: [ { name: 'Dard', cd: 0, type: 'single', mult: 0.9, desc: 'Frappe rapide.' },
+      { name: 'Piqûre Ardente', cd: 2, type: 'single', mult: 1.1, debuff: { id: 'burn', dur: 2, chance: 0.5 }, desc: 'Frappe + brûlure.' },
+      { name: 'Essaim de Braise', cd: 4, type: 'aoe', mult: 0.6, debuff: { id: 'burn', dur: 2, chance: 0.35 }, desc: 'Zone + brûlure.' } ] },
+  meduse: { id: 'mob_meduse_brume', name: 'Méduse de Brume', elem: 'water', stars: 3, hp: 920, atk: 98, def: 100, spd: 100,
+    passive: { id: 'mist_dodge', name: 'Voile de Brume', desc: '15 % d’esquiver une attaque.' },
+    skills: [ { name: 'Tentacule', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe.' },
+      { name: 'Filament', cd: 3, type: 'single', targetRandom: true, mult: 0.7, debuff: { id: 'stun', dur: 1, chance: 0.3 }, desc: 'Cible au hasard + Stun.' },
+      { name: 'Nuée Translucide', cd: 4, type: 'aoe', mult: 0.6, debuff: { id: 'defDown', dur: 2, chance: 0.4 }, desc: 'Zone + DEF −.' } ] },
+  sentinelle: { id: 'mob_sentinelle_brisee', name: 'Sentinelle Brisée', elem: 'fire', stars: 4, hp: 1000, atk: 108, def: 108, spd: 94,
+    passive: { id: 'broken_wrath', name: 'Colère Brisée', desc: '+40 % ATK quand PV < 50 %.' },
+    skills: [ { name: 'Charge Brisée', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' },
+      { name: 'Lame Arcanique', cd: 3, type: 'single', mult: 1.2, debuff: { id: 'defDown', dur: 2, chance: 0.4 }, desc: 'Frappe + DEF −.' },
+      { name: 'Fracas des Ruines', cd: 4, type: 'aoe', mult: 0.85, desc: 'Zone.' } ] },
+  fee: { id: 'mob_fee_rosee', name: 'Fée de Rosée', elem: 'water', stars: 3, hp: 800, atk: 80, def: 96, spd: 108,
+    passive: { id: 'none', name: 'Rosée', desc: '' },
+    skills: [ { name: 'Nectar Vital', cd: 0, type: 'healLow', healPct: 0.14, cleanse: true, desc: 'Soigne l’allié le plus blessé.' },
+      { name: 'Pétales Acérés', cd: 3, type: 'single', mult: 0.7, debuff: { id: 'defDown', dur: 2, chance: 0.5 }, desc: 'Frappe + DEF −.' },
+      { name: 'Brume Purifiante', cd: 4, type: 'allies', healPct: 0.08, cleanse: true, desc: 'Soin de zone + purification.' } ] },
+  chaman: { id: 'mob_chaman_mycelium', name: 'Chaman de Mycélium', elem: 'dark', stars: 4, hp: 860, atk: 88, def: 100, spd: 98,
+    passive: { id: 'none', name: 'Mycélium', desc: '' },
+    skills: [ { name: 'Bâton Sporé', cd: 0, type: 'single', mult: 0.8, desc: 'Frappe.' },
+      { name: 'Spores Régénérantes', cd: 3, type: 'allies', buff: { id: 'regen', dur: 2 }, desc: 'Régénération 2 tours.' },
+      { name: 'Résurrection', cd: 4, type: 'revive', revivePct: 0.3, desc: 'Relève un allié (1 fois).' } ] },
+  scarabee: { id: 'mob_scarabee_obsidienne', name: 'Scarabée Obsidienne', elem: 'light', stars: 4, hp: 1120, atk: 92, def: 128, spd: 84,
+    passive: { id: 'stone_skin', name: 'Carapace', desc: '-18 % dégâts subis.' },
+    skills: [ { name: 'Coup de Carapace', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe.' },
+      { name: 'Provocation', cd: 3, type: 'taunt', dur: 2, desc: 'Force tes unités à le cibler.' },
+      { name: 'Éboulis Noir', cd: 4, type: 'aoe', mult: 0.8, debuff: { id: 'defDown', dur: 2, chance: 0.5 }, desc: 'Zone + DEF −.' } ] },
+  archere: { id: 'mob_archere_spectrale', name: 'Archère Spectrale', elem: 'wind', stars: 4, hp: 760, atk: 124, def: 84, spd: 110,
+    passive: { id: 'hunter_eye', name: 'Œil de Chasse', desc: 'Vise l’unité qui a le moins de PV.' },
+    skills: [ { name: 'Flèche d’Ombre', cd: 0, type: 'single', mult: 1.0, pierce: 0.35, desc: 'Ignore 35 % de DEF.' },
+      { name: 'Tir Spectral', cd: 3, type: 'single', mult: 1.3, pierce: 0.5, desc: 'Ignore 50 % de DEF.' },
+      { name: 'Pluie d’Âmes', cd: 4, type: 'aoe', mult: 0.75, pierce: 0.25, desc: 'Zone, ignore 25 % de DEF.' } ] },
+  quartz: { id: 'mob_golem_quartz', name: 'Golem de Quartz', elem: 'light', stars: 4, hp: 980, atk: 104, def: 114, spd: 92,
+    passive: { id: 'quartz_reflect', name: 'Facettes', desc: 'Renvoie 10 % des dégâts subis.' },
+    skills: [ { name: 'Éclat Cristallin', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe.' },
+      { name: 'Bouclier Cristallin', cd: 3, type: 'shieldLow', shieldPct: 0.15, desc: 'Bouclier sur l’allié le plus blessé.' },
+      { name: 'Choc Cristallin', cd: 4, type: 'single', mult: 1.2, desc: 'Frappe lourde.' } ] }
 };
 
 const STORY_DIFFS = {
@@ -257,54 +309,63 @@ const CAMPAIGN_ZONES = [
   {
     id: 'z1', name: 'Chapitre 1 — Forêt de Gelée', elem: 'wind', desc: 'Les premiers sentiers envahis par les Gargouilles et Golems.',
     stages: [
-      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
+      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.meduse], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
         firstReward: { gold: 150, boosters: 1, xpPotion: 1 } },
-      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.golem]],
+      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.guepe, DUNGEON_MOBS.quartz, DUNGEON_MOBS.golem]],
         firstReward: { gold: 200, boosters: 1, ldPieces: 10 } },
-      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.gargouille, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.oeil]],
+      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.guepe, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.quartz]],
         firstReward: { gold: 320, boosters: 1, windScrolls: 1, royalJelly: 1 } }
     ]
   },
   {
     id: 'z2', name: 'Chapitre 2 — Crête Volcanique', elem: 'fire', desc: 'Les forges antiques protégées par des Automates de feu.',
     stages: [
-      { id: '1', name: '2-1 Sentier de Braise', scale: 1.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.automate, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
+      { id: '1', name: '2-1 Sentier de Braise', scale: 1.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.guepe], [DUNGEON_MOBS.automate, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
         firstReward: { gold: 240, boosters: 1, xpPotion: 1 } },
-      { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.armure], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
+      { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.armure], [DUNGEON_MOBS.quartz, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
         firstReward: { gold: 300, boosters: 1, legendPieces: 15 } },
-      { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]],
+      { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.guepe], [DUNGEON_MOBS.quartz, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]],
         firstReward: { gold: 450, boosters: 1, fireScrolls: 1, ldPieces: 15 } }
     ]
   },
   {
     id: 'z3', name: 'Chapitre 3 — Temple des Abysses', elem: 'water', desc: 'Les ruines englouties où veillent les Yeux Runiques.',
     stages: [
-      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure]],
+      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure]],
         firstReward: { gold: 320, boosters: 1, xpPotion: 2 } },
-      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem]],
+      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure, DUNGEON_MOBS.archere], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse]],
         firstReward: { gold: 380, boosters: 1, legendPieces: 20 } },
-      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.golem, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.golem]],
+      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.scarabee]],
         firstReward: { gold: 550, boosters: 1, waterScrolls: 1, ldBoosters: 1 } }
     ]
   },
   {
     id: 'z4', name: 'Chapitre 4 — Citadelle du Chasseur', elem: 'dark', desc: 'Le repaire du grand ennemi qui capture les Slimes !',
     stages: [
-      { id: '1', name: '4-1 Porte d’Obsidienne', scale: 2.05, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille], [DUNGEON_MOBS.armure, DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil]],
+      { id: '1', name: '4-1 Porte d’Obsidienne', scale: 2.05, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.guepe], [DUNGEON_MOBS.armure, DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.oeil]],
         firstReward: { gold: 420, boosters: 2, xpPotion: 2 } },
-      { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure], [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil]],
+      { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure], [DUNGEON_MOBS.meduse, DUNGEON_MOBS.armure, DUNGEON_MOBS.chaman]],
         firstReward: { gold: 500, boosters: 2, legendPieces: 25 } },
-      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]],
+      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouillePierre], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]],
         firstReward: { gold: 800, boosters: 2, ldBoosters: 1, royalJelly: 1 } }
     ]
   }
 ];
 
+// Première vague des Halls : un ennemi de l'élément du Hall est remplacé par un nouveau monstre de cet élément.
+const HALL_WAVE1 = {
+  fire:  [DUNGEON_MOBS.golem, DUNGEON_MOBS.guepe, DUNGEON_MOBS.automate],
+  water: [DUNGEON_MOBS.meduse, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.automate],
+  wind:  [DUNGEON_MOBS.golem, DUNGEON_MOBS.archere, DUNGEON_MOBS.automate],
+  light: [DUNGEON_MOBS.golem, DUNGEON_MOBS.quartz, DUNGEON_MOBS.automate],
+  dark:  [DUNGEON_MOBS.golem, DUNGEON_MOBS.chaman, DUNGEON_MOBS.automate]
+};
+
 function makeEssenceDungeon(elem, name, dropLabel) {
   return {
     id: `hall_${elem}`, category: 'hall', name, elem, essenceDrop: elem,
     desc: `Drop : ${dropLabel} pour éveiller tes Slimes ${ELEMENTS[elem].name}.`,
-    wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.automate],
+    wave1: HALL_WAVE1[elem],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.armure],
     boss: {
       id: `guard_${elem}`, name: `Gardien ${ELEMENTS[elem].name}`, elem, stars: 5, isBoss: true,
@@ -330,8 +391,8 @@ const DUNGEONS = {
     id: 'giant', category: 'rune', name: '🗿 Géant des Abysses', elem: 'water',
     drops: ['swift', 'despair', 'energy'],
     desc: 'Drop : Runes Vitesse, Désespoir, Énergie • Contre-attaque tous les 5 coups.',
-    wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.golem],
-    wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.gargouille],
+    wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse],
+    wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.acolyte],
     boss: {
       id: 'boss_giant', name: 'Géant des Abysses', elem: 'water', stars: 5, isBoss: true,
       hp: 3400, atk: 140, def: 124, spd: 92,
@@ -353,7 +414,7 @@ const DUNGEONS = {
     id: 'dragon', category: 'rune', name: '🐉 Dragon Magma', elem: 'fire',
     drops: ['violent', 'fatal'],
     desc: 'Drop : Runes Violent, Fatal • Protégé par le Cristal d’Immunité.',
-    wave1: [DUNGEON_MOBS.automate, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.automate],
+    wave1: [DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.guepe, DUNGEON_MOBS.automate],
     wave2: [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil],
     boss: {
       id: 'boss_dragon', name: 'Dragon Magma', elem: 'fire', stars: 5, isBoss: true,
@@ -402,7 +463,9 @@ function getTowerFloorConfig(floor) {
   const elem = themes[Math.floor((f - 1) / 5) % themes.length];
   const scale = 0.65 + (f - 1) * 0.085;
   const spdBonus = Math.floor(f * 0.45);
-  const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate];
+  const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate,
+    DUNGEON_MOBS.gargouillePierre, DUNGEON_MOBS.acolyte, DUNGEON_MOBS.guepe, DUNGEON_MOBS.meduse, DUNGEON_MOBS.sentinelle,
+    DUNGEON_MOBS.fee, DUNGEON_MOBS.chaman, DUNGEON_MOBS.scarabee, DUNGEON_MOBS.archere, DUNGEON_MOBS.quartz];
 
   const pick = (offset) => mobPool[(f * 3 + offset) % mobPool.length];
   const wave1 = [pick(0), pick(1), pick(2)];

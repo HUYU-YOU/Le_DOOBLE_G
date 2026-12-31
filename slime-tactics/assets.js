@@ -149,7 +149,17 @@ const BASE_ASSETS = {
   mob_golem: 'Golem de cristal.jpeg',
   mob_gargouille: 'Gargouille de donjon.png',
   mob_automate: 'Automate ancien.png',
-  mob_archange: 'Archange gélatineux.webp'
+  mob_archange: 'Archange gélatineux.webp',
+  mob_gargouille_pierre: 'Gargouille de Pierre.webp',
+  mob_acolyte_runique: 'Acolyte Runique.webp',
+  mob_guepe_braise: 'Guêpe de Braise.webp',
+  mob_meduse_brume: 'Méduse de Brume.webp',
+  mob_sentinelle_brisee: 'Sentinelle Brisée.webp',
+  mob_fee_rosee: 'Fée de Rosée.webp',
+  mob_chaman_mycelium: 'Chaman de Mycélium.webp',
+  mob_scarabee_obsidienne: 'Scarabée Obsidienne.webp',
+  mob_archere_spectrale: 'Archère Spectrale.webp',
+  mob_golem_quartz: 'Golem de Quartz.webp'
 };
 
 // === SKINS ÉVEILLÉS (63) ===

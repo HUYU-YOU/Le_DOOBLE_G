@@ -1415,10 +1415,15 @@ function sellRune(rid) {
 // ==========================================
 const STATUS_INFO = {
   defBreak: { label: 'BRK DEF', type: 'debuff' },
+  defDown:  { label: 'DEF-',    type: 'debuff' },
   stun:     { label: 'STUN',    type: 'debuff' },
+  burn:     { label: 'BRÛLURE', type: 'debuff' },
   atkUp:    { label: 'ATK+',    type: 'buff' },
   spdUp:    { label: 'SPD+',    type: 'buff' },
-  immunity: { label: 'IMMUN',   type: 'buff' }
+  immunity: { label: 'IMMUN',   type: 'buff' },
+  regen:    { label: 'RÉGÉN.',  type: 'buff' },
+  taunt:    { label: 'PROVOC.', type: 'buff' },
+  guard:    { label: 'GARDE',   type: 'buff' }
 };
 
 let loopState = { active: false, current: 0, total: 0, wins: 0, gold: 0, loot: 0 };
@@ -1470,7 +1475,7 @@ function makeEnemyUnit(tpl, idx, scale, spdBonus = 0, isBossRoom = false) {
     maxHp: Math.round(tpl.hp * finalScale), hp: Math.round(tpl.hp * finalScale),
     atk: Math.round(tpl.atk * finalScale), def: Math.round(tpl.def * finalScale),
     spd: Math.round((tpl.spd + spdBonus) * spdMult),
-    sets: [], hitCounter: 0, atb: Math.random() * 10, cds: [0, 0, 0], statuses: {}
+    sets: [], hitCounter: 0, atb: Math.random() * 10, cds: [0, 0, 0], statuses: tpl.passive?.id === 'rune_guard' ? { guard: 1 } : {}
   };
 }
 
@@ -1691,6 +1696,11 @@ function nextTurn(forcedActor = null) {
   if (!aliveEnemies.some(e => e.bid === battle.targetId)) battle.targetId = aliveEnemies[0].bid;
   renderArena();
 
+  if (startOfTurnEffects(actor)) {
+    battle.timer = setTimeout(() => nextTurn(), 460 / battle.speed);
+    return;
+  }
+
   if (actor.statuses.stun) {
     spawnFloatText(actor.bid, 'STUN!', 'ft-info');
     logMsg(`💫 ${actor.name} est étourdi !`);
@@ -1706,19 +1716,55 @@ function nextTurn(forcedActor = null) {
   }
 }
 
+// Début de tour : brûlure (dégâts) puis régénération (soins). Renvoie true si l'unité meurt de brûlure.
+function startOfTurnEffects(unit) {
+  if (unit.statuses.burn) {
+    const dmg = Math.max(1, Math.round(unit.maxHp * 0.05));
+    unit.hp = Math.max(0, unit.hp - dmg);
+    spawnFloatText(unit.bid, `🔥 -${dmg}`, 'ft-dmg');
+    logMsg(`   🔥 ${unit.name} subit la brûlure -${dmg}${unit.hp === 0 ? ' ☠️' : ''}`);
+  }
+  if (unit.hp > 0 && unit.statuses.regen) {
+    const heal = Math.max(1, Math.round(unit.maxHp * 0.05));
+    unit.hp = Math.min(unit.maxHp, unit.hp + heal);
+    spawnFloatText(unit.bid, `+${heal}`, 'ft-heal');
+  }
+  renderArena();
+  return unit.hp <= 0;
+}
+
+// Choix de la compétence : S3, puis S2, puis S1 (les compétences en recharge sont ignorées).
+// Une Résurrection n'est jouée qu'une fois par combat, et seulement si un allié est tombé.
+function pickSkillIdx(actor) {
+  const side = actor.side === 'ally' ? battle.allies : battle.enemies;
+  for (const i of [2, 1, 0]) {
+    if (actor.cds[i] > 0) continue;
+    if (actor.data.skills[i].type === 'revive' && (actor.reviveUsed || !side.some(u => u.hp <= 0))) continue;
+    return i;
+  }
+  return 0;
+}
+
 function runAI(actor) {
   if (!battle.active || battle.turnUnit !== actor) return;
-  const skillIdx = actor.cds[2] === 0 ? 2 : actor.cds[1] === 0 ? 1 : 0;
+  const skillIdx = pickSkillIdx(actor);
+  const skill = actor.data.skills[skillIdx];
   const opponents = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
+  const taunter = actor.side === 'ally' ? battle.enemies.find(e => e.hp > 0 && e.statuses.taunt) : null;
   const boss = actor.side === 'ally' ? battle.enemies.find(e => e.isBoss && e.hp > 0) : null;
-  const target = boss || opponents.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+  let target;
+  if (taunter) target = taunter;
+  else if (skill.targetRandom) target = opponents[Math.floor(Math.random() * opponents.length)];
+  else if (actor.data.passive.id === 'hunter_eye') target = [...opponents].sort((a, b) => a.hp - b.hp)[0];
+  else target = boss || [...opponents].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   executeSkill(actor, skillIdx, target);
 }
 
 function playerCast(skillIdx) {
   const actor = battle.turnUnit;
   if (!battle.active || !actor || actor.side !== 'ally' || actor.cds[skillIdx] > 0) return;
-  const target = battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0) || battle.enemies.find(e => e.hp > 0);
+  const taunter = battle.enemies.find(e => e.hp > 0 && e.statuses.taunt);
+  const target = taunter || battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0) || battle.enemies.find(e => e.hp > 0);
   executeSkill(actor, skillIdx, target);
 }
 
@@ -1746,18 +1792,56 @@ function executeSkill(actor, skillIdx, target) {
       if (skill.atbBoost) { a.atb = Math.min(100, a.atb + skill.atbBoost); spawnFloatText(a.bid, '+ATB', 'ft-info'); }
       if (skill.buff) a.statuses[skill.buff.id] = skill.buff.dur;
     });
+  } else if (skill.type === 'healLow') {
+    const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+    if (low) {
+      if (skill.cleanse) Object.keys(low.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete low.statuses[k]; });
+      const heal = Math.round(low.maxHp * skill.healPct * skillPowerMult);
+      low.hp = Math.min(low.maxHp, low.hp + heal);
+      playSound('heal');
+      spawnFloatText(low.bid, `+${heal}`, 'ft-heal');
+      logMsg(`   💚 ${low.name} +${heal}`);
+    }
+  } else if (skill.type === 'shieldLow') {
+    const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+    if (low) {
+      const amount = Math.round(low.maxHp * skill.shieldPct * skillPowerMult);
+      low.shield = (low.shield || 0) + amount;
+      spawnFloatText(low.bid, `🛡️ +${amount}`, 'ft-info');
+      logMsg(`   🛡️ ${low.name} reçoit un bouclier (${amount})`);
+    }
+  } else if (skill.type === 'revive') {
+    actor.reviveUsed = true;
+    const corpse = (actor.side === 'ally' ? battle.allies : battle.enemies).find(u => u.hp <= 0);
+    if (corpse) {
+      corpse.hp = Math.max(1, Math.round(corpse.maxHp * skill.revivePct));
+      corpse.statuses = {};
+      corpse.atb = 0;
+      spawnFloatText(corpse.bid, 'RÉSURRECTION', 'ft-heal');
+      logMsg(`   ✨ ${actor.name} relève ${corpse.name} !`);
+    }
+  } else if (skill.type === 'taunt') {
+    actor.statuses.taunt = skill.dur;
+    spawnFloatText(actor.bid, 'PROVOCATION', 'ft-info');
+    logMsg(`   📣 ${actor.name} attire les coups !`);
   } else {
     const targets = skill.type === 'aoe' ? enemies : [target];
     if (skill.teamBuff) allies.forEach(a => { a.statuses[skill.teamBuff.id] = skill.teamBuff.dur; });
 
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
+      if (t.data.passive.id === 'mist_dodge' && Math.random() < 0.15) {
+        spawnFloatText(t.bid, 'ESQUIVE', 'ft-info');
+        logMsg(`   💨 ${t.name} esquive !`);
+        return;
+      }
       if (skill.strip) Object.keys(t.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'buff') delete t.statuses[k]; });
 
       let atkVal = actor.atk * (actor.statuses.atkUp ? 1.5 : 1.0);
       if (actor.data.passive.id === 'solar_burn' && actor.hp > actor.maxHp * 0.5) atkVal *= 1.15;
+      if (actor.data.passive.id === 'broken_wrath' && actor.hp < actor.maxHp * 0.5) atkVal *= 1.4;
 
-      const defVal = t.def * (t.statuses.defBreak ? 0.3 : 1.0);
+      const defVal = t.def * (t.statuses.defBreak ? 0.3 : t.statuses.defDown ? 0.6 : 1.0) * (1 - (skill.pierce || 0));
       const elemMult = ELEMENTS[actor.elem].beats === t.elem ? 1.2 : (ELEMENTS[t.elem].beats === actor.elem ? 0.85 : 1.0);
       let bonus = skillPowerMult;
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
@@ -1766,13 +1850,30 @@ function executeSkill(actor, skillIdx, target) {
 
       let rawDmg = (atkVal * skill.mult * elemMult * bonus) * (150 / (150 + defVal));
       if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
+      if (t.statuses.guard) rawDmg *= 0.65;
 
-      const finalDmg = Math.max(15, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
+      let finalDmg = Math.max(15, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
+      if (t.shield > 0) {
+        const absorbed = Math.min(t.shield, finalDmg);
+        t.shield -= absorbed;
+        finalDmg -= absorbed;
+      }
       t.hp = Math.max(0, t.hp - finalDmg);
       triggerFighterAnim(t.bid, 'anim-hit');
       playSound(isCrit ? 'crit' : 'hit');
-      spawnFloatText(t.bid, isCrit ? `CRIT -${finalDmg}` : `-${finalDmg}`, isCrit ? 'ft-crit' : 'ft-dmg');
-      logMsg(`   💥 ${t.name} -${finalDmg}${isCrit ? ' CRIT' : ''}${t.hp === 0 ? ' ☠️' : ''}`);
+      if (finalDmg > 0) {
+        spawnFloatText(t.bid, isCrit ? `CRIT -${finalDmg}` : `-${finalDmg}`, isCrit ? 'ft-crit' : 'ft-dmg');
+        logMsg(`   💥 ${t.name} -${finalDmg}${isCrit ? ' CRIT' : ''}${t.hp === 0 ? ' ☠️' : ''}`);
+      } else {
+        spawnFloatText(t.bid, '🛡️ BLOQUÉ', 'ft-info');
+        logMsg(`   🛡️ ${t.name} bloque l'attaque`);
+      }
+      if (t.data.passive.id === 'quartz_reflect' && finalDmg > 0 && actor.hp > 0) {
+        const back = Math.max(1, Math.round(finalDmg * 0.10));
+        actor.hp = Math.max(0, actor.hp - back);
+        spawnFloatText(actor.bid, `↩ -${back}`, 'ft-dmg');
+        logMsg(`   ✨ ${t.name} renvoie ${back} dégâts à ${actor.name}`);
+      }
 
       if (t.hp > 0 && t.data.passive.id === 'giant_counter') {
         t.hitCounter = (t.hitCounter || 0) + 1;
@@ -1877,7 +1978,7 @@ function endBattle(win) {
         state.storyCleared[key] = true;
         const rew = getStoryFirstReward(stage, battle.diff);
         chips = chips.concat(grantRewardBundle(rew).map(c => c + ' (1ère vic.)'));
-      } else if (Math.random() < 0.22) {
+      } else if (Math.random() < 0.11) { // Vélins en répétition : chance divisée par 2 (22 % → 11 %)
         state.boosters++;
         chips.push('🎴 +1 Vélin Mystique (Drop !)');
       }
@@ -1980,13 +2081,35 @@ function endBattle(win) {
 
 function selectTarget(bid) { battle.targetId = bid; renderArena(); }
 
+// Code couleur des cases de compétence : type d'effet principal (affiché sur la case et dans la légende)
+const SKILL_KINDS = {
+  attack: { icon: '⚔️', label: 'DÉGÂTS', legende: 'Dégâts, 1 cible' },
+  aoe:    { icon: '💥', label: 'ZONE', legende: 'Dégâts de zone' },
+  heal:   { icon: '💚', label: 'SOIN', legende: 'Soin' },
+  shield: { icon: '🛡️', label: 'BOUCLIER', legende: 'Bouclier' },
+  buff:   { icon: '✨', label: 'BONUS', legende: 'Bonus alliés' },
+  debuff: { icon: '⬇️', label: 'MALUS', legende: 'Malus ennemis' },
+  taunt:  { icon: '🎯', label: 'PROVOC.', legende: 'Provocation' },
+  revive: { icon: '✚', label: 'RÉVEIL', legende: 'Résurrection' },
+};
+function skillKind(s) {
+  if (s.type === 'revive') return 'revive';
+  if (s.type === 'taunt') return 'taunt';
+  if (s.type === 'shieldLow') return 'shield';
+  if (s.type === 'healLow' || s.healPct > 0) return 'heal';
+  if (s.mult > 0) return s.type === 'aoe' ? 'aoe' : 'attack';
+  if (s.debuff) return 'debuff';
+  return 'buff';
+}
+
 function renderArena() {
   const buildFighter = (u, isEnemy) => {
     const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     const atbPct = Math.min(100, Math.round(u.atb));
     const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
     const isTarget = isEnemy && battle.targetId === u.bid && u.hp > 0;
-    const badges = Object.entries(u.statuses).map(([k, dur]) =>
+    const shieldBadge = u.shield > 0 ? `<span class="badge b-buff">🛡️ ${u.shield}</span>` : '';
+    const badges = shieldBadge + Object.entries(u.statuses).map(([k, dur]) =>
       `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label} (${dur})</span>`
     ).join('');
 
@@ -2019,15 +2142,22 @@ function renderArena() {
 
   titleEl.textContent = `${actor.name} (Skill +${actor.skillLvl})`;
   passiveEl.textContent = `Passif : ${actor.data.passive.desc}`;
-  skillsGrid.innerHTML = actor.data.skills.map((s, idx) => `
-    <button class="skill-btn" onclick="playerCast(${idx})" ${actor.cds[idx] > 0 ? 'disabled' : ''}>
+  const cases = actor.data.skills.map((s, idx) => {
+    const kind = skillKind(s);
+    const info = SKILL_KINDS[kind];
+    const malus = (kind === 'attack' || kind === 'aoe') && s.debuff ? ' + MALUS' : '';
+    return `
+    <button class="skill-btn" data-kind="${kind}" onclick="playerCast(${idx})" ${actor.cds[idx] > 0 ? 'disabled' : ''}>
       <div class="skill-title">
         <span>S${idx + 1} • ${s.name}</span>
         <span>${actor.cds[idx] > 0 ? '⏳ ' + actor.cds[idx] + 't' : 'Prêt'}</span>
       </div>
+      <span class="skill-tag">${info.icon} ${info.label}${malus}</span>
       <div class="skill-desc">${s.desc}</div>
-    </button>
-  `).join('');
+    </button>`;
+  }).join('');
+  const legende = Object.entries(SKILL_KINDS).map(([k, v]) => `<span data-kind="${k}">${v.icon} ${v.legende}</span>`).join('');
+  skillsGrid.innerHTML = cases + `<div class="skill-legend">${legende}</div>`;
 }
 
 // ==========================================
