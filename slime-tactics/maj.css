@@ -417,5 +417,5 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
 }
 /* Notifications (téléphone) : en haut de l'écran, pour ne pas cacher les boutons Combattre / Aperçu */
 @media (max-width: 700px) {
-  #toast-container { top: 150px !important; bottom: auto !important; }
+  #toast-container { top: 12px !important; bottom: auto !important; }
 }

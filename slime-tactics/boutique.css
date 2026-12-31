@@ -1,0 +1,40 @@
+/* Doublons et boutique (boutique.js) + vidéo passée : 4★ et 5★ qui popent */
+
+/* Barre des cartes en double (visible sans ouvrir « Gérer ») */
+.bq-dup { display:flex; gap:4px; justify-content:center; flex-wrap:wrap; width:100%; margin-top:6px; }
+.bq-b { border:0; border-radius:8px; padding:5px 7px; font:800 .72rem Nunito, sans-serif; color:#fff;
+  background:#7e22ce; box-shadow:0 2px 0 rgba(0,0,0,.35); cursor:pointer; }
+.bq-b.bq-vert { background:#15803d; }
+.bq-b:disabled { opacity:.4; cursor:default; }
+
+/* Boutique (onglet Sac) */
+#bq-boutique { margin:14px 0 18px; padding:14px; border-radius:16px;
+  background:rgba(15,23,42,.55); border:1px solid rgba(255,255,255,.12); }
+.bq-tete { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.bq-tete h2 { margin:0; font-size:1.25rem; }
+.bq-jetons { font-weight:900; color:#fde68a; }
+.bq-aide { margin:6px 0 4px; font-size:.82rem; opacity:.85; }
+.bq-titre { margin:12px 0 6px; font-size:.95rem; }
+.bq-vide { font-size:.85rem; opacity:.7; }
+.bq-grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; }
+.bq-tuile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; border-radius:12px;
+  background:rgba(255,255,255,.06); text-align:center; }
+.bq-img { width:64px; height:64px; }
+.bq-icone { font-size:2rem; line-height:1; }
+.bq-nom { font-weight:900; font-size:.8rem; }
+.bq-sous { font-size:.72rem; opacity:.8; min-height:1.1em; }
+
+/* Vidéo passée (x10) : les 4★ et 5★ popent une à une */
+#invoc.resume .iv-grille .hexa.r4,
+#invoc.resume .iv-grille .hexa.r5 {
+  animation: iv-pop .75s cubic-bezier(.2,.8,.3,1) var(--retard, 0s) both,
+             bq-lueur 1.4s ease-in-out var(--retard, 0s) 2;
+}
+#invoc.revele.s4 .hexa,
+#invoc.revele.s5 .hexa {
+  animation: iv-pop .7s cubic-bezier(.2,.8,.3,1) both, bq-lueur 1.2s ease-in-out .7s 3;
+}
+@keyframes bq-lueur {
+  0%, 100% { filter: drop-shadow(0 0 4px var(--c, #fbbf24)); }
+  50%      { filter: drop-shadow(0 0 22px var(--c, #fbbf24)); }
+}

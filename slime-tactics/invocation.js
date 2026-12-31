@@ -70,8 +70,12 @@
 
   function resume() {
     clearTimeout(minuteur);
-    phase('resume', Math.max(...tirages.map(t => t.p.stars)));
+    const max = Math.max(...tirages.map(t => t.p.stars));
+    phase('resume', max);
     contenu.innerHTML = `<div class="iv-grille">${tirages.map(t => carte(t.p, t.neuf)).join('')}</div>`;
+    // Vidéo passée : les 4★ et 5★ popent une à une (boutique.css), avec une gerbe d'étincelles
+    contenu.querySelectorAll('.iv-grille .hexa').forEach((el, k) => el.style.setProperty('--retard', (k * 0.12) + 's'));
+    if (max >= 4) particules(COULEURS[max], max >= 5 ? 90 : 50);
   }
 
   function fermer() {
