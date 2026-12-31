@@ -1289,17 +1289,39 @@ function upgradeInventoryRune(rid) {
   upgradeRuneObj(r);
 }
 
-function renderRunesTab() {
-  if (!selectedRuneSlimeUid && state.collection.length > 0) selectedRuneSlimeUid = state.collection[0].uid;
+// 13b. ORDRE DE L'ONGLET RUNES
+// Slimes : l'équipe (state.deck) d'abord, puis ceux qui ont déjà de l'XP, puis niveau et XP décroissants.
+function aDejaDeLXP(inst) { return (inst.xp || 0) > 0 || (inst.level || 1) > 1; }
+function getRuneSlimeOrder() {
+  const equipe = new Set(state.deck || []);
+  return [...state.collection].sort((a, b) =>
+    (equipe.has(b.uid) - equipe.has(a.uid)) ||
+    (aDejaDeLXP(b) - aDejaDeLXP(a)) ||
+    ((b.level || 1) - (a.level || 1)) ||
+    ((b.xp || 0) - (a.xp || 0)) ||
+    getSlimeData(a.id).name.localeCompare(getSlimeData(b.id).name, 'fr')
+  );
+}
+// Inventaire : les meilleures runes d'abord (niveau, puis valeur). state.runes n'est pas modifié.
+function getRuneInventoryOrder() {
+  return [...state.runes].sort((a, b) => ((b.lvl || 0) - (a.lvl || 0)) || ((b.val || 0) - (a.val || 0)));
+}
 
-  document.getElementById('rune-slime-list').innerHTML = state.collection.map(inst => {
+function renderRunesTab() {
+  const ordre = getRuneSlimeOrder();
+  if (!state.collection.some(c => c.uid === selectedRuneSlimeUid) && ordre.length > 0) selectedRuneSlimeUid = ordre[0].uid;
+
+  document.getElementById('rune-slime-list').innerHTML = ordre.map(inst => {
     const data = getSlimeData(inst.id);
+    const dansEquipe = (state.deck || []).includes(inst.uid);
+    const xpPct = Math.min(100, Math.round(((inst.xp || 0) / xpNeededFor(inst.level)) * 100));
     return `
       <div class="rune-slime-item ${inst.uid === selectedRuneSlimeUid ? 'selected' : ''}" onclick="selectRuneSlime('${inst.uid}')">
         <div style="width:44px;height:44px;flex-shrink:0;">${renderGemVisual(data, inst.awakened)}</div>
-        <div>
-          <div style="font-weight:800; font-size:0.84rem;">${data.name}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:800; font-size:0.84rem;">${data.name}${dansEquipe ? ' <span class="rune-tag-equipe">⚔ Équipe</span>' : ''}</div>
           <div class="muted-sm">Nv.${inst.level} • ${(inst.runes || []).filter(Boolean).length}/4 Runes</div>
+          <div class="xp-mini-bar" title="XP ${inst.xp || 0}/${xpNeededFor(inst.level)}"><div class="xp-mini-fill" style="width:${xpPct}%"></div></div>
         </div>
       </div>`;
   }).join('');
@@ -1335,7 +1357,7 @@ function renderRunesTab() {
   const invEl = document.getElementById('rune-inventory');
   invEl.innerHTML = state.runes.length === 0
     ? '<div class="muted-sm">Aucune rune en stock. Farme le Géant ou le Dragon !</div>'
-    : state.runes.map(r => {
+    : getRuneInventoryOrder().map(r => {
         const rs = RUNE_SETS[r.set];
         const lvl = r.lvl || 0;
         const cost = getRuneUpgradeCost(r);
