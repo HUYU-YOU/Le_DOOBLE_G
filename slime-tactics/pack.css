@@ -1,0 +1,10 @@
+/* Fonds des onglets : scène en arrière-plan, assombrie pour garder le texte lisible */
+#tab-tower {
+  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_tour.jpg') center top / cover no-repeat;
+}
+#tab-dungeons {
+  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_donjons.jpg') center top / cover no-repeat;
+}
+#tab-booster {
+  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_autel.jpg') center top / cover no-repeat;
+}
