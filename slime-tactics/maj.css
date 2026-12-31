@@ -195,3 +195,13 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
 #pack-classic .pack-stock, #pack-fire .pack-stock, #pack-water .pack-stock, #pack-wind .pack-stock {
   position: absolute !important; left: 50%; bottom: -13px; transform: translateX(-50%); white-space: nowrap; z-index: 2; overflow: visible;
 }
+
+/* ---------- Carte : bloc chemin + panneau (empilés sur téléphone) ---------- */
+.carte-corps { display: flex; flex-direction: column; }
+
+/* ---------- PC : chemin à gauche, panneau de l'étape à droite ---------- */
+@media (min-width: 900px) {
+  .carte-chapitres { flex-wrap: wrap; overflow: visible; }
+  .carte-corps { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+  .carte-panneau { position: sticky; top: 118px; }
+}
