@@ -3,6 +3,10 @@
 (function () {
   let chapitre = null; // index du chapitre affiché
   let etape = null;    // index de l'étape sélectionnée dans ce chapitre
+  // Carte longue IMG_1084 (756 × 1344) : une fenêtre de 800 px de haut par chapitre.
+  // FENETRE_Y = haut de la fenêtre pour les chapitres 1 à 5 (le chapitre 1 est en bas de la carte).
+  const CARTE_H = 1344, FENETRE_H = 800;
+  const FENETRE_Y = [544, 380, 200, 20, 0];
 
   /* ---------- 1. Barre du bas : groupes et sous-onglets ---------- */
   const GROUPES = {
@@ -104,6 +108,9 @@
     // Chemin de nœuds
     const chemin = document.createElement('div');
     chemin.className = 'carte-chemin';
+    // Fenêtre de la carte longue pour ce chapitre ; étapes en zigzag, la 1re en bas, la dernière en haut
+    chemin.style.backgroundPosition = `0 ${(FENETRE_Y[chapitre] ?? 0) / (CARTE_H - FENETRE_H) * 100}%`;
+    const haut = 18, bas = 82, pas = etats.length > 1 ? (bas - haut) / (etats.length - 1) : 0;
     etats.forEach(e => {
       const n = document.createElement('button');
       const carteOrigine = cartesDuChapitre[e.si];
@@ -114,6 +121,8 @@
       n.innerHTML = `<span class="noeud-cercle">${avatar ? avatar.innerHTML : ''}<span class="noeud-etat">${etat}</span></span>` +
         `<span class="noeud-nom">${e.st.name.split(' ')[0]}</span>` +
         `<span class="noeud-etoiles">${'★'.repeat(e.etoiles)}${'☆'.repeat(3 - e.etoiles)}</span>`;
+      n.style.top = (bas - e.si * pas) + '%';
+      n.style.left = e.si % 2 === 0 ? '34%' : '66%';
       n.onclick = () => { etape = e.si; renderStoryTab(); };
       chemin.appendChild(n);
     });
