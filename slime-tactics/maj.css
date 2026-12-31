@@ -297,7 +297,11 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
   overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 #story-zones .carte-monde::-webkit-scrollbar { display: none; }
-#story-zones .carte-long { position: relative; width: 100%; }
+#story-zones .carte-long {
+  position: relative; width: 100%; aspect-ratio: 724 / 2172;
+  background: #07120d url('assets/MAJ/carte_histoire.webp') center / 100% 100% no-repeat;
+}
+#story-zones .carte-voile { position: absolute; left: 0; right: 0; background: rgba(4, 14, 10, .6); pointer-events: none; z-index: 0; }
 #story-zones .carte-segment {
   position: relative; width: 100%; aspect-ratio: 756 / 800; overflow: hidden; background-color: #07120d;
   background-repeat: no-repeat;

@@ -1,10 +1,18 @@
 // Maj visuelle : barre à 5 entrées (avec sous-onglets), carte de l'histoire d'un seul tenant (plein écran)
 // et explications au toucher. À charger après extension.js et extension2.js, avant lang.js.
 (function () {
-  // Carte longue IMG_1084 (756 × 1344) : une fenêtre de 800 px de haut par chapitre.
-  // FENETRE_Y = haut de la fenêtre pour les chapitres 1 à 5 (le chapitre 1 est en bas de la carte).
-  const CARTE_H = 1344, FENETRE_H = 800;
-  const FENETRE_Y = [544, 380, 200, 20, 0];
+  // Carte longue unique (724 × 2172) : les 5 biomes, le chapitre 1 (forêt) en bas, le chapitre 5 (sanctuaire) en haut.
+  const CARTE_W = 724, CARTE_H = 2172;
+  // Bande de chaque chapitre sur l'image (haut, bas en pixels), dans l'ordre chapitre 1 à 5
+  const BANDES = [[1600, 2172], [1215, 1600], [820, 1215], [415, 820], [0, 415]];
+  // Pastilles des étapes (x, y en pixels de l'image), dans l'ordre des étapes : la première est en bas du chapitre
+  const PASTILLES = [
+    [[290, 2127], [470, 1880], [268, 1803]],
+    [[455, 1570], [280, 1498], [452, 1425]],
+    [[240, 1145], [460, 1055], [275, 976]],
+    [[225, 685], [445, 600], [250, 540]],
+    [[290, 398], [430, 243], [290, 185], [360, 133]]
+  ];
 
   let choix = null;         // { zi, si } : étape affichée dans le panneau (null = la prochaine à jouer)
   let frontiereVue = null;  // prochaine étape à jouer, telle que vue au dernier affichage
@@ -123,10 +131,20 @@
     monde.className = 'carte-monde';
     const long = document.createElement('div');
     long.className = 'carte-long';
-    // Chapitre 5 en haut, chapitre 1 en bas : le joueur part du bas et monte
-    for (let zi = CAMPAIGN_ZONES.length - 1; zi >= 0; zi--) {
-      long.appendChild(construireSegment(zi, diff, cartesOrigine[zi]));
-    }
+    // Chapitre verrouillé : son biome est assombri
+    CAMPAIGN_ZONES.forEach((zone, zi) => {
+      if (isStageUnlocked(diff, zi, 0)) return;
+      const [haut, bas] = BANDES[zi];
+      const voile = document.createElement('div');
+      voile.className = 'carte-voile';
+      voile.style.top = (haut / CARTE_H * 100) + '%';
+      voile.style.height = ((bas - haut) / CARTE_H * 100) + '%';
+      long.appendChild(voile);
+    });
+    // Chapitre 1 en bas, chapitre 5 en haut : le joueur part du bas et monte
+    CAMPAIGN_ZONES.forEach((zone, zi) => {
+      zone.stages.forEach((st, si) => long.appendChild(construireNoeud(diff, zi, si, st, cartesOrigine[zi])));
+    });
     monde.appendChild(long);
     bloc.append(monde, construirePanneau(diff, cartesOrigine));
     conteneur.appendChild(bloc);
@@ -146,47 +164,27 @@
     });
   }
 
-  // Un chapitre = un segment de la carte longue, avec ses étapes en zigzag
-  function construireSegment(zi, diff, carteOrigine) {
-    const zone = CAMPAIGN_ZONES[zi];
-    const ouverte = isStageUnlocked(diff, zi, 0);
-    const seg = document.createElement('div');
-    seg.className = 'carte-segment' + (ouverte ? '' : ' verrou');
-    // Fenêtre de la carte longue pour ce chapitre (les deux premiers fonds sont les dégradés de raccord)
-    seg.style.backgroundPosition = `0 0, 0 0, 0 ${(FENETRE_Y[zi] ?? 0) / (CARTE_H - FENETRE_H) * 100}%`;
-
-    const termines = zone.stages.filter((st, si) => fait(diff, zi, si)).length;
-    const nom = zone.name.includes('—') ? zone.name.split('—')[1].trim() : zone.name;
-    const plaque = document.createElement('div');
-    plaque.className = 'carte-plaque';
-    plaque.dataset.aide = zone.desc;
-    plaque.innerHTML = `<b>${nom}</b><small>Chap. ${zi + 1} · ${termines}/${zone.stages.length}${ouverte ? '' : ' 🔒'}</small>`;
-    seg.appendChild(plaque);
-
-    // Étapes en zigzag : la 1re en bas, la dernière en haut
-    const haut = 20, bas = 80;
-    const pas = zone.stages.length > 1 ? (bas - haut) / (zone.stages.length - 1) : 0;
+  // Une étape = une pastille posée sur la route de la carte, à la position relevée sur l'image
+  function construireNoeud(diff, zi, si, st, carteOrigine) {
+    const ok = isStageUnlocked(diff, zi, si);
+    const termine = fait(diff, zi, si);
+    const etoiles = (state.etoiles || {})[cle(diff, zi, si)] || 0;
     const cartesEtapes = [...carteOrigine.querySelectorAll('.stage-card')];
-    zone.stages.forEach((st, si) => {
-      const ok = isStageUnlocked(diff, zi, si);
-      const termine = fait(diff, zi, si);
-      const etoiles = (state.etoiles || {})[cle(diff, zi, si)] || 0;
-      const avatar = cartesEtapes[si] ? cartesEtapes[si].querySelector('.stage-avatar') : null;
-      const estChoisie = choix !== null && choix.zi === zi && choix.si === si;
-      const n = document.createElement('button');
-      n.type = 'button';
-      n.className = 'noeud' + (st.isBossStage ? ' boss' : '') + (termine ? ' fait' : '') +
-        (ok ? '' : ' verrou') + (estChoisie ? ' actif' : '');
-      const etat = termine ? '✅' : (ok ? '' : '🔒');
-      n.innerHTML = `<span class="noeud-cercle">${avatar ? avatar.innerHTML : ''}<span class="noeud-etat">${etat}</span></span>` +
-        `<span class="noeud-nom">${st.name.split(' ')[0]}</span>` +
-        `<span class="noeud-etoiles">${'★'.repeat(etoiles)}${'☆'.repeat(3 - etoiles)}</span>`;
-      n.style.top = (bas - si * pas) + '%';
-      n.style.left = si % 2 === 0 ? '34%' : '66%';
-      n.onclick = () => { choix = { zi, si }; recentrer = false; renderStoryTab(); };
-      seg.appendChild(n);
-    });
-    return seg;
+    const avatar = cartesEtapes[si] ? cartesEtapes[si].querySelector('.stage-avatar') : null;
+    const estChoisie = choix !== null && choix.zi === zi && choix.si === si;
+    const [x, y] = PASTILLES[zi][si] || [CARTE_W / 2, CARTE_H / 2];
+    const n = document.createElement('button');
+    n.type = 'button';
+    n.className = 'noeud' + (st.isBossStage ? ' boss' : '') + (termine ? ' fait' : '') +
+      (ok ? '' : ' verrou') + (estChoisie ? ' actif' : '');
+    const etat = termine ? '✅' : (ok ? '' : '🔒');
+    n.innerHTML = `<span class="noeud-cercle">${avatar ? avatar.innerHTML : ''}<span class="noeud-etat">${etat}</span></span>` +
+      `<span class="noeud-nom">${st.name.split(' ')[0]}</span>` +
+      `<span class="noeud-etoiles">${'★'.repeat(etoiles)}${'☆'.repeat(3 - etoiles)}</span>`;
+    n.style.left = (x / CARTE_W * 100) + '%';
+    n.style.top = (y / CARTE_H * 100) + '%';
+    n.onclick = () => { choix = { zi, si }; recentrer = false; renderStoryTab(); };
+    return n;
   }
 
   // Panneau posé sur le bas de la carte : nom de l'étape, Combattre, Aperçu (les boutons d'origine sont déplacés)
