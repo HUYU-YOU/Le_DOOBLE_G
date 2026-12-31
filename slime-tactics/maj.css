@@ -403,3 +403,19 @@ body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
   body.onglet-carte #tab-story .ext-barre { display: flex; flex-wrap: wrap; justify-content: center; }
   #tab-story.active { min-height: calc(100dvh - 210px); }
 }
+
+/* Combat (téléphone) : avatars plus gros et lisibles */
+@media (max-width: 700px) {
+  #allies-stage .fighter-avatar { max-width: 70px !important; }
+  #enemies-stage .fighter { max-width: 124px !important; }
+  #enemies-stage .fighter-avatar { max-width: 92px !important; }
+  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 108px !important; }
+}
+/* Carte histoire (téléphone) : onglets Carte / Tour décalés du bord de l'écran */
+@media (max-width: 700px) {
+  #tab-story .sous-onglets { padding-left: 12px; }
+}
+/* Notifications (téléphone) : en haut de l'écran, pour ne pas cacher les boutons Combattre / Aperçu */
+@media (max-width: 700px) {
+  #toast-container { top: 150px !important; bottom: auto !important; }
+}

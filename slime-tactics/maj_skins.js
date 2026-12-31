@@ -80,7 +80,13 @@
     const fichier = (eveil && AWAKENED_ASSETS[id]) ? AWAKENED_ASSETS[id] : BASE_ASSETS[id];
     if (!fichier) return [];
     const liste = [];
-    if (CORRIGES.has(fichier)) liste.push('assets/corriges/' + encodeURIComponent(fichier));
+    // Miniature légère (256 px, assets/thumbs/) : elle s'affiche tout de suite, même en combat à x3 et sur réseau lent.
+    // Les 13 fichiers tronqués n'ont pas de miniature : ils gardent corriges/ puis l'original.
+    if (!CORRIGES.has(fichier)) {
+      liste.push('assets/thumbs/' + fichier.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '.webp');
+    } else {
+      liste.push('assets/corriges/' + encodeURIComponent(fichier));
+    }
     liste.push('assets/' + encodeURIComponent(fichier));
     return liste;
   }
@@ -104,7 +110,7 @@
         <path d="M40,63 Q46,68 52,63" stroke="#111" stroke-width="2.5" fill="none"/>
       </svg>`;
     const img = liste.length
-      ? `<img src="${liste[0]}" alt="${unitData.name}" loading="lazy" decoding="async" data-suite="${liste.slice(1).join('|')}" onerror="gemErreur(this)" />`
+      ? `<img src="${liste[0]}" alt="${unitData.name}" loading="eager" decoding="async" data-suite="${liste.slice(1).join('|')}" onerror="gemErreur(this)" />`
       : '';
     return `
     <div class="gem-frame ${awakened ? 'awakened-aura' : ''} ${extraClass}">
