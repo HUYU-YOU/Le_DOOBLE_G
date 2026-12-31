@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="style.css">
     
     <!-- Chargement de Three.js et des contrôles de caméra -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="vendor/three.min.js"></script>
+    <script src="vendor/OrbitControls.js"></script>
 </head>
 <body>
 
@@ -20,7 +20,7 @@
         
         <!-- Bouton Paramètres -->
         <div class="settings-btn-wrapper" onmouseenter="startSettingsAnim()" onmouseleave="stopSettingsAnim()" onclick="clickSettingsAnim()">
-            <img src="../img/setting.png" alt="Paramètres" id="settings-btn-img" class="settings-btn">
+            <div id="settings-btn-img" class="settings-btn" role="img" aria-label="Paramètres" style="display:flex;align-items:center;justify-content:center;font-size:2rem;line-height:1;">⚙️</div>
         </div>
 
         <!-- UI EN JEU (Interface principale) -->
@@ -46,7 +46,7 @@
         <div id="spawn-timer-container" style="display: none;">
             <h2>CHOISIS TA CAPITALE</h2>
             <div id="spawn-timer">10</div>
-            <p style="font-size: 1.2em; margin-top: 10px;">Clic Droit sur la terre ferme pour te déployer !</p>
+            <p style="font-size: 1.2em; margin-top: 10px;">Touche (ou clique) la terre ferme pour te déployer !</p>
         </div>
 
         <!-- MENU PRINCIPAL -->
@@ -55,7 +55,8 @@
             <div class="menu-title">CENTRE DE COMMANDEMENT</div>
             
             <button class="btn-main" onclick="openMenu('local')">🎮 Lancer Partie Solo</button>
-            <button class="btn-main gold" onclick="openMenu('network')">🌐 Multijoueur (Code OPS)</button>
+            <button class="btn-main gold" disabled style="opacity:.55;cursor:not-allowed;">🌐 Multijoueur (bientôt)</button>
+            <p style="font-size:.95em;opacity:.85;margin-top:18px;">Téléphone : tape une case, puis choisis l’action dans le menu<br>PC : double-clic pour attaquer, clic droit pour le menu</p>
         </div>
 
         <!-- MENU SOLO (CHOIX IA) -->
@@ -87,6 +88,7 @@
             <div class="action-subheader" id="action-subtitle">Sélectionnez une action</div>
             
             <div id="build-options">
+                <button class="btn-action attack" id="btn-attack" onclick="executeAction('attack_here')" style="display:none;">⚔️ Envoyer les troupes ici</button>
                 <button class="btn-action" id="btn-city" onclick="executeAction('build_city')">🏙️ Fonder une Ville (500 Or)</button>
                 <button class="btn-action" id="btn-port" onclick="executeAction('build_port')">⚓ Créer un Port (800 Or)</button>
                 <button class="btn-action" id="btn-missile" onclick="executeAction('build_missile')">🚀 Base Missiles (2000 Or)</button>
@@ -138,10 +140,10 @@
             "../cybertank/index.html", 
             "../tower_defense/index.html", 
             "../edgeofwar/index.html", 
-            "../cyber_smash/index.html", 
-            "../guessthemanga/index.html", 
+            "../brawl/index.html", 
+            "../guessit/index.html", 
             "../drawer/index.html", 
-            "../texas_poker/index.html", 
+            "../poker/index.html", 
             "../blindtest/index.html", 
             "../2048slime/index.html", 
             "../worms/index.html"
