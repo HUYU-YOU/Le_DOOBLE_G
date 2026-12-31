@@ -194,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let currentEndlessSeed = 12345;
     let activePRNGSeed = 12345;
+    let planEndless = null; // planificateur du mode infini (planner.js)
     function resetSeed(s) { activePRNGSeed = s; }
     function seededRandom() {
         let t = activePRNGSeed += 0x6D2B79F5;
@@ -372,6 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gameSpeed = 300; 
             endlessLevelData = [];
             nextEndlessSpawnX = Math.floor(width / GRID_SIZE) + 10;
+            planEndless = (typeof SlimePlanner !== 'undefined') ? new SlimePlanner.Planificateur({ vitesse: 300, acceleration: true }) : null;
             resetSeed(currentEndlessSeed); 
             statusText.style.color = "var(--neon-pink)";
             cameraX = 0;
@@ -624,29 +626,28 @@ document.addEventListener('DOMContentLoaded', () => {
         [{type: 'block', y:1, offset: 0}, {type: 'block', y:2, offset: 2}, {type: 'coin', y:3, offset: 2}]
     ];
 
+    // Planificateur (planner.js) : chaque morceau du mode infini est vérifié avant d'être posé
     function updateEndlessGeneration() {
         const currentGridX = Math.floor(cameraX / GRID_SIZE);
-        const targetGridX = currentGridX + Math.floor(width / GRID_SIZE) + 6; 
+        const targetGridX = currentGridX + Math.floor(width / GRID_SIZE) + 6;
 
         if (nextEndlessSpawnX < targetGridX) {
-            // Sélectionne un chunk au hasard
-            const chunkIndex = Math.floor(seededRandom() * ENDLESS_CHUNKS.length);
-            const chunk = ENDLESS_CHUNKS[chunkIndex];
-
-            let maxOffset = 0;
-            chunk.forEach(item => {
-                endlessLevelData.push({
-                    x: nextEndlessSpawnX + item.offset, 
-                    y: item.y, 
-                    type: item.type, 
-                    collected: false
+            if (planEndless && typeof SlimePlanner !== 'undefined') {
+                // Un morceau n'est posé que s'il reste au moins un chemin pour passer
+                const choix = SlimePlanner.placerMorceau(planEndless, ENDLESS_CHUNKS, seededRandom, nextEndlessSpawnX);
+                choix.items.forEach(it => endlessLevelData.push({ x: it.x, y: it.y, type: it.type, collected: false }));
+                nextEndlessSpawnX = choix.suivant;
+            } else {
+                // Repli si planner.js n'est pas chargé : ancien tirage, sans vérification
+                const chunk = ENDLESS_CHUNKS[Math.floor(seededRandom() * ENDLESS_CHUNKS.length)];
+                let maxOffset = 0;
+                chunk.forEach(item => {
+                    endlessLevelData.push({ x: nextEndlessSpawnX + item.offset, y: item.y, type: item.type, collected: false });
+                    if (item.offset > maxOffset) maxOffset = item.offset;
                 });
-                if (item.offset > maxOffset) maxOffset = item.offset;
-            });
-
-            // Espace garanti (2 à 4 blocs) entre chaque chunk pour souffler
-            const gap = 2 + Math.floor(seededRandom() * 3);
-            nextEndlessSpawnX += maxOffset + gap;
+                const gap = 2 + Math.floor(seededRandom() * 3);
+                nextEndlessSpawnX += maxOffset + gap;
+            }
         }
 
         if (endlessLevelData.length > 50 && endlessLevelData[0].x < currentGridX - 10) {
@@ -776,11 +777,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let lastTime = performance.now();
+    // Logique à pas fixe de 1/60 s : la physique ne dépend plus de la fréquence de l'écran
+    const PAS_LOGIQUE = 1 / 60;
+    let accumulateur = 0;
 
     function mainLoop(currentTime) {
-        const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+        const ecoule = Math.min(Math.max((currentTime - lastTime) / 1000, 0), 0.1);
         lastTime = currentTime;
-        update(dt); draw();
+        accumulateur += ecoule;
+        let nbPas = 0;
+        while (accumulateur + 1e-9 >= PAS_LOGIQUE && nbPas < 6) {
+            update(PAS_LOGIQUE);
+            accumulateur -= PAS_LOGIQUE;
+            nbPas++;
+        }
+        if (nbPas === 6) accumulateur = 0;
+        draw();
         requestAnimationFrame(mainLoop);
     }
 
