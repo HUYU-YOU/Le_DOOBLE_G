@@ -1,10 +1,15 @@
-/* Fonds des onglets : scène en arrière-plan, assombrie pour garder le texte lisible */
-#tab-tower {
-  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_tour.jpg') center top / cover no-repeat;
-}
-#tab-dungeons {
-  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_donjons.jpg') center top / cover no-repeat;
-}
-#tab-booster {
-  background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('pack/bg_autel.jpg') center top / cover no-repeat;
-}
+/* Fonds des sections */
+#tab-tower { background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('assets/MAJ/bg_tour.jpg') center top / cover no-repeat; }
+#tab-dungeons { background: linear-gradient(rgba(5,15,11,.72), rgba(5,15,11,.9)), url('assets/MAJ/bg_donjons.jpg') center top / cover no-repeat; }
+#tab-booster { background: linear-gradient(rgba(5,15,11,.55), rgba(5,15,11,.9)), url('assets/MAJ/bg_autel.jpg') center top / cover no-repeat; }
+
+/* Vélins : la carte illustrée remplace le fond des packs */
+#pack-classic, #pack-fire, #pack-water, #pack-wind { background-size: cover !important; background-position: center !important; }
+#pack-classic { background-image: url('assets/MAJ/carte_mystique.jpg') !important; }
+#pack-fire { background-image: url('assets/MAJ/carte_feu.jpg') !important; }
+#pack-water { background-image: url('assets/MAJ/carte_eau.jpg') !important; }
+#pack-wind { background-image: url('assets/MAJ/carte_vent.jpg') !important; }
+#pack-classic .pack-icon, #pack-classic .pack-title, #pack-classic .pack-sub,
+#pack-fire .pack-icon, #pack-fire .pack-title, #pack-fire .pack-sub,
+#pack-water .pack-icon, #pack-water .pack-title, #pack-water .pack-sub,
+#pack-wind .pack-icon, #pack-wind .pack-title, #pack-wind .pack-sub { display: none; }
