@@ -239,3 +239,162 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
   color: #86efac; font-size: .66rem; font-weight: 900; white-space: nowrap;
 }
 .rune-slime-item .xp-mini-bar { width: 100%; margin: 5px 0 0; }
+
+/* ---------- Fonds de combat par chapitre (bois, volcan, eau, ténèbres, lumière) ---------- */
+#arena-stage.theme-wind,
+#arena-stage.theme-fire,
+#arena-stage.theme-water,
+#arena-stage.theme-dark,
+#arena-stage.theme-light {
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+#arena-stage.theme-wind  { background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.50)), url('assets/MAJ/IMG_1144.webp') !important; } /* Chapitre 1 : bois */
+#arena-stage.theme-fire  { background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.50)), url('assets/MAJ/IMG_1143.webp') !important; } /* Chapitre 2 : volcan */
+#arena-stage.theme-water { background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.50)), url('assets/MAJ/IMG_1142.webp') !important; } /* Chapitre 3 : eau */
+#arena-stage.theme-dark  { background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.50)), url('assets/MAJ/IMG_1141.webp') !important; } /* Chapitre 4 : ténèbres */
+#arena-stage.theme-light { background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.50)), url('assets/MAJ/IMG_1140.webp') !important; } /* Chapitre 5 : lumière */
+
+/* ---------- Refonte plein écran : Carte, Autel, Tour, Donjons ---------- */
+
+/* Explications au toucher : le texte apparaît quand on touche le titre */
+#aide-bulle {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 8px); z-index: 5500; pointer-events: none;
+  width: max-content; max-width: min(90vw, 420px); padding: 10px 14px; border-radius: 14px;
+  background: rgba(6, 20, 14, .95); border: 1px solid #b8862b; color: #fff3c4;
+  font-size: .86rem; line-height: 1.4; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, .55);
+  opacity: 0; transition: opacity .18s ease, transform .18s ease;
+}
+#aide-bulle.visible { opacity: 1; transform: translate(-50%, 0); }
+.titre-aide { cursor: pointer; }
+.aide-cache { display: none !important; }
+
+/* Carte de l'histoire : la carte remplit tout l'écran, de la barre du haut à la barre du bas */
+body.onglet-carte main { padding: 4px 0 0 !important; }
+#tab-story.active {
+  position: relative; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: none !important;
+  display: flex !important; flex-direction: column;
+}
+/* Les commandes (onglets, titre, Survie / Run) flottent au-dessus de la carte, qui va jusqu'à la barre du bas */
+body.onglet-carte #tab-story > .sous-onglets,
+body.onglet-carte #tab-story .hero-banner,
+body.onglet-carte #tab-story .ext-barre { position: relative; z-index: 5; }
+body.onglet-carte #tab-story .hero-banner { margin: 0 8px 6px !important; padding: 8px 12px !important; border-radius: 14px !important; background: rgba(6, 20, 14, .72) !important; }
+body.onglet-carte #tab-story .hero-banner h1 { font-size: 1.05rem !important; margin: 0 !important; }
+body.onglet-carte #tab-story .ext-barre { margin: 0 8px 6px !important; }
+#story-zones { position: absolute !important; top: 0; left: 0; right: 0; z-index: 1; gap: 0 !important; }
+#story-zones .carte-bloc {
+  position: relative; width: 100%; margin: 0; overflow: hidden;
+  background: #07120d; border: none; border-radius: 0; box-shadow: none;
+}
+@media (min-width: 701px) {
+  #story-zones .carte-bloc { max-width: 520px; margin: 0 auto; border: 2px solid #b8862b; border-radius: 18px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+}
+#story-zones .carte-monde {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
+  overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+#story-zones .carte-monde::-webkit-scrollbar { display: none; }
+#story-zones .carte-long { position: relative; width: 100%; }
+#story-zones .carte-segment {
+  position: relative; width: 100%; aspect-ratio: 756 / 800; overflow: hidden; background-color: #07120d;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(180deg, rgba(4, 14, 10, .6) 0%, rgba(4, 14, 10, 0) 14%),
+    linear-gradient(0deg, rgba(4, 14, 10, .6) 0%, rgba(4, 14, 10, 0) 14%),
+    url('assets/MAJ/IMG_1084.webp');
+  background-size: 100% 100%, 100% 100%, 100% auto;
+}
+#story-zones .carte-segment::before {
+  content: ''; position: absolute; top: 8%; bottom: 8%; left: 50%; width: 5px; margin-left: -2px; border-radius: 6px;
+  background: repeating-linear-gradient(180deg, rgba(255, 214, 107, .8) 0 9px, transparent 9px 18px); opacity: .35; pointer-events: none;
+}
+#story-zones .carte-segment.verrou { filter: grayscale(.8) brightness(.6); }
+#story-zones .carte-plaque {
+  position: absolute; top: 2.5%; left: 50%; transform: translateX(-50%); z-index: 2; cursor: pointer;
+  padding: 4px 14px; border-radius: 999px; white-space: nowrap; text-align: center;
+  background: rgba(6, 20, 14, .85); border: 1px solid #b8862b; color: #ffd66b;
+}
+/* Le nom du chapitre est déjà en haut du panneau : la pastille de la carte est masquée */
+#story-zones .carte-plaque { display: none !important; }
+#story-zones .carte-plaque b { display: block; font-family: 'Cinzel', serif; font-size: .86rem; }
+#story-zones .carte-plaque small { display: block; font-size: .64rem; color: #e9d8a6; }
+#story-zones .noeud { transform: translate(-50%, -50%); z-index: 1; }
+#story-zones .noeud-cercle { width: 62px; height: 62px; }
+#story-zones .noeud.boss .noeud-cercle { width: 74px; height: 74px; }
+#story-zones .noeud-cercle .gem-frame,
+#story-zones .noeud-cercle img { width: 100% !important; height: 100% !important; }
+#story-zones .noeud-nom { font-size: .66rem; }
+#story-zones .carte-panneau {
+  position: absolute !important; top: auto !important; left: 0; right: 0; bottom: 0; z-index: 3;
+  padding: 36px 12px 12px; border: none; border-radius: 0; box-shadow: none;
+  background: linear-gradient(0deg, rgba(4, 14, 10, .97) 60%, rgba(4, 14, 10, 0));
+}
+#story-zones .carte-panneau .cp-entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+#story-zones .carte-panneau .cp-entete span:first-child { font-family: 'Cinzel', serif; color: #ffd66b; font-size: .95rem; }
+#story-zones .carte-panneau .cp-entete span:last-child { font-size: .7rem; color: #e9d8a6; }
+#story-zones .carte-panneau .carte-barre { margin: 6px 0 8px; }
+#story-zones .carte-panneau .stage-reward,
+#story-zones .carte-panneau .cleared-tag { display: none !important; }
+#story-zones .carte-panneau .stage-body { gap: 6px; }
+#story-zones .carte-panneau .btn { min-height: 40px; }
+
+/* Autel, Tour, Donjons : le fond est plein écran, les boutons se posent dessus */
+#tab-booster.active, #tab-tower.active, #tab-dungeons.active {
+  margin: -12px -10px -124px !important; border-radius: 0 !important;
+  padding: 14px 10px calc(134px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: calc(100dvh - 104px); box-sizing: border-box;
+}
+#tab-booster.active { background: linear-gradient(rgba(5, 15, 11, .10), rgba(5, 15, 11, .72)), url('assets/MAJ/IMG_1077.jpeg') center 62% / cover no-repeat !important; }
+#tab-tower.active { background: linear-gradient(rgba(5, 15, 11, .30), rgba(5, 15, 11, .86)), url('assets/MAJ/bg_tour.jpg') center top / cover no-repeat !important; }
+#tab-dungeons.active { background: linear-gradient(rgba(5, 15, 11, .30), rgba(5, 15, 11, .86)), url('assets/MAJ/bg_donjons.jpg') center top / cover no-repeat !important; }
+#tab-booster.active { display: flex !important; flex-direction: column; }
+#tab-booster .altar-panel { flex: 1 1 auto; display: flex; flex-direction: column; }
+#tab-booster .altar-header { margin: 0 0 6px; text-align: center; }
+#tab-booster .altar-header h1 { font-size: 1.1rem !important; margin: 0 !important; text-shadow: 0 2px 8px #000; }
+#tab-booster .boosters-row {
+  display: flex !important; flex-wrap: nowrap !important; align-items: flex-start; justify-content: center;
+  gap: 0 !important; margin: auto 0 4px !important;
+}
+#tab-booster .altar-col { width: 62px; margin: 0 -3px; align-items: center; }
+#tab-booster .altar-col { height: 200px; position: relative; }   /* Acheter reste en bas, quelle que soit la colonne */
+#tab-booster .booster-pack { width: 62px !important; height: 90px !important; }
+#tab-booster .booster-pack:hover { transform: none !important; }
+#tab-booster .pack-stock { bottom: 4px !important; font-size: .58rem; }
+#tab-booster .altar-col { gap: 3px; }
+#tab-booster .altar-col .btn-row { flex-direction: column; flex-wrap: nowrap; gap: 2px; width: 52px; }
+#tab-booster .altar-col .btn-row .btn { width: 52px; flex: none; }
+#tab-booster .altar-col > .btn { width: 52px; }
+#tab-booster .altar-col .btn { min-height: 26px; padding: 3px 1px; font-size: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-booster .altar-col .btn-glass { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 56px; white-space: normal; line-height: 1.1; min-height: 30px; font-size: .52rem; }
+/* Les packs sont de simples visuels : leurs textes ne s'affichent plus, la note de la Légende non plus */
+#tab-booster .booster-pack .pack-ring,
+#tab-booster .booster-pack .pack-icon,
+#tab-booster .booster-pack .pack-title,
+#tab-booster .booster-pack .pack-sub,
+#tab-booster .altar-col > .muted-sm { display: none !important; }
+#tab-booster #summon-msg, #tab-booster #pull-results { position: relative; z-index: 2; }
+@media (min-width: 701px) {
+  #tab-booster .altar-col { width: 128px; margin: 0 -4px; height: 250px; }
+  #tab-booster .booster-pack { width: 104px !important; height: 150px !important; }
+  #tab-booster .altar-col .btn-row { flex-direction: row; }
+  #tab-booster .altar-col .btn-row .btn { width: auto; flex: 1 1 0; }
+  #tab-booster .altar-col .btn { font-size: .74rem; min-height: 30px; }
+  #tab-booster.active, #tab-tower.active, #tab-dungeons.active { min-height: calc(100dvh - 210px) !important; padding-bottom: 24px !important; }
+  #tab-booster .altar-col > .btn, #tab-booster .altar-col .btn-row, #tab-booster .altar-col .btn-glass { width: 100%; }
+}
+
+/* PC : la carte reste une colonne centrée, posée sur l'art du chapitre flouté */
+@media (min-width: 701px) {
+  #tab-story.active {
+    background: linear-gradient(rgba(4, 14, 10, .55), rgba(4, 14, 10, .86)), url('assets/MAJ/IMG_1084.webp') center / cover no-repeat !important;
+    border-radius: 18px !important;
+  }
+  body.onglet-carte #tab-story > .sous-onglets,
+  body.onglet-carte #tab-story .hero-banner,
+  body.onglet-carte #tab-story .ext-barre { width: 100%; max-width: 520px; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
+  body.onglet-carte #tab-story .ext-barre { display: flex; flex-wrap: wrap; justify-content: center; }
+  #tab-story.active { min-height: calc(100dvh - 210px); }
+}
