@@ -1,15 +1,15 @@
 // Maj visuelle : barre à 5 entrées (avec sous-onglets), carte de l'histoire d'un seul tenant (plein écran)
 // et explications au toucher. À charger après extension.js et extension2.js, avant lang.js.
 (function () {
-  // Carte longue unique (724 × 2172) : les 5 biomes, le chapitre 1 (forêt) en bas, le chapitre 5 (sanctuaire) en haut.
+  // Carte longue unique (724 × 2172) : les 5 biomes dans l'ordre de l'Histoire (eau, feu, vent, ténèbres, lumière), le chapitre 1 en bas, le chapitre 5 (sanctuaire) en haut.
   const CARTE_W = 724, CARTE_H = 2172;
   // Bande de chaque chapitre sur l'image (haut, bas en pixels), dans l'ordre chapitre 1 à 5
-  const BANDES = [[1600, 2172], [1215, 1600], [820, 1215], [415, 820], [0, 415]];
+  const BANDES = [[1777, 2172], [1392, 1777], [820, 1392], [415, 820], [0, 415]];
   // Pastilles des étapes (x, y en pixels de l'image), dans l'ordre des étapes : la première est en bas du chapitre
   const PASTILLES = [
-    [[290, 2127], [470, 1880], [268, 1803]],
-    [[455, 1570], [280, 1498], [452, 1425]],
-    [[240, 1145], [460, 1055], [275, 976]],
+    [[240, 2102], [460, 2012], [275, 1933]],
+    [[455, 1747], [280, 1675], [452, 1602]],
+    [[290, 1347], [470, 1100], [268, 1023]],
     [[225, 685], [445, 600], [250, 540]],
     [[290, 398], [430, 243], [290, 185], [360, 133]]
   ];

@@ -606,7 +606,7 @@ function isStageUnlocked(diff, zIdx, sIdx) {
     return !!state.storyCleared[`${diff}_${prevZone.id}_3`];
   }
   const prevDiff = diff === 'hard' ? 'normal' : 'hard';
-  return !!state.storyCleared[`${prevDiff}_z1_3`];
+  return !!state.storyCleared[`${prevDiff}_${CAMPAIGN_ZONES[0].id}_3`];
 }
 
 function getStoryFirstReward(stage, diff) {
@@ -690,16 +690,12 @@ function renderStoryTab() {
 // 7. DONJONS DE BOSS & 5 HALLS D'ÉVEIL
 // ==========================================
 function renderDungeonsTab() {
-  document.getElementById('dungeon-essences-mini').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
-    `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0}</div>`
-  ).join('');
 
   const buildCard = (d) => {
     const maxFloor = state.dungeonProgress[d.id] || 1;
     let opts = '';
     for (let f = 1; f <= maxFloor; f++) {
-      const pv = d.category === 'hall' ? ` · ${fmtPV(pvHall(f))} PV` : '';
-      opts += `<option value="${f}" ${f === maxFloor ? 'selected' : ''}>Étage B${f}${pv}</option>`;
+      opts += `<option value="${f}" ${f === maxFloor ? 'selected' : ''}>Étage B${f}</option>`;
     }
     return `
       <div class="dungeon-card">
@@ -743,7 +739,7 @@ function tourCellHtml(f, cleared, nextFloor) {
   return `
     <button type="button" class="tb-cell ${etat}" style="--ec:${TOUR_ELEM_COLOR[cfg.elem]}"
             onclick="startTowerFloor(${f})" ${etat === 'locked' ? 'disabled' : ''}
-            title="Étage ${f} · ${TOUR_ELEM_NAME[cfg.elem]} · ${mob.name} · ${fmtPV(cfg.pv)} PV (${fmtForce(cfg.pv, pvTour(1))})" aria-label="Étage ${f}">
+            title="Étage ${f} · ${TOUR_ELEM_NAME[cfg.elem]} · ${mob.name} · ${fmtPV(cfg.pv)} PV (${fmtForce(cfg.mult, multTour(1))})" aria-label="Étage ${f}">
       ${url ? `<img src="${url}" alt="" loading="lazy">` : ''}
       <span class="tb-pv">${fmtPV(cfg.pv)}</span>
       <span class="tb-num">${f}</span>
@@ -1670,12 +1666,8 @@ function multPVMode() {
   return mode === 'story' ? (MODE_DIFF_MULT.story[diff] ?? 1.0) : (MODE_DIFF_MULT[mode] ?? 1.0);
 }
 
-// Échelle d'étage qui fait tomber le total des PV de toutes les vagues sur `pvCible`.
-// `poids` : facteur de chaque vague (ex. 0,85 / 0,95 / 1 pour les Halls).
-function echelleVersPV(vagues, pvCible, poids = []) {
-  const base = vagues.reduce((s, vague, i) => s + vague.reduce((t, tpl) => t + tpl.hp, 0) * (poids[i] ?? 1), 0);
-  return pvCible / (base * multPVMode());
-}
+// Échelle des monstres d'un étage Tour ou Hall : multiplicateur de la courbe, moins le ×3 du mode (réajouté par makeEnemyUnit).
+function echelleMultiplicateur(mult) { return mult / multPVMode(); }
 
 // Skin du fond de combat : Halls (par élément), donjons Géant et Dragon ; les étages et boss de la Tour ont les leurs
 function skinDeDonjon(d) {
@@ -1767,7 +1759,7 @@ function startTowerFloor(floor) {
     waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
     enemies: [], turnUnit: null, targetId: null, auto, speed, timer: null
   };
-  const scale = echelleVersPV(cfg.waves, cfg.pv);
+  const scale = echelleMultiplicateur(cfg.mult);
   battle.waves = cfg.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, cfg.spdBonus)));
 
   openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.summit ? ' — SOMMET' : cfg.isBoss ? ' (BOSS)' : ''}`, cfg.summit ? 'tour-sommet' : cfg.isBoss ? 'tour-boss' : 'tour');
@@ -1810,9 +1802,8 @@ function launchDungeonFight(dungeonId, floor) {
     waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
     enemies: [], turnUnit: null, targetId: null, auto, speed, timer: null
   };
-  // Halls : PV suivant la courbe des Halls. Donjons de runes : échelle d'origine, inchangée.
-  const modeles = [d.wave1, d.wave2, [d.crystals[0], d.boss, d.crystals[1]]];
-  const scale = d.category === 'hall' ? echelleVersPV(modeles, pvHall(floor), [0.85, 0.95, 1]) : echelleDonjon(floor);
+  // Halls : multiplicateur exponentiel de la courbe des Halls. Donjons de runes : échelle d'origine, inchangée.
+  const scale = d.category === 'hall' ? echelleMultiplicateur(multHall(floor)) : echelleDonjon(floor);
   battle.waves = [
     d.wave1.map((t, i) => makeEnemyUnit(t, i, scale * 0.85, floor * 2)),
     d.wave2.map((t, i) => makeEnemyUnit(t, i, scale * 0.95, floor * 2)),
@@ -2313,7 +2304,6 @@ function endBattle(win) {
       if (d.essenceDrop) {
         const qty = 2 + Math.floor(battle.floor * 0.95);
         state.essences[d.essenceDrop] = (state.essences[d.essenceDrop] || 0) + qty;
-        chips.push(`✨ +${qty} Essences ${ELEMENTS[d.essenceDrop].name}`);
         lootCount = qty;
       } else if (Math.random() < (0.75 + battle.floor * 0.025)) {
         const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
@@ -2324,9 +2314,7 @@ function endBattle(win) {
         lootCount = 1;
       }
 
-      const poussiere = grantHallDust(d, battle.floor);
-      if (poussiere.petite) chips.push(`💫 +${poussiere.petite} petite poussière (${ELEMENTS[poussiere.elem].name})`);
-      if (poussiere.grosse) chips.push(`🌠 +${poussiere.grosse} grosse poussière (${ELEMENTS[poussiere.elem].name})`);
+      grantHallDust(d, battle.floor);
 
       // Petit bonus de fragments en donjon élevé
       if (Math.random() < 0.25) {

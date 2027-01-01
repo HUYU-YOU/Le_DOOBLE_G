@@ -306,7 +306,7 @@ body.onglet-carte #tab-story .diff-btn { padding: 4px 10px; font-size: .8rem; li
 #story-zones .carte-monde::-webkit-scrollbar { display: none; }
 #story-zones .carte-long {
   position: relative; width: 100%; aspect-ratio: 724 / 2172;
-  background: #07120d url('assets/MAJ/carte_histoire.webp') center / 100% 100% no-repeat;
+  background: #07120d url('assets/MAJ/carte_histoire_v2.webp') center / 100% 100% no-repeat;
 }
 /* Le bas de la carte s'éteint doucement vers le panneau ; les nœuds restent nets au-dessus du fondu */
 #story-zones .carte-long::after {
@@ -425,7 +425,7 @@ body.onglet-carte #story-zones .carte-panneau > #story-survie .modes-tete { widt
 /* PC : la carte reste une colonne centrée, posée sur l'art du chapitre flouté */
 @media (min-width: 701px) {
   #tab-story.active {
-    background: linear-gradient(rgba(4, 14, 10, .55), rgba(4, 14, 10, .86)), url('assets/MAJ/carte_histoire.webp') center 88% / cover no-repeat !important;
+    background: linear-gradient(rgba(4, 14, 10, .55), rgba(4, 14, 10, .86)), url('assets/MAJ/carte_histoire_v2.webp') center 88% / cover no-repeat !important;
     border-radius: 18px !important;
   }
   body.onglet-carte #tab-story > .sous-onglets,

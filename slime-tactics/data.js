@@ -602,14 +602,14 @@ const STORY_DIFFS = {
 
 const CAMPAIGN_ZONES = [
   {
-    id: 'z1', name: 'Chapitre 1 — Forêt de Gelée', elem: 'wind', desc: 'Les premiers sentiers envahis par les Gargouilles et Golems.',
+    id: 'z3', name: 'Chapitre 1 — Temple des Abysses', elem: 'water', desc: 'Les ruines englouties où veillent les Yeux Runiques.',
     stages: [
-      { id: '1', name: '1-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.meduse], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
-        firstReward: { gold: 150, boosters: 1, xpPotion: 1 } },
-      { id: '2', name: '1-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.guepe, DUNGEON_MOBS.quartz, DUNGEON_MOBS.golem]],
-        firstReward: { gold: 200, boosters: 1, ldPieces: 10 } },
-      { id: '3', name: '1-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.guepe, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.quartz]],
-        firstReward: { gold: 320, boosters: 1, windScrolls: 1, royalJelly: 1 } }
+      { id: '1', name: '1-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure]],
+        firstReward: { gold: 320, boosters: 1, xpPotion: 2 } },
+      { id: '2', name: '1-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure, DUNGEON_MOBS.archere], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse]],
+        firstReward: { gold: 380, boosters: 1, legendPieces: 20 } },
+      { id: '3', name: '1-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.scarabee]],
+        firstReward: { gold: 550, boosters: 1, waterScrolls: 1, ldBoosters: 1 } }
     ]
   },
   {
@@ -624,14 +624,14 @@ const CAMPAIGN_ZONES = [
     ]
   },
   {
-    id: 'z3', name: 'Chapitre 3 — Temple des Abysses', elem: 'water', desc: 'Les ruines englouties où veillent les Yeux Runiques.',
+    id: 'z1', name: 'Chapitre 3 — Forêt de Gelée', elem: 'wind', desc: 'Les premiers sentiers envahis par les Gargouilles et Golems.',
     stages: [
-      { id: '1', name: '3-1 Récif Souterrain', scale: 1.65, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.golem, DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure]],
-        firstReward: { gold: 320, boosters: 1, xpPotion: 2 } },
-      { id: '2', name: '3-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure, DUNGEON_MOBS.archere], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse]],
-        firstReward: { gold: 380, boosters: 1, legendPieces: 20 } },
-      { id: '3', name: '3-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.scarabee]],
-        firstReward: { gold: 550, boosters: 1, waterScrolls: 1, ldBoosters: 1 } }
+      { id: '1', name: '3-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.meduse], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 150, boosters: 1, xpPotion: 1 } },
+      { id: '2', name: '3-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.guepe, DUNGEON_MOBS.quartz, DUNGEON_MOBS.golem]],
+        firstReward: { gold: 200, boosters: 1, ldPieces: 10 } },
+      { id: '3', name: '3-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.guepe, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.quartz]],
+        firstReward: { gold: 320, boosters: 1, windScrolls: 1, royalJelly: 1 } }
     ]
   },
   {
@@ -659,7 +659,7 @@ const HALL_WAVE1 = {
 function makeEssenceDungeon(elem, name, dropLabel) {
   return {
     id: `hall_${elem}`, category: 'hall', name, elem, essenceDrop: elem,
-    desc: `Drop : ${dropLabel} pour éveiller tes Slimes ${ELEMENTS[elem].name}.`,
+    desc: `Étages B1 à B10 · ${ELEMENTS[elem].name}.`,
     wave1: HALL_WAVE1[elem],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.armure],
     boss: {
@@ -761,18 +761,18 @@ const TOWER_BOSSES = {
   50: { ...DUNGEON_MOBS.chasseur, id: 'boss_tour_loup', name: 'Loup des Ténèbres', elem: 'dark' }
 };
 
-// Sommet (étage 51) : les 5 boss ensemble dans une seule vague. Sa force = l'étage 51 × pvMult.
+// Sommet (étage 51) : les 5 boss ensemble dans une seule vague. Leurs PV sont réduits (hpMult) pour que les cinq ne pèsent pas cinq fois un boss seul.
 const TOWER_SOMMET = {
-  floor: 51, elem: 'light', pvMult: 1.5,
+  floor: 51, elem: 'light', hpMult: 0.5,
   reward: { gold: 4000, legendScrolls: 2, ldBoosters: 2, royalJelly: 4 }
 };
 
-// Courbe de difficulté : PV totaux des ennemis d'un étage, avant le malus Auto (×2).
-// Tour : +16 % de la base à chaque étage (linéaire). Halls : +16 % à chaque Hall (cumulés).
-// game.js règle l'échelle des monstres pour tomber sur ce total : le choix des monstres ne le change pas.
-const COURBE_PV = { base: 4200, pas: 0.16 };
-const pvTour = f => Math.round(COURBE_PV.base * (1 + COURBE_PV.pas * (f - 1)));
-const pvHall = n => Math.round(COURBE_PV.base * Math.pow(1 + COURBE_PV.pas, n - 1));
+// Courbe de difficulté EXPONENTIELLE : chaque étage de Tour ou chaque Hall multiplie la force des ennemis
+// (PV, ATK, DEF) par un même facteur. game.js divise ce facteur par le ×3 du mode : la force finale est celle de la courbe.
+// Tour : départ ×1,2 à l'étage 1, ×1,05 à chaque étage. Halls : départ ×0,8 au Hall 1, ×1,25 à chaque Hall.
+const COURBE = { tour: { depart: 1.2, croissance: 1.05 }, hall: { depart: 0.8, croissance: 1.25 } };
+const multTour = f => COURBE.tour.depart * Math.pow(COURBE.tour.croissance, f - 1);
+const multHall = n => COURBE.hall.depart * Math.pow(COURBE.hall.croissance, n - 1);
 
 function getTowerFloorConfig(floor) {
   const f = Math.max(1, Math.min(TOWER_SOMMET.floor, floor));
@@ -780,12 +780,15 @@ function getTowerFloorConfig(floor) {
   const themes = ['wind', 'water', 'fire', 'light', 'dark'];
   const elem = themes[Math.floor((f - 1) / 5) % themes.length];
   const spdBonus = Math.floor(f * 0.45);
+  const mult = multTour(f);
+  // PV totaux de l'étage (affichage) : PV de base des monstres × multiplicateur
+  const pvDe = vagues => Math.round(vagues.flat().reduce((s, t) => s + t.hp, 0) * mult);
 
   if (f === TOWER_SOMMET.floor) {
+    const bosses = [Object.values(TOWER_BOSSES).map(t => ({ ...t, hp: Math.round(t.hp * TOWER_SOMMET.hpMult) }))];
     return {
-      floor: f, elem: TOWER_SOMMET.elem, isBoss: true, summit: true, spdBonus,
-      pv: Math.round(pvTour(f) * TOWER_SOMMET.pvMult),
-      waves: [Object.values(TOWER_BOSSES).map(t => ({ ...t }))], gold: 70 + f * 22, xp: 40 + f * 12, milestone: null
+      floor: f, elem: TOWER_SOMMET.elem, isBoss: true, summit: true, spdBonus, mult, pv: pvDe(bosses),
+      waves: bosses, gold: 70 + f * 22, xp: 40 + f * 12, milestone: null
     };
   }
   const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate,
@@ -807,7 +810,8 @@ function getTowerFloorConfig(floor) {
     floor: f,
     elem,
     isBoss,
-    pv: pvTour(f),
+    mult,
+    pv: pvDe([wave1, wave2]),
     spdBonus,
     summit: false,
     waves: [wave1, wave2],
@@ -833,7 +837,7 @@ const MISSIONS_DEF = [
   { id: 'm_wins_20', icon: '⚔️', title: 'Vétéran des arènes', desc: 'Remporter 20 combats', target: 20,
     progress: (s) => s.totalWins || 0,
     reward: { gold: 400, boosters: 2 } },
-  { id: 'm_story_z1', icon: '🗺️', title: 'Gardien de la Forêt', desc: 'Terminer le Chapitre 1 (Normal)', target: 1,
+  { id: 'm_story_z1', icon: '🗺️', title: 'Gardien de la Forêt', desc: 'Terminer le Chapitre 3 (Normal)', target: 1,
     progress: (s) => s.storyCleared?.normal_z1_3 ? 1 : 0,
     reward: { gold: 300, boosters: 2 } },
   { id: 'm_story_z4', icon: '🏴', title: 'Chasseur chassé', desc: 'Terminer le Chapitre 4 (Normal)', target: 1,
