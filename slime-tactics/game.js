@@ -1371,6 +1371,7 @@ function renderDeckAndCollection() {
         <div class="card-role">${data.role} • Nv.${inst.level} • Skill +${inst.skillLvl}/5</div>
         <div class="xp-mini-bar" title="XP: ${inst.xp || 0}/${xpNeededFor(inst.level)}"><div class="xp-mini-fill" style="width:${xpPct}%"></div></div>
         <div class="card-passive"><b>Passif :</b> ${data.passive.desc}</div>
+        ${sortsHtml(data)}
         <div class="card-stats">
           <div>❤️ ${st.hp}</div><div>⚔️ ${st.atk}</div>
           <div>🛡️ ${st.def}</div><div>⚡ ${st.spd}</div>
@@ -2447,6 +2448,22 @@ function skillKind(s) {
   if (s.mult > 0) return s.type === 'aoe' ? 'aoe' : 'attack';
   if (s.debuff) return 'debuff';
   return 'buff';
+}
+
+// Sorts d'un slime (équipe et invocation) : detail = description complète, sinon nom et type seulement.
+// Même source que le combat (s.name, s.desc, skillKind) : les textes ne peuvent pas diverger.
+function sortsHtml(data, detail = true) {
+  const lignes = data.skills.map((s, idx) => {
+    const kind = skillKind(s);
+    const info = SKILL_KINDS[kind];
+    const malus = (kind === 'attack' || kind === 'aoe') && s.debuff ? ' + MALUS' : '';
+    return `
+      <div class="sort-row" data-kind="${kind}">
+        <div class="sort-titre"><span class="sort-ico">${info.icon}</span><span>S${idx + 1} • ${s.name}</span><span class="sort-tag">${info.label}${malus}</span></div>
+        ${detail ? `<div class="sort-desc">${s.desc}</div>` : ''}
+      </div>`;
+  }).join('');
+  return `<div class="card-sorts" onclick="event.stopPropagation()">${lignes}</div>`;
 }
 
 function renderArena() {

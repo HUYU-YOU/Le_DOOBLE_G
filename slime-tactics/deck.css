@@ -15,7 +15,7 @@
 #collection-grid .card-name { font-size:.68rem !important; line-height:1.15; text-align:center; }
 #collection-grid .card-role { font-size:.58rem !important; text-align:center; }
 #collection-grid .card-elem, #collection-grid .card-stars { font-size:.55rem !important; }
-#collection-grid .card:not(.ouverte) :is(.xp-mini-bar, .card-passive, .card-stats, .card-actions) { display:none !important; }
+#collection-grid .card:not(.ouverte) :is(.xp-mini-bar, .card-passive, .card-sorts, .card-stats, .card-actions) { display:none !important; }
 #collection-grid .card.in-deck { outline:3px solid #4ade80; }
 #collection-grid .card.ouverte { grid-column:1 / -1; }
 .btn-gerer { display:block; width:100%; margin-top:5px; padding:4px; border-radius:8px; cursor:pointer;
