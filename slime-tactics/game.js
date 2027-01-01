@@ -227,8 +227,7 @@ function defaultState() {
     legendPieces: 0,
     royalJelly: 1,     // 1 Gelée Royale offerte
     xpPotion: 2,       // 2 Potions d'XP offertes
-    dust: 0,           // Petites poussières d'étoile (uniquement via les Halls)
-    dustGrosse: 0,     // Grosses poussières d'étoile (uniquement via les Halls, étage 3+)
+    pouss: { petite: { fire: 0, water: 0, wind: 0, light: 0, dark: 0 }, grosse: { fire: 0, water: 0, wind: 0, light: 0, dark: 0 } }, // Poussières d'étoile par élément (Halls)
     pity5: 0,
     achatsPartie: 0,   // achats à la boutique dans cette partie : un seul, ensuite la boutique ferme
     totalSummons: 0,
@@ -269,8 +268,14 @@ function sanitizeState(s) {
   s.legendPieces = num(s.legendPieces, 0);
   s.royalJelly = num(s.royalJelly, 1);
   s.xpPotion = num(s.xpPotion, 2);
-  s.dust = num(s.dust, 0);
-  s.dustGrosse = num(s.dustGrosse, 0);
+  // Poussières d'étoile par élément (petite / grosse). Les anciennes poussières, sans élément, sont réparties à parts égales.
+  const ELEMS_POUSS = ['fire', 'water', 'wind', 'light', 'dark'];
+  const parElem = (src, legacy) => Object.fromEntries(ELEMS_POUSS.map(k => [k, num((src || {})[k], 0) + legacy]));
+  const partP = Number.isFinite(s.dust) ? Math.floor(s.dust / ELEMS_POUSS.length) : 0;
+  const partG = Number.isFinite(s.dustGrosse) ? Math.floor(s.dustGrosse / ELEMS_POUSS.length) : 0;
+  s.pouss = { petite: parElem((s.pouss || {}).petite, partP), grosse: parElem((s.pouss || {}).grosse, partG) };
+  delete s.dust;
+  delete s.dustGrosse;
   s.pity5 = num(s.pity5, 0);
   s.achatsPartie = num(s.achatsPartie, 0);
   s.totalSummons = num(s.totalSummons, 0);
@@ -1255,33 +1260,40 @@ function levelUp(uid) {
   renderDeckAndCollection();
 }
 
-// Poussières d'étoile : seulement dans les Halls d'Éveil (catégorie 'hall').
-// Petite : 1 à 4 par victoire selon l'étage. Grosse : à partir de l'étage 3, 40 % de chance par victoire.
+// Chaque Hall d'Éveil donne la poussière de son élément : petite (1 à 4 par victoire selon l'étage)
+// et grosse (à partir de l'étage 3, 40 % de chance par victoire).
+const ELEM_EMOJI = { fire: '🔥', wind: '🍃', water: '💧', light: '✨', dark: '🌑' };
 function grantHallDust(d, floor) {
-  if (!d || d.category !== 'hall') return { petite: 0, grosse: 0 };
+  if (!d || d.category !== 'hall') return { elem: null, petite: 0, grosse: 0 };
   const petite = 1 + Math.floor(floor / 3);
   const grosse = floor >= 3 && Math.random() < 0.4 ? 1 : 0;
-  state.dust = (state.dust || 0) + petite;
-  state.dustGrosse = (state.dustGrosse || 0) + grosse;
-  return { petite, grosse };
+  state.pouss.petite[d.elem] = (state.pouss.petite[d.elem] || 0) + petite;
+  state.pouss.grosse[d.elem] = (state.pouss.grosse[d.elem] || 0) + grosse;
+  return { elem: d.elem, petite, grosse };
 }
 
-// Montée d'étoile selon l'étoile de départ : 3→4 = petites, 4→5 = mélange, 5→6 = grosses (très cher).
+// Montée d'étoile : poussières de l'élément du slime. 3→4 = petites, 4→5 = mélange, 5→6 = grosses (très cher).
 function starUpCost(inst) {
-  if (inst.stars >= 5) return { gold: 5000, royal: 6, dust: 0, grosse: 6 };
-  if (inst.stars === 4) return { gold: 800, royal: 0, dust: 3, grosse: 2 };
-  return { gold: 600, royal: 0, dust: 5, grosse: 0 };
+  const elem = getSlimeData(inst.id).elem;
+  if (inst.stars >= 5) return { elem, gold: 5000, royal: 6, petite: 0, grosse: 6 };
+  if (inst.stars === 4) return { elem, gold: 800, royal: 0, petite: 3, grosse: 2 };
+  return { elem, gold: 600, royal: 0, petite: 5, grosse: 0 };
+}
+
+// Le slime a-t-il assez de poussières de son élément ?
+function poussieresOk(cost) {
+  return (state.pouss.petite[cost.elem] || 0) >= cost.petite && (state.pouss.grosse[cost.elem] || 0) >= cost.grosse;
 }
 
 function evolveUnit(uid) {
   const inst = state.collection.find(c => c.uid === uid);
   if (!inst || inst.stars >= 6) return;
   const cost = starUpCost(inst);
-  if (state.gold < cost.gold || (state.royalJelly || 0) < cost.royal || (state.dust || 0) < cost.dust || (state.dustGrosse || 0) < cost.grosse) return;
+  if (state.gold < cost.gold || (state.royalJelly || 0) < cost.royal || !poussieresOk(cost)) return;
   state.gold -= cost.gold;
   state.royalJelly = (state.royalJelly || 0) - cost.royal;
-  state.dust = (state.dust || 0) - cost.dust;
-  state.dustGrosse = (state.dustGrosse || 0) - cost.grosse;
+  state.pouss.petite[cost.elem] -= cost.petite;
+  state.pouss.grosse[cost.elem] -= cost.grosse;
   inst.stars++;
   playSound('reward');
   saveState();
@@ -1305,9 +1317,8 @@ function renderDeckAndCollection() {
   document.getElementById('deck-power').textContent = totalPower;
 
   document.getElementById('essences-bar').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
-    `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0}</div>`
-  ).join('') + `<div class="ess-pill" style="color:#f0abfc;" title="Petite poussière d'étoile (Halls)">💫 ${state.dust || 0}</div>`
-    + `<div class="ess-pill" style="color:#fde68a;" title="Grosse poussière d'étoile (Halls, étage 3+)">🌠 ${state.dustGrosse || 0}</div>`;
+    `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0} · 💫${state.pouss.petite[k] || 0} · 🌠${state.pouss.grosse[k] || 0}</div>`
+  ).join('');
 
   const slotsEl = document.getElementById('deck-slots');
   slotsEl.innerHTML = '';
@@ -1343,7 +1354,7 @@ function renderDeckAndCollection() {
     const inDeck = state.deck.includes(inst.uid);
     const lvlCost = inst.level * 40;
     const evolveCost = starUpCost(inst);
-    const canEvolve = state.gold >= evolveCost.gold && (state.royalJelly || 0) >= evolveCost.royal && (state.dust || 0) >= evolveCost.dust && (state.dustGrosse || 0) >= evolveCost.grosse;
+    const canEvolve = state.gold >= evolveCost.gold && (state.royalJelly || 0) >= evolveCost.royal && poussieresOk(evolveCost);
     const hasFood = inst.skillLvl < 5 && !!findSkillUpFood(inst);
     const awCost = AWAKEN_COST[data.stars] || 15;
     const canAwaken = !inst.awakened && (state.essences[data.elem] || 0) >= awCost;
@@ -1365,7 +1376,7 @@ function renderDeckAndCollection() {
         <div class="card-actions">
           <button class="btn btn-sm ${inDeck ? 'btn-red' : 'btn-green'}" onclick="toggleDeck('${inst.uid}')">${inDeck ? 'Retirer' : '+ Deck'}</button>
           <button class="btn btn-sm" onclick="levelUp('${inst.uid}')" ${state.gold < lvlCost ? 'disabled' : ''}>+Nv (${lvlCost}🟡)</button>
-          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${canEvolve ? '' : 'disabled'}>+★ (${evolveCost.gold}🟡${evolveCost.royal ? ' + ' + evolveCost.royal + '👑' : ''}${evolveCost.dust ? ' + ' + evolveCost.dust + '💫' : ''}${evolveCost.grosse ? ' + ' + evolveCost.grosse + '🌠' : ''})</button>` : ''}
+          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${canEvolve ? '' : 'disabled'}>+★ (${evolveCost.gold}🟡${evolveCost.royal ? ' + ' + evolveCost.royal + '👑' : ''}${evolveCost.petite ? ' + ' + evolveCost.petite + '💫' : ''}${evolveCost.grosse ? ' + ' + evolveCost.grosse + '🌠' : ''} ${ELEM_EMOJI[evolveCost.elem]})</button>` : ''}
           ${!inst.awakened ? `<button class="btn btn-sm" style="background:#9333ea;" onclick="awakenUnit('${inst.uid}')" ${!canAwaken ? 'disabled' : ''}>✨ Éveil (${awCost})</button>` : ''}
           ${hasFood ? `<button class="btn btn-sm" style="background:#7e22ce;" onclick="skillUpUnit('${inst.uid}')">⚡ Skill-Up</button>` : ''}
           ${inst.skillLvl < 5 && state.royalJelly > 0 ? `<button class="btn btn-sm btn-royal" onclick="useRoyalJelly('${inst.uid}')" title="Gelée Royale (+1 Skill)">👑</button>` : ''}
@@ -2262,8 +2273,8 @@ function endBattle(win) {
       }
 
       const poussiere = grantHallDust(d, battle.floor);
-      if (poussiere.petite) chips.push(`💫 +${poussiere.petite} Petite poussière`);
-      if (poussiere.grosse) chips.push(`🌠 +${poussiere.grosse} Grosse poussière`);
+      if (poussiere.petite) chips.push(`💫 +${poussiere.petite} petite poussière (${ELEMENTS[poussiere.elem].name})`);
+      if (poussiere.grosse) chips.push(`🌠 +${poussiere.grosse} grosse poussière (${ELEMENTS[poussiere.elem].name})`);
 
       // Petit bonus de fragments en donjon élevé
       if (Math.random() < 0.25) {
