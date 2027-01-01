@@ -1214,11 +1214,11 @@ function awakenUnit(uid) {
   }
   state.essences[data.elem] -= cost;
   inst.awakened = true;
-  triggerScreenFlash('flash-purple');
-  playSound('summon4');
-  showToast('✨', 'Éveil réussi !', `${data.name} rayonne d'une aura violette !`);
   saveState();
   renderDeckAndCollection();
+  const fin = () => showToast('✨', 'Éveil réussi !', `${data.name} rayonne d'une aura violette !`);
+  if (window.playEveilFx) playEveilFx(data, fin); // animation plein écran (eveil_fx.js), puis le toast
+  else { triggerScreenFlash('flash-purple'); playSound('summon4'); fin(); }
 }
 
 function toggleDeck(uid) {
@@ -1770,6 +1770,7 @@ function logMsg(txt) {
 function toggleAuto() {
   battle.auto = !battle.auto;
   document.getElementById('btn-auto').textContent = `🤖 Auto : ${battle.auto ? 'ON' : 'OFF'}`;
+  statutFocusAuto();
   if (battle.active && battle.auto && battle.turnUnit && battle.turnUnit.side === 'ally') runAI(battle.turnUnit);
 }
 
@@ -1843,6 +1844,7 @@ function nextTurn(forcedActor = null) {
   }
 
   if (!aliveEnemies.some(e => e.bid === battle.targetId)) battle.targetId = aliveEnemies[0].bid;
+  if (battle.focusId && !aliveEnemies.some(e => e.bid === battle.focusId)) battle.focusId = null; // l'ennemi focus est tombé
   renderArena();
 
   if (startOfTurnEffects(actor)) {
@@ -1858,6 +1860,7 @@ function nextTurn(forcedActor = null) {
     return;
   }
 
+  if (battle.auto && actor.side === 'ally') statutFocusAuto();
   if (actor.side === 'enemy' || battle.auto) {
     battle.timer = setTimeout(() => runAI(actor), 390 / battle.speed);
   } else {
@@ -1901,8 +1904,11 @@ function runAI(actor) {
   const opponents = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
   const taunter = actor.side === 'ally' ? battle.enemies.find(e => e.hp > 0 && e.statuses.taunt) : null;
   const boss = actor.side === 'ally' ? battle.enemies.find(e => e.isBoss && e.hp > 0) : null;
+  // Focus du joueur (mode Auto) : les alliés visent cet ennemi, sauf provocation ou cible aléatoire
+  const focused = actor.side === 'ally' && battle.auto ? opponents.find(u => u.bid === battle.focusId) : null;
   let target;
   if (taunter) target = taunter;
+  else if (focused && !skill.targetRandom) target = focused;
   else if (skill.targetRandom) target = opponents[Math.floor(Math.random() * opponents.length)];
   else if (actor.data.passive.id === 'hunter_eye') target = [...opponents].sort((a, b) => a.hp - b.hp)[0];
   else target = boss || [...opponents].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -2234,7 +2240,29 @@ function endBattle(win) {
   box.style.display = 'block';
 }
 
-function selectTarget(bid) { battle.targetId = bid; renderArena(); }
+// Sélection : en manuel, la cible = le focus. En Auto, toucher un ennemi le focus (re-toucher relâche).
+function selectTarget(bid) {
+  battle.targetId = bid;
+  battle.focusId = battle.auto ? (battle.focusId === bid ? null : bid) : bid;
+  statutFocusAuto();
+  renderArena();
+}
+
+// Ligne de statut en mode Auto : nomme l'ennemi focus, ou dit comment en choisir un
+function statutFocusAuto() {
+  const el = document.getElementById('battle-status');
+  if (!el) return;
+  if (!battle.auto) {
+    if (el.textContent.startsWith('🤖')) {
+      el.textContent = battle.turnUnit && battle.turnUnit.side === 'ally' ? `⚔️ C'est au tour de ${battle.turnUnit.name} !` : '';
+    }
+    return;
+  }
+  const f = (battle.enemies || []).find(e => e.bid === battle.focusId && e.hp > 0);
+  el.textContent = f
+    ? `🤖 Auto · 🎯 Focus : ${f.name} (re-touche pour relâcher)`
+    : '🤖 Auto · touche un ennemi pour le focus';
+}
 
 // Code couleur des cases de compétence : type d'effet principal (affiché sur la case et dans la légende)
 const SKILL_KINDS = {
@@ -2262,7 +2290,7 @@ function renderArena() {
     const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     const atbPct = Math.min(100, Math.round(u.atb));
     const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
-    const isTarget = isEnemy && battle.targetId === u.bid && u.hp > 0;
+    const isTarget = isEnemy && (battle.auto ? battle.focusId : battle.targetId) === u.bid && u.hp > 0;
     const shieldBadge = u.shield > 0 ? `<span class="badge b-buff">🛡️ ${u.shield}</span>` : '';
     const badges = shieldBadge + Object.entries(u.statuses).map(([k, dur]) =>
       `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label} (${dur})</span>`

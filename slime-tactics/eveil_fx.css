@@ -1,0 +1,84 @@
+/* ÉVEIL : animation plein écran (voir eveil_fx.js) */
+#eveil-fx {
+  --stage: min(66vw, 318px);
+  position: fixed; inset: 0; z-index: 10000; overflow: hidden;
+  background: radial-gradient(ellipse 85% 70% at 50% 44%, rgba(124, 38, 190, 0.6) 0%, rgba(40, 12, 70, 0.9) 45%, rgba(8, 3, 16, 0) 85%), #07030f;
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  animation: efIn 0.25s ease-out both;
+}
+#eveil-fx.ef-out { animation: efOut 0.42s ease-in both; }
+#eveil-fx .ef-box { position: absolute; inset: 0; will-change: transform; }
+#eveil-fx .ef-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#eveil-fx .ef-stage {
+  position: absolute; left: 50%; top: 44%;
+  width: var(--stage); height: var(--stage);
+  transform: translate(-50%, -50%);
+}
+#eveil-fx .ef-halo {
+  position: absolute; inset: -30%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--ef-col) 0%, transparent 62%);
+  mix-blend-mode: screen; opacity: 0;
+  animation: efHalo 1.15s ease-in both, efPulse 1.6s ease-in-out 2.2s infinite;
+}
+#eveil-fx .ef-gem { position: absolute; inset: 0; }
+#eveil-fx .ef-base { animation: efBase 1.15s cubic-bezier(0.3, 0.8, 0.35, 1) both; }
+#eveil-fx .ef-awk {
+  opacity: 0;
+  animation: efAwk 1s cubic-bezier(0.2, 0.85, 0.25, 1) 1.1s both, efFloat 2.6s ease-in-out 2.1s infinite;
+}
+#eveil-fx .ef-awk .gem-frame { filter: drop-shadow(0 0 16px var(--ef-col)) drop-shadow(0 0 36px #e879f9); }
+#eveil-fx .ef-text {
+  position: absolute; left: 0; right: 0;
+  top: calc(44% + var(--stage) / 2 + 10px);
+  text-align: center; pointer-events: none;
+}
+#eveil-fx .ef-title {
+  font: 900 clamp(2.6rem, 13vw, 5.2rem) / 1 'Cinzel', Georgia, serif;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fffbe6 0%, #fde047 30%, #f0abfc 65%, #a855f7 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 16px rgba(232, 121, 249, 0.95)) drop-shadow(0 4px 0 #3b0764);
+  opacity: 0; animation: efSlam 0.62s cubic-bezier(0.15, 1.45, 0.35, 1) 1.18s both;
+}
+#eveil-fx .ef-name {
+  margin-top: 10px; font: 900 1.25rem 'Nunito', system-ui, sans-serif; color: #fff;
+  text-shadow: 0 0 14px var(--ef-col), 0 2px 0 #000;
+  opacity: 0; animation: efUp 0.5s ease-out 1.6s both;
+}
+#eveil-fx .ef-skip {
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  text-align: center; color: rgba(255, 255, 255, 0.5);
+  font: 700 0.8rem 'Nunito', system-ui, sans-serif;
+  pointer-events: none; opacity: 0; animation: efUp 0.4s ease-out 1s both;
+}
+
+@keyframes efIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes efOut { to { opacity: 0; transform: scale(1.06); } }
+@keyframes efHalo { from { opacity: 0; transform: scale(0.4); } to { opacity: 0.55; transform: scale(1); } }
+@keyframes efPulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.08); } }
+/* Le Slime de base : il apparaît, se charge (éclat, teinte qui tourne) puis explose */
+@keyframes efBase {
+  0%   { opacity: 0; transform: scale(0.15) rotate(-25deg); }
+  18%  { opacity: 1; transform: scale(1.1) rotate(6deg); }
+  30%  { transform: scale(0.96) rotate(-2deg); }
+  46%  { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  78%  { transform: scale(1.1); filter: brightness(2.2) saturate(1.5) hue-rotate(80deg); }
+  92%  { transform: scale(1.16); filter: brightness(3.2) hue-rotate(160deg); }
+  100% { opacity: 0; transform: scale(2.2); filter: brightness(5) blur(10px); }
+}
+/* Le Slime éveillé : il tourne en entrant, rebondit, puis se pose */
+@keyframes efAwk {
+  0%   { opacity: 0; transform: scale(0) rotate(-540deg); filter: brightness(4) blur(8px); }
+  40%  { opacity: 1; transform: scale(1.3) rotate(-30deg); filter: brightness(2.4); }
+  58%  { transform: scale(0.88) rotate(8deg); filter: brightness(1.3); }
+  76%  { transform: scale(1.06) rotate(-4deg); filter: brightness(1.05); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: none; }
+}
+@keyframes efFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8px) scale(1.02, 0.98); } }
+@keyframes efSlam {
+  0%   { opacity: 0; transform: scale(3.4) rotate(-7deg); letter-spacing: 0.35em; }
+  55%  { opacity: 1; transform: scale(0.9) rotate(1.5deg); letter-spacing: 0.06em; }
+  75%  { transform: scale(1.04) rotate(-0.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes efUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
