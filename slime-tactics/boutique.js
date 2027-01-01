@@ -14,8 +14,6 @@
   ];
 
   const copiesDe = id => state.collection.filter(c => c.id === id).length;
-  // Un seul achat par partie : une fois fait, la boutique ferme pour le reste de la partie
-  const boutiqueFermee = () => !!state && (state.achatsPartie || 0) >= 1;
 
   // Copie sacrifiable : même carte, hors équipe, la plus faible d'abord (la meilleure reste)
   function doublonDe(id, sauf) {
@@ -51,13 +49,12 @@
 
   function acheter(id) {
     const o = OBJETS.find(x => x.id === id);
-    if (!o || boutiqueFermee() || (state.jetons || 0) < o.prix) return;
+    if (!o || (state.jetons || 0) < o.prix) return;
     state.jetons -= o.prix;
     state.achatsPartie = (state.achatsPartie || 0) + 1;
     const morceaux = grantRewardBundle(o.gain);
     playSound('reward');
     showToast(o.icone, `Acheté : ${o.nom}`, morceaux.join(' · '));
-    if (boutiqueFermee()) showToast('🔒', 'Boutique fermée', 'Un seul achat par partie. Nouvelle partie pour la rouvrir.');
     updateHeader();
     rafraichir();
   }
@@ -104,18 +101,16 @@
     const zone = document.getElementById('bq-boutique');
     if (!zone) return;
     const jetons = state.jetons || 0;
-    const ferme = boutiqueFermee();
     zone.innerHTML = `
       <div class="bq-tete"><h2>🛒 Boutique</h2><span class="bq-jetons">🪙 <b>${jetons}</b> jetons</span></div>
-      <p class="bq-aide">Les jetons ne se gagnent plus : ils servent à acheter les objets, un seul achat par partie.</p>
+      <p class="bq-aide">Les jetons ne se gagnent plus : ils servent à acheter les objets.</p>
       <h3 class="bq-titre">Objets</h3>
-      ${ferme ? '<p class="bq-aide">Achat déjà fait cette partie : les objets rouvrent à la prochaine partie.</p>' : ''}
       <div class="bq-grille">${OBJETS.map(o => `
           <div class="bq-tuile">
             <div class="bq-icone">${o.icone}</div>
             <div class="bq-nom">${o.nom}</div>
             <div class="bq-sous">${o.desc}</div>
-            <button type="button" class="bq-b" ${ferme || jetons < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">🪙 ${o.prix}</button>
+            <button type="button" class="bq-b" ${jetons < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">🪙 ${o.prix}</button>
           </div>`).join('')}</div>`;
   }
 
