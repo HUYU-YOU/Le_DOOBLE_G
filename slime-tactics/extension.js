@@ -262,5 +262,5 @@
     playSound('click'); saveState(); renderDeckAndCollection();
   };
   document.querySelector('.altar-header p').textContent =
-    'Mystique / Élémentaire / L&D : 3★ (91,5 %) • 4★ (8 %) • 5★ (0,5 %) | Légendaire : 4★ (92 %) • 5★ (8 %)';
+    'Mystique / Élémentaire / L&D : 3★ (89,5 %) • 4★ (10 %) • 5★ (0,5 %) | Légendaire : 4★ (92 %) • 5★ (8 %)';
 })();
