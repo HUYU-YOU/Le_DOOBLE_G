@@ -207,14 +207,25 @@
       carte.querySelector('.stage-body').appendChild(bouton('👁 Aperçu', () => apercu(zone, i)));
     });
     panneau.innerHTML = '';
-    panneau.appendChild(bouton(`♾️ Survie (record : ${state.survieRecord || 0})`, survie, 'btn-gold'));
-    panneau.appendChild(bouton('🔁 Survie ×5', () => survieBoucle(5), 'btn-green'));
-    panneau.appendChild(bouton('🔁 Survie ×10', () => survieBoucle(10), 'btn-green'));
-    if (!state.storyCleared.normal_z5_4) panneau.appendChild(bouton('🔒 Run élémentaire (finis le 5-4)', () => {}));
-    else if (state.run) panneau.append(
+    // Survie et Runs sont repliés sous un bouton : le panneau reste petit et la carte reste visible
+    const tete = bouton('', () => {
+      const ouvert = panneau.classList.toggle('modes-ouverts');
+      tete.textContent = `♾️ Survie & Runs ${ouvert ? '▴' : '▾'}`;
+      window.dispatchEvent(new Event('resize')); // recale la marge de la carte sous le panneau
+    }, 'btn-glass');
+    tete.textContent = `♾️ Survie & Runs ${panneau.classList.contains('modes-ouverts') ? '▴' : '▾'}`;
+    tete.classList.add('modes-tete');
+    const grille = document.createElement('div');
+    grille.className = 'modes-grille';
+    grille.appendChild(bouton(`♾️ Survie (record : ${state.survieRecord || 0})`, survie, 'btn-gold'));
+    grille.appendChild(bouton('🔁 Survie ×5', () => survieBoucle(5), 'btn-green'));
+    grille.appendChild(bouton('🔁 Survie ×10', () => survieBoucle(10), 'btn-green'));
+    if (!state.storyCleared.normal_z5_4) grille.appendChild(bouton('🔒 Run élémentaire (finis le 5-4)', () => {})).classList.add('pleine');
+    else if (state.run) grille.append(
       bouton(`▶ Run ${ELEMENTS[state.run.elem].name} ${state.run.i + 1}/${liste.length}`, combatRun, 'btn-green'),
       bouton('Abandonner', () => { state.run = null; saveState(); renderStoryTab(); }));
-    else Object.entries(ELEMENTS).forEach(([k, el]) => panneau.appendChild(bouton(`Run ${el.name}`, () => choisirRun(k))));
+    else Object.entries(ELEMENTS).forEach(([k, el]) => grille.appendChild(bouton(`Run ${el.name}`, () => choisirRun(k))));
+    panneau.append(tete, grille);
   };
 
   /* ---------- Deck : équipe auto, decks enregistrés, doublons ---------- */
