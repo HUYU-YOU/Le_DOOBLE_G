@@ -162,6 +162,16 @@ const ARCHETYPES = {
               { name: 'Supernova', cd: 4, type: 'aoe', mult: 1.6, strip: true, desc: 'Strip + Dégâts massifs de zone.' } ] }
 };
 
+// Archétype des poissons venin (4★) : dégâts sur la durée en % des PV max via le statut VENIN.
+ARCHETYPES.poison = {
+  passive: { id: 'peau_toxique', name: 'Peau Toxique', desc: 'Empoisonne l’attaquant (1 pile, 2 tours) quand il la frappe.' },
+  skills: [
+    { name: 'Piqûre', cd: 0, type: 'single', mult: 0.9, debuff: { id: 'venin', dur: 3, chance: 0.9 }, desc: '90 % de VENIN (1 pile).' },
+    { name: 'Dard Toxique', cd: 2, type: 'single', mult: 1.0, debuff: { id: 'venin', dur: 3, chance: 1, piles: 2 }, desc: '2 piles de VENIN.' },
+    { name: 'Marée Toxique', cd: 4, type: 'aoe', mult: 0.6, debuff: { id: 'venin', dur: 3, chance: 0.9 }, desc: 'Zone : 90 % de VENIN (1 pile) sur chaque ennemi.' } ]
+};
+
+
 function makeUnique(family, name, elem, stars, role, archKey, hp, atk, def, spd) {
   const a = ARCHETYPES[archKey];
   return {
@@ -214,6 +224,9 @@ const UNIQUE_4_5_STARS = [
   makeUnique('pecheur', 'Slime Pêcheur', 'water', 4, 'Strip Filet', 'strip', 1010, 126, 104, 110),
   makeUnique('patineuse', 'Slime Patineuse', 'water', 4, 'Exécuteur Glisse', 'exec', 920, 154, 90, 115),
   makeUnique('grenouille', 'Slime Grenouille', 'water', 4, 'Tank Marais', 'tank', 1200, 104, 124, 104),
+  makeUnique('poisson_pierre', 'Slime Poisson-Pierre', 'water', 4, 'DoT Venin', 'poison', 1080, 124, 110, 106),
+  makeUnique('rascasse', 'Slime Rascasse', 'water', 4, 'DoT Venin Rapide', 'poison', 1010, 136, 98, 110),
+  makeUnique('murene', 'Slime Murène', 'water', 4, 'DoT Venin Tenace', 'poison', 1120, 118, 104, 104),
   makeUnique('kraken', 'Slime Kraken', 'water', 5, 'Bruiser Abyssal', 'tank', 1320, 156, 132, 106),
   makeUnique('poseidon', 'Slime Poséidon', 'water', 5, 'Roi des Mers', 'strip', 1220, 162, 120, 110),
 
@@ -300,6 +313,9 @@ const UNIQUE_4_5_STARS = [
   makeUnique('capitaine_nautile', 'Slime Capitaine Nautile', 'water', 5, 'Tank Capitaine / Boost DEF', 'tank', 1300, 118, 130, 104),
   makeUnique('morse_viking', 'Slime Morse Viking', 'water', 5, 'Bruiser Bouclier / Boost DEF', 'bruiser', 1230, 158, 120, 108),
   makeUnique('koi_torii', 'Slime Koï Torii', 'water', 5, 'Contrôle Anti-Sorts', 'control', 1240, 128, 118, 112),
+  makeUnique('poisson_lion', 'Slime Poisson-Lion', 'water', 5, 'DoT Zone / Venin', 'poison', 1260, 150, 118, 108),
+  makeUnique('baudroie', 'Slime Baudroie', 'water', 5, 'DoT Amorce / Drain', 'poison', 1200, 156, 112, 112),
+  makeUnique('poisson_globe', 'Slime Poisson-Globe', 'water', 5, 'Tank Toxique', 'poison', 1320, 122, 132, 102),
   makeUnique('genie', 'Slime Génie', 'wind', 5, 'Booster Lampe', 'booster', 1120, 140, 108, 120),
   makeUnique('ninja_faucon', 'Slime Ninja Faucon', 'wind', 5, 'Crit Anti-Soin', 'crit', 1060, 170, 104, 116),
   makeUnique('grue_origami', 'Slime Grue Origami', 'wind', 5, 'Healer Origami', 'healer', 1250, 104, 124, 110),
@@ -351,7 +367,9 @@ const PASSIFS_MOTEUR = {
   quartz_reflect: { id: 'quartz_reflect', name: 'Épines Vives', desc: 'Renvoie 10% des dégâts subis à l’attaquant.' },
   reaper:         { id: 'reaper', name: 'Moisson', desc: '+50% ATB quand il élimine un ennemi.' },
   shadow_step:    { id: 'shadow_step', name: 'Réflexe', desc: '+15% ATB quand touché.' },
-  corrosive:      { id: 'corrosive', name: 'Gelée Corrosive', desc: '+15% chance sur ses debuffs.' }
+  corrosive:      { id: 'corrosive', name: 'Gelée Corrosive', desc: '+15% chance sur ses debuffs.' },
+  peau_toxique: { id: 'peau_toxique', name: 'Peau Toxique', desc: 'Empoisonne l’attaquant (1 pile, 2 tours) quand il la frappe.' },
+  ouverture_venimeuse: { id: 'ouverture_venimeuse', name: 'Dard d’Ouverture', desc: 'Empoisonne tous les ennemis (1 pile, 3 tours) au début de chaque vague.' }
 };
 
 const KITS_5_STARS = {
@@ -499,7 +517,20 @@ const KITS_5_STARS = {
   devoreur_dark: { passive: 'corrosive', skills: [
     { name: 'Dissipation', cd: 0, type: 'single', mult: 1.0, strip: true, desc: 'Retire les buffs de la cible.' },
     { name: 'Brèche', cd: 2, type: 'single', mult: 1.4, debuff: { id: 'defBreak', dur: 2, chance: 0.5 }, desc: '50 % Break Def.' },
-    { name: 'Vide Silencieux', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE (2 tours).' } ] }
+    { name: 'Vide Silencieux', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE (2 tours).' } ] },
+  // EAU : poissons venin (5★). Chacun a son propre kit.
+  poisson_lion_water: { passive: 'peau_toxique', skills: [
+    { name: 'Piqûre Lion', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'venin', dur: 3, chance: 1 }, desc: 'Frappe + 1 pile de VENIN (3 tours).' },
+    { name: 'Éventail Venimeux', cd: 2, type: 'aoe', mult: 0.7, debuff: { id: 'venin', dur: 3, chance: 0.9 }, desc: 'Zone + 1 pile de VENIN (90 %) sur chaque ennemi.' },
+    { name: 'Marée Toxique', cd: 4, type: 'aoe', mult: 0.9, debuff: { id: 'venin', dur: 3, chance: 1, piles: 2 }, desc: 'Zone + 2 piles de VENIN sur chaque ennemi.' } ] },
+  baudroie_water: { passive: 'ouverture_venimeuse', skills: [
+    { name: 'Leurre', cd: 0, type: 'single', mult: 0.9, debuff: { id: 'venin', dur: 3, chance: 0.85 }, desc: '85 % de VENIN (1 pile).' },
+    { name: 'Appât Mortel', cd: 2, type: 'single', mult: 1.2, atbDrain: 30, debuff: { id: 'venin', dur: 3, chance: 1, piles: 2 }, desc: '2 piles de VENIN + draine 30 % de l’ATB.' },
+    { name: 'Gouffre Toxique', cd: 4, type: 'aoe', mult: 0.6, debuff: { id: 'venin', dur: 3, chance: 0.9, piles: 2 }, desc: 'Zone + 2 piles de VENIN (90 %).' } ] },
+  poisson_globe_water: { passive: 'corrosive', skills: [
+    { name: 'Pointe Toxique', cd: 0, type: 'single', mult: 1.05, debuff: { id: 'venin', dur: 3, chance: 0.7 }, desc: '70 % de VENIN (1 pile).' },
+    { name: 'Gonflement', cd: 2, type: 'self', buff: { id: 'defUp', dur: 2 }, desc: 'Se gonfle : DEF +50 % (2 tours).' },
+    { name: 'Explosion Toxique', cd: 4, type: 'aoe', mult: 1.1, debuff: { id: 'venin', dur: 3, chance: 0.9, piles: 2 }, desc: 'Zone + 2 piles de VENIN (90 %).' } ] }
 };
 
 // Chaque 5★ reçoit son kit ; les 4★ et 3★ gardent leur archétype.

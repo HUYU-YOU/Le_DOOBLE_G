@@ -1589,6 +1589,10 @@ function sellRune(rid) {
 // ==========================================
 // 14. MOTEUR DE COMBAT (HISTOIRE / DONJONS / TOUR)
 // ==========================================
+// Venin : dégâts sur la durée en % des PV max, par pile, à chaque tour de l'unité empoisonnée (3 piles max).
+const VENIN_PAR_PILE = 0.04;
+const VENIN_PILES_MAX = 3;
+
 const STATUS_INFO = {
   noHeal:  { label: 'ANTI-SOIN', type: 'debuff' },
   silence: { label: 'SILENCE',  type: 'debuff' },
@@ -1596,6 +1600,7 @@ const STATUS_INFO = {
   defDown:  { label: 'DEF-',    type: 'debuff' },
   stun:     { label: 'STUN',    type: 'debuff' },
   burn:     { label: 'BRÛLURE', type: 'debuff' },
+  venin:    { label: 'VENIN',   type: 'debuff' },
   atkUp:    { label: 'ATK+',    type: 'buff' },
   defUp:    { label: 'DEF+',    type: 'buff' },
   spdUp:    { label: 'SPD+',    type: 'buff' },
@@ -1831,6 +1836,10 @@ function updateLoopBanner() {
 
 function loadCurrentWave() {
   battle.enemies = battle.waves[battle.waveIdx];
+  // Passif Dard d’Ouverture : chaque allié vivant qui le porte empoisonne les ennemis vivants au début de la vague.
+  const empoisonneurs = battle.allies.filter(a => a.hp > 0 && a.data.passive.id === 'ouverture_venimeuse').length;
+  for (let i = 0; i < empoisonneurs; i++) battle.enemies.forEach(e => { if (e.hp > 0 && !e.statuses.immunity) appliquerStatut(e, 'venin', 3); });
+  if (empoisonneurs) logMsg(`☠️ Dard d’Ouverture : ennemis empoisonnés (${empoisonneurs} pile${empoisonneurs > 1 ? 's' : ''})`);
   const boss = battle.enemies.find(e => e.isBoss);
   battle.targetId = boss ? boss.bid : battle.enemies[0].bid;
   battle.allies.forEach(a => { if (a.hp > 0) a.atb = Math.min(45, a.atb + 15); });
@@ -1958,6 +1967,13 @@ function startOfTurnEffects(unit) {
     unit.hp = Math.max(0, unit.hp - dmg);
     spawnFloatText(unit.bid, `🔥 -${dmg}`, 'ft-dmg');
     logMsg(`   🔥 ${unit.name} subit la brûlure -${dmg}${unit.hp === 0 ? ' ☠️' : ''}`);
+  }
+  if (unit.statuses.venin) {
+    const piles = unit.venomStacks || 1;
+    const dV = Math.max(1, Math.round(unit.maxHp * VENIN_PAR_PILE * piles));
+    unit.hp = Math.max(0, unit.hp - dV);
+    spawnFloatText(unit.bid, `☠️ -${dV}`, 'ft-dmg');
+    logMsg(`   ☠️ ${unit.name} subit le venin (${piles} pile${piles > 1 ? 's' : ''}) -${dV}${unit.hp === 0 ? ' ☠️' : ''}`);
   }
   if (unit.hp > 0 && unit.statuses.regen && !soinBloque(unit)) {
     const heal = Math.max(1, Math.round(unit.maxHp * 0.05));
@@ -2150,6 +2166,12 @@ function executeSkill(actor, skillIdx, target) {
         logMsg(`   ✨ ${t.name} renvoie ${back} dégâts à ${actor.name}`);
       }
 
+      if (t.data.passive.id === 'peau_toxique' && finalDmg > 0 && actor.hp > 0 && !actor.statuses.immunity) {
+        appliquerStatut(actor, 'venin', 3); // 3 : le tick de fin d'action de l'attaquant retire un tour
+        spawnFloatText(actor.bid, 'VENIN', 'ft-info');
+        logMsg(`   ☠️ ${actor.name} est empoisonné par ${t.name}`);
+      }
+
       if (t.hp > 0 && t.data.passive.id === 'giant_counter') {
         t.hitCounter = (t.hitCounter || 0) + 1;
         if (t.hitCounter >= 5) {
@@ -2174,7 +2196,7 @@ function executeSkill(actor, skillIdx, target) {
         if (skill.debuff) {
           const chance = skill.debuff.chance + (actor.data.passive.id === 'corrosive' ? 0.15 : 0);
           if (Math.random() < chance && !t.statuses.immunity) {
-            t.statuses[skill.debuff.id] = skill.debuff.dur;
+            appliquerStatut(t, skill.debuff.id, skill.debuff.dur, skill.debuff.piles || 1);
             spawnFloatText(t.bid, STATUS_INFO[skill.debuff.id].label, 'ft-info');
           }
         }
@@ -2206,6 +2228,14 @@ function soinBloque(u) {
   if (!u.statuses.noHeal) return false;
   spawnFloatText(u.bid, 'ANTI-SOIN', 'ft-info');
   return true;
+}
+
+// Applique un statut. Le VENIN s'empile (3 piles max) et rafraîchit sa durée ; les autres statuts sont simplement posés.
+function appliquerStatut(u, id, dur, piles = 1) {
+  if (id !== 'venin') { u.statuses[id] = dur; return; }
+  const actuelles = u.statuses.venin ? (u.venomStacks || 1) : 0;
+  u.venomStacks = Math.min(VENIN_PILES_MAX, actuelles + piles);
+  u.statuses.venin = dur;
 }
 
 function tickStatuses(unit) {
@@ -2430,7 +2460,7 @@ function renderArena() {
     const isTarget = isEnemy && (battle.auto ? battle.focusId : battle.targetId) === u.bid && u.hp > 0;
     const shieldBadge = u.shield > 0 ? `<span class="badge b-buff">🛡️ ${u.shield}</span>` : '';
     const badges = shieldBadge + Object.entries(u.statuses).map(([k, dur]) =>
-      `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label} (${dur})</span>`
+      `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label}${k === 'venin' && u.venomStacks > 1 ? ' ×' + u.venomStacks : ''} (${dur})</span>`
     ).join('');
 
     return `
