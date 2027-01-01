@@ -551,7 +551,11 @@ const AWAKENED_ASSETS = {
   poisson_globe_water: 'poisson_globe_water_eveil.png',
 };
 
+// Fichiers tronqués dont la version complète est dans assets/corriges/ (même nom ; l'original reste en place)
+const VERSIONS_CORRIGEES = new Set(['Automate ancien.png']);
 function getAssetUrl(id, awakened = false) {
   const file = (awakened && AWAKENED_ASSETS[id]) ? AWAKENED_ASSETS[id] : BASE_ASSETS[id];
-  return file ? `assets/${encodeURIComponent(file)}` : null;
+  if (!file) return null;
+  const dossier = VERSIONS_CORRIGEES.has(file) ? 'corriges/' : '';
+  return `assets/${dossier}${encodeURIComponent(file)}`;
 }
