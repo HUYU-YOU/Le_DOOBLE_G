@@ -75,6 +75,41 @@
   ]);
   Object.assign(AWAKENED_ASSETS, EVEILS);
 
+  // 14 anciens 5★ redessinés (base + éveil, détourés depuis la planche reçue).
+  // Ce sont des fichiers 5etoiles_v2_* ajoutés ; les anciens fichiers restent dans assets/.
+  Object.assign(BASE_ASSETS, {
+    phenix_fire: '5etoiles_v2_phenix_fire_base.png',
+    dragon_feu_fire: '5etoiles_v2_dragon_feu_fire_base.png',
+    meteore_fire: '5etoiles_v2_meteore_fire_base.png',
+    kraken_water: '5etoiles_v2_kraken_water_base.png',
+    poseidon_water: '5etoiles_v2_poseidon_water_base.png',
+    tornade_wind: '5etoiles_v2_tornade_wind_base.png',
+    druide_wind: '5etoiles_v2_druide_wind_base.png',
+    ange_light: '5etoiles_v2_ange_light_base.png',
+    valkyrie_light: '5etoiles_v2_valkyrie_light_base.png',
+    horloge_light: '5etoiles_v2_horloge_light_base.png',
+    mecha_light: '5etoiles_v2_mecha_light_base.png',
+    faucheur_dark: '5etoiles_v2_faucheur_dark_base.png',
+    demon_dark: '5etoiles_v2_demon_dark_base.png',
+    trou_noir_dark: '5etoiles_v2_trou_noir_dark_base.png'
+  });
+  Object.assign(AWAKENED_ASSETS, {
+    phenix_fire: '5etoiles_v2_phenix_fire_eveil.png',
+    dragon_feu_fire: '5etoiles_v2_dragon_feu_fire_eveil.png',
+    meteore_fire: '5etoiles_v2_meteore_fire_eveil.png',
+    kraken_water: '5etoiles_v2_kraken_water_eveil.png',
+    poseidon_water: '5etoiles_v2_poseidon_water_eveil.png',
+    tornade_wind: '5etoiles_v2_tornade_wind_eveil.png',
+    druide_wind: '5etoiles_v2_druide_wind_eveil.png',
+    ange_light: '5etoiles_v2_ange_light_eveil.png',
+    valkyrie_light: '5etoiles_v2_valkyrie_light_eveil.png',
+    horloge_light: '5etoiles_v2_horloge_light_eveil.png',
+    mecha_light: '5etoiles_v2_mecha_light_eveil.png',
+    faucheur_dark: '5etoiles_v2_faucheur_dark_eveil.png',
+    demon_dark: '5etoiles_v2_demon_dark_eveil.png',
+    trou_noir_dark: '5etoiles_v2_trou_noir_dark_eveil.png'
+  });
+
   // Adresses à essayer, dans l'ordre, pour un skin donné
   function adresses(id, eveil) {
     const fichier = (eveil && AWAKENED_ASSETS[id]) ? AWAKENED_ASSETS[id] : BASE_ASSETS[id];
