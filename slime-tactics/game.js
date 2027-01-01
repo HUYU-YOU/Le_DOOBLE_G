@@ -182,6 +182,7 @@ const ENEMY_SPD_MULT = {
 const AUTO_DIFF_MULT = 2.; // Malus lourd si le combat démarre en Auto
 let state = null;
 let selectedRuneSlimeUid = null;
+let runeListOpen = true; // liste des slimes de l'onglet Runes : dépliée ou repliée
 let currentFilter = 'all';
 let currentSlidexFilter = 'all';
 let currentStoryDiff = 'normal';
@@ -269,6 +270,7 @@ function defaultState() {
       giant: 1, dragon: 1,
       hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1
     },
+    runeFirstClears: {},
     collection: starters,
     deck: starters.map(s => s.uid),
     runes: [
@@ -316,6 +318,14 @@ function sanitizeState(s) {
     { giant: 1, dragon: 1, hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1 },
     s.dungeonProgress || {}
   );
+  // Étages de donjon de runes déjà franchis (la 1re victoire d'un étage donne une rune garantie).
+  // Migration : dans une ancienne sauvegarde, les étages déjà débloqués comptent comme franchis.
+  if (!s.runeFirstClears || typeof s.runeFirstClears !== 'object') {
+    s.runeFirstClears = {};
+    ['giant', 'dragon'].forEach(d => {
+      for (let f = 1; f < (s.dungeonProgress[d] || 1); f++) s.runeFirstClears[`${d}_${f}`] = true;
+    });
+  }
   if (!Array.isArray(s.runes)) s.runes = [];
   s.runes.forEach(normaliseRune);
 
@@ -434,6 +444,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 function getSlimeData(id) { return SLIME_DB.find(s => s.id === id) || SLIME_DB[0]; }
 function xpNeededFor(lvl) { return lvl * 100; }
+// Niveau max d'un slime : SLIME_LEVEL_CAP, plus LEVELS_PER_STAR par étoile gagnée depuis son niveau de départ.
+function getSlimeLevelCap(inst) {
+  const base = getSlimeData(inst.id).stars;
+  return SLIME_LEVEL_CAP + LEVELS_PER_STAR * Math.max(0, (inst.stars || base) - base);
+}
+// Ajoute de l'XP sans dépasser le niveau max : l'XP gagnée au niveau max est perdue.
+function addSlimeXp(inst, amount) {
+  const cap = getSlimeLevelCap(inst);
+  if (inst.level >= cap) { inst.xp = 0; return 0; }
+  inst.xp = (inst.xp || 0) + amount;
+  let ups = 0;
+  while (inst.level < cap && inst.xp >= xpNeededFor(inst.level)) {
+    inst.xp -= xpNeededFor(inst.level);
+    inst.level++;
+    ups++;
+  }
+  if (inst.level >= cap) inst.xp = 0;
+  return ups;
+}
 
 function registerSlidexOwned(id) {
   if (!state.slidexOwned.includes(id)) {
@@ -954,7 +983,7 @@ function renderInventoryTab() {
         <div class="inv-icon">✨</div>
         <div class="inv-name" style="color:${el.color};">Essence ${el.name}</div>
         <div class="inv-count">${state.essences[k] || 0}</div>
-        <div class="inv-desc">Sert à éveiller tes Slimes ${el.name}.</div>
+        <div class="inv-desc">Sert à éveiller tes Slimes ${el.name}.<br><span class="muted-sm">💫 ${state.pouss.petite[k] || 0} · 🌠 ${state.pouss.grosse[k] || 0} pour monter en étoile</span></div>
         <button class="btn btn-sm btn-glass" onclick="switchTab('dungeons')">Farmer</button>
       </div>`)
   ].join('');
@@ -1248,14 +1277,9 @@ function useXpPotion(uid) {
   if ((state.xpPotion || 0) < 1) return;
   const inst = state.collection.find(c => c.uid === uid);
   if (!inst) return;
+  if (inst.level >= getSlimeLevelCap(inst)) return showToast('⚠️', 'Niveau max', 'Passe ce slime en étoile pour gagner des niveaux');
   state.xpPotion--;
-  inst.xp = (inst.xp || 0) + 500;
-  let ups = 0;
-  while (inst.xp >= xpNeededFor(inst.level)) {
-    inst.xp -= xpNeededFor(inst.level);
-    inst.level++;
-    ups++;
-  }
+  const ups = addSlimeXp(inst, 500);
   playSound('heal');
   showToast('🧪', 'Potion d’XP', `${getSlimeData(inst.id).name} gagne +500 XP${ups ? ` (+${ups} niv.)` : ''} !`);
   saveState();
@@ -1293,6 +1317,7 @@ function toggleDeck(uid) {
 function levelUp(uid) {
   const inst = state.collection.find(c => c.uid === uid);
   if (!inst) return;
+  if (inst.level >= getSlimeLevelCap(inst)) return; // niveau max : il faut passer en étoile
   const cost = inst.level * 40;
   if (state.gold < cost) return;
   state.gold -= cost;
@@ -1315,12 +1340,13 @@ function grantHallDust(d, floor) {
   return { elem: d.elem, petite, grosse };
 }
 
-// Montée d'étoile : poussières de l'élément du slime. 3→4 = petites, 4→5 = mélange, 5→6 = grosses (très cher).
+// Montée d'étoile (après le niveau max) : or + poussières de l'élément du slime, et Gelée Royale dès le 4★.
+// 3→4 = petites, 4→5 = mélange + 1 Gelée, 5→6 = grosses (très cher).
 function starUpCost(inst) {
   const elem = getSlimeData(inst.id).elem;
-  if (inst.stars >= 5) return { elem, gold: 5000, royal: 6, petite: 0, grosse: 6 };
-  if (inst.stars === 4) return { elem, gold: 800, royal: 0, petite: 3, grosse: 2 };
-  return { elem, gold: 600, royal: 0, petite: 5, grosse: 0 };
+  if (inst.stars >= 5) return { elem, gold: 10000, royal: 6, petite: 0, grosse: 12 };
+  if (inst.stars === 4) return { elem, gold: 1600, royal: 1, petite: 6, grosse: 4 };
+  return { elem, gold: 1200, royal: 0, petite: 10, grosse: 0 };
 }
 
 // Le slime a-t-il assez de poussières de son élément ?
@@ -1331,6 +1357,7 @@ function poussieresOk(cost) {
 function evolveUnit(uid) {
   const inst = state.collection.find(c => c.uid === uid);
   if (!inst || inst.stars >= 6) return;
+  if (inst.level < getSlimeLevelCap(inst)) return; // il faut le niveau max avant l'étoile
   const cost = starUpCost(inst);
   if (state.gold < cost.gold || (state.royalJelly || 0) < cost.royal || !poussieresOk(cost)) return;
   state.gold -= cost.gold;
@@ -1338,6 +1365,7 @@ function evolveUnit(uid) {
   state.pouss.petite[cost.elem] -= cost.petite;
   state.pouss.grosse[cost.elem] -= cost.grosse;
   inst.stars++;
+  inst.xp = 0;
   playSound('reward');
   saveState();
   renderDeckAndCollection();
@@ -1358,10 +1386,6 @@ function renderDeckAndCollection() {
     }
   });
   document.getElementById('deck-power').textContent = totalPower;
-
-  document.getElementById('essences-bar').innerHTML = Object.entries(ELEMENTS).map(([k, el]) =>
-    `<div class="ess-pill" style="color:${el.color};">✨ ${el.name} : ${state.essences[k] || 0} · 💫${state.pouss.petite[k] || 0} · 🌠${state.pouss.grosse[k] || 0}</div>`
-  ).join('');
 
   const slotsEl = document.getElementById('deck-slots');
   slotsEl.innerHTML = '';
@@ -1396,8 +1420,10 @@ function renderDeckAndCollection() {
     const st = getUnitStats(inst);
     const inDeck = state.deck.includes(inst.uid);
     const lvlCost = inst.level * 40;
+    const lvlCap = getSlimeLevelCap(inst);
+    const auMax = inst.level >= lvlCap;
     const evolveCost = starUpCost(inst);
-    const canEvolve = state.gold >= evolveCost.gold && (state.royalJelly || 0) >= evolveCost.royal && poussieresOk(evolveCost);
+    const canEvolve = auMax && state.gold >= evolveCost.gold && (state.royalJelly || 0) >= evolveCost.royal && poussieresOk(evolveCost);
     const hasFood = inst.skillLvl < 5 && !!findSkillUpFood(inst);
     const awCost = AWAKEN_COST[data.stars] || 15;
     const canAwaken = !inst.awakened && (state.essences[data.elem] || 0) >= awCost;
@@ -1409,7 +1435,7 @@ function renderDeckAndCollection() {
         <span class="card-stars ${inst.awakened ? 'stars-awakened' : ''}">${'★'.repeat(inst.stars)}</span>
         <div class="card-visual">${renderGemVisual(data, inst.awakened)}</div>
         <div class="card-name">${data.name}</div>
-        <div class="card-role">${data.role} • Nv.${inst.level} • Skill +${inst.skillLvl}/5</div>
+        <div class="card-role">${data.role} • Nv.${inst.level}/${lvlCap} • Skill +${inst.skillLvl}/5</div>
         <div class="xp-mini-bar" title="XP: ${inst.xp || 0}/${xpNeededFor(inst.level)}"><div class="xp-mini-fill" style="width:${xpPct}%"></div></div>
         <div class="card-passive"><b>Passif :</b> ${data.passive.desc}</div>
         ${sortsHtml(data)}
@@ -1419,8 +1445,8 @@ function renderDeckAndCollection() {
         </div>
         <div class="card-actions">
           <button class="btn btn-sm ${inDeck ? 'btn-red' : 'btn-green'}" onclick="toggleDeck('${inst.uid}')">${inDeck ? 'Retirer' : '+ Deck'}</button>
-          <button class="btn btn-sm" onclick="levelUp('${inst.uid}')" ${state.gold < lvlCost ? 'disabled' : ''}>+Nv (${lvlCost}🟡)</button>
-          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" ${canEvolve ? '' : 'disabled'}>+★ (${evolveCost.gold}🟡${evolveCost.royal ? ' + ' + evolveCost.royal + '👑' : ''}${evolveCost.petite ? ' + ' + evolveCost.petite + '💫' : ''}${evolveCost.grosse ? ' + ' + evolveCost.grosse + '🌠' : ''} ${ELEM_EMOJI[evolveCost.elem]})</button>` : ''}
+          <button class="btn btn-sm" onclick="levelUp('${inst.uid}')" ${auMax || state.gold < lvlCost ? 'disabled' : ''}>${auMax ? 'Niv. max' : `+Nv (${lvlCost}🟡)`}</button>
+          ${inst.stars < 6 ? `<button class="btn btn-sm btn-gold" onclick="evolveUnit('${inst.uid}')" title="${auMax ? 'Monter en étoile' : `Niveau max requis (Nv.${lvlCap})`}" ${canEvolve ? '' : 'disabled'}>+★ (${evolveCost.gold}🟡${evolveCost.royal ? ' + ' + evolveCost.royal + '👑' : ''}${evolveCost.petite ? ' + ' + evolveCost.petite + '💫' : ''}${evolveCost.grosse ? ' + ' + evolveCost.grosse + '🌠' : ''} ${ELEM_EMOJI[evolveCost.elem]})</button>` : ''}
           ${!inst.awakened ? `<button class="btn btn-sm" style="background:#9333ea;" onclick="awakenUnit('${inst.uid}')" ${!canAwaken ? 'disabled' : ''}>✨ Éveil (${awCost})</button>` : ''}
           ${hasFood ? `<button class="btn btn-sm" style="background:#7e22ce;" onclick="skillUpUnit('${inst.uid}')">⚡ Skill-Up</button>` : ''}
           ${inst.skillLvl < 5 && state.royalJelly > 0 ? `<button class="btn btn-sm btn-royal" onclick="useRoyalJelly('${inst.uid}')" title="Gelée Royale (+1 Skill)">👑</button>` : ''}
@@ -1533,6 +1559,11 @@ function getRuneInventoryOrder() {
 function renderRunesTab() {
   const ordre = getRuneSlimeOrder();
   if (!state.collection.some(c => c.uid === selectedRuneSlimeUid) && ordre.length > 0) selectedRuneSlimeUid = ordre[0].uid;
+  // Liste déroulante : repliée après le choix d'un slime, le titre affiche alors le slime choisi
+  const choisi = state.collection.find(c => c.uid === selectedRuneSlimeUid);
+  const replie = !runeListOpen && !!choisi;
+  document.getElementById('rune-pick-panel').classList.toggle('collapsed', replie);
+  document.getElementById('rune-pick-label').textContent = replie ? `Slime : ${getSlimeData(choisi.id).name} • Nv.${choisi.level}` : '1. Choisis un Slime';
 
   document.getElementById('rune-slime-list').innerHTML = ordre.map(inst => {
     const data = getSlimeData(inst.id);
@@ -1609,7 +1640,8 @@ function renderRunesTab() {
       }).join('');
 }
 
-function selectRuneSlime(uid) { selectedRuneSlimeUid = uid; renderRunesTab(); }
+function selectRuneSlime(uid) { selectedRuneSlimeUid = uid; runeListOpen = false; renderRunesTab(); }
+function toggleRuneList() { runeListOpen = !runeListOpen; renderRunesTab(); }
 function equipRune(rid) {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
@@ -2319,12 +2351,7 @@ function grantBattleXP(xpAmount) {
   battle.allies.forEach(u => {
     const inst = state.collection.find(c => c.uid === u.uid);
     if (!inst) return;
-    inst.xp = (inst.xp || 0) + xpAmount;
-    while (inst.xp >= xpNeededFor(inst.level)) {
-      inst.xp -= xpNeededFor(inst.level);
-      inst.level++;
-      lvlUps++;
-    }
+    lvlUps += addSlimeXp(inst, xpAmount);
   });
   return lvlUps;
 }
@@ -2401,20 +2428,31 @@ function endBattle(win) {
       }
 
       if (d.essenceDrop) {
-        const qty = 2 + Math.floor(battle.floor * 0.95);
-        state.essences[d.essenceDrop] = (state.essences[d.essenceDrop] || 0) + qty;
-        lootCount = qty;
-      } else if (Math.random() < (0.75 + battle.floor * 0.025)) {
-        const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
-        const rar = rollRuneRarity(battle.floor);
-        const r = createRune(dropSet, null, null, rar);
-        const echelle = 1 + (battle.floor - 1) * 0.12;
-        r.val = Math.round(r.val * echelle);
-        r.subs.forEach(s => { if (!RUNE_SUBS[s.k].pct) s.v = Math.round(s.v * echelle); });
-        state.runes.push(r);
-        const subsTxt = r.subs.map(s => `+${s.v}${RUNE_SUBS[s.k].pct ? '%' : ''} ${RUNE_SUBS[s.k].label}`).join(' • ');
-        chips.push(`💎 ${RUNE_RARITY[rar].name} ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()}${subsTxt ? ' • ' + subsTxt : ''})`);
-        lootCount = 1;
+        // Essences d'éveil : ESSENCE_DROP_CHANCE par victoire (avant : à chaque victoire).
+        if (Math.random() < ESSENCE_DROP_CHANCE) {
+          const qty = 2 + Math.floor(battle.floor * 0.95);
+          state.essences[d.essenceDrop] = (state.essences[d.essenceDrop] || 0) + qty;
+          lootCount = qty;
+          chips.push(`✨ +${qty} essence ${ELEMENTS[d.essenceDrop].name}`);
+        }
+      } else {
+        // Donjon de runes : RUNE_DROP_CHANCE par victoire ; la 1re victoire de chaque étage donne toujours une rune.
+        const etageKey = `${battle.dungeonId}_${battle.floor}`;
+        state.runeFirstClears = state.runeFirstClears || {};
+        const premiereFois = !state.runeFirstClears[etageKey];
+        state.runeFirstClears[etageKey] = true;
+        if (premiereFois || Math.random() < RUNE_DROP_CHANCE) {
+          const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
+          const rar = rollRuneRarity(battle.floor);
+          const r = createRune(dropSet, null, null, rar);
+          const echelle = 1 + (battle.floor - 1) * 0.12;
+          r.val = Math.round(r.val * echelle);
+          r.subs.forEach(s => { if (!RUNE_SUBS[s.k].pct) s.v = Math.round(s.v * echelle); });
+          state.runes.push(r);
+          const subsTxt = r.subs.map(s => `+${s.v}${RUNE_SUBS[s.k].pct ? '%' : ''} ${RUNE_SUBS[s.k].label}`).join(' • ');
+          chips.push(`💎 ${RUNE_RARITY[rar].name} ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()}${subsTxt ? ' • ' + subsTxt : ''})`);
+          lootCount = 1;
+        }
       }
 
       grantHallDust(d, battle.floor);

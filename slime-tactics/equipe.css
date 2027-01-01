@@ -42,3 +42,8 @@
 @media (max-width: 600px) {
   .runes-layout .rune-slots { grid-template-columns: repeat(2, 1fr); }
 }
+/* Liste des slimes (onglet Runes) : dépliable, repliée après le choix d'un slime */
+.rune-pick-head { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+.rune-pick-chev { transition: transform .2s; }
+.rune-pick-panel.collapsed .rune-pick-chev { transform: rotate(-90deg); }
+.rune-pick-panel.collapsed .rune-slime-list { display: none; }

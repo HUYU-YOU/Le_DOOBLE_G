@@ -257,7 +257,7 @@
   /* ---------- XP conservée et taux affichés ---------- */
   levelUp = function (uid) {
     const c = state.collection.find(x => x.uid === uid);
-    if (!c || state.gold < c.level * 40) return;
+    if (!c || c.level >= getSlimeLevelCap(c) || state.gold < c.level * 40) return; // niveau max : passer en étoile
     state.gold -= c.level * 40; c.level++;
     playSound('click'); saveState(); renderDeckAndCollection();
   };

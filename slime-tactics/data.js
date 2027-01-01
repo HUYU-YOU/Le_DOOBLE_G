@@ -39,6 +39,13 @@ const RUNE_SUBS = {
 
 const AWAKEN_COST = { 3: 10, 4: 25, 5: 50 };
 const MAX_RUNE_LEVEL = 12;
+// Donjons de runes : chance de rune par victoire. La 1re victoire de chaque étage en donne toujours une (voir endBattle).
+const RUNE_DROP_CHANCE = 0.10;
+// Halls d'Éveil : chance d'obtenir des essences d'éveil par victoire (la quantité reste 2 + étage × 0,95).
+const ESSENCE_DROP_CHANCE = 0.30;
+// Niveau max des slimes : SLIME_LEVEL_CAP de base, puis LEVELS_PER_STAR niveaux de plus à chaque étoile.
+const SLIME_LEVEL_CAP = 10;
+const LEVELS_PER_STAR = 10;
 
 const SCROLL_TYPES = {
   classic: {

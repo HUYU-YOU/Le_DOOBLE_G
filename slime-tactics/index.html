@@ -360,8 +360,6 @@
       <div class="deck-slots" id="deck-slots"></div>
     </div>
 
-    <div id="essences-bar" class="essences-bar"></div>
-
     <div class="flex-between" style="margin-bottom:14px;">
       <h3>📚 Ta Collection (<span id="col-count">0</span> Slimes)</h3>
       <div class="btn-row">
@@ -380,8 +378,8 @@
   <section id="tab-runes" class="tab">
     <div class="sous-onglets" data-groupe="sac"><button type="button" data-tab="inventory" onclick="switchTab('inventory')">🎒 Sac</button><button type="button" data-tab="runes" onclick="switchTab('runes')">💎 Runes</button></div>
     <div class="runes-layout">
-      <div class="panel">
-        <h3>1. Choisis un Slime</h3>
+      <div class="panel rune-pick-panel" id="rune-pick-panel">
+        <h3><button type="button" class="rune-pick-head" onclick="toggleRuneList()"><span id="rune-pick-label">1. Choisis un Slime</span><span class="rune-pick-chev" aria-hidden="true">▾</span></button></h3>
         <div id="rune-slime-list" class="rune-slime-list"></div>
       </div>
 
