@@ -1021,7 +1021,7 @@ function renderAltarInfo() {
 function buyBooster(type) {
   const cfg = SCROLL_TYPES[type];
   if (!cfg || !cfg.cost) return;
-  if (state.gold < cfg.cost) return alert(`Pas assez de Gelée (${cfg.cost} 🟡 requis) !`);
+  if (state.gold < cfg.cost) return alert(`Pas assez d'or (${cfg.cost} 🟡 requis) !`);
   state.gold -= cfg.cost;
   state[cfg.stateKey] = (state[cfg.stateKey] || 0) + 1;
   playSound('click');
