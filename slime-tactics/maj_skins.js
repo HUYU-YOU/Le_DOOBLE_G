@@ -110,6 +110,23 @@
     trou_noir_dark: '5etoiles_v2_trou_noir_dark_eveil.png'
   });
 
+  // 5 skins de la liste des 10 nouveaux 5★ (Forgeron Infernal, Astronome, Peintre, Archiviste, Lotus) :
+  // nouvelles bases (grille reçue) et éveils (grands visuels reçus). Les anciennes bases restent dans assets/.
+  Object.assign(BASE_ASSETS, {
+    forgeron_infernal_fire: 'nouveaux5_base_forgeron_infernal_fire.png',
+    astronome_dark: 'nouveaux5_base_astronome_dark.png',
+    peintre_light: 'nouveaux5_base_peintre_light.png',
+    archiviste_light: 'nouveaux5_base_archiviste_light.png',
+    lotus_wind: 'nouveaux5_base_lotus_wind.png'
+  });
+  Object.assign(AWAKENED_ASSETS, {
+    forgeron_infernal_fire: 'nouveaux5_eveil_forgeron_infernal_fire.png',
+    astronome_dark: 'nouveaux5_eveil_astronome_dark.png',
+    peintre_light: 'nouveaux5_eveil_peintre_light.png',
+    archiviste_light: 'nouveaux5_eveil_archiviste_light.png',
+    lotus_wind: 'nouveaux5_eveil_lotus_wind.png'
+  });
+
   // Adresses à essayer, dans l'ordre, pour un skin donné
   function adresses(id, eveil) {
     const fichier = (eveil && AWAKENED_ASSETS[id]) ? AWAKENED_ASSETS[id] : BASE_ASSETS[id];
