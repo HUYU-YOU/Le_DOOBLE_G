@@ -18,6 +18,7 @@
 }
 #allies-stage .fighter::after,
 #enemies-stage .fighter::after { display: none; }
+#enemies-stage .fighter.enemy { cursor: pointer; }
 
 /* Couleur par élément */
 #allies-stage .fighter[data-elem="fire"],  #enemies-stage .fighter[data-elem="fire"]  { --fond: linear-gradient(176deg, #fed7aa 0%, #f97316 25%, #9a3412 65%, #450a0a 100%); }
@@ -77,20 +78,24 @@
 @media (max-width: 700px) {
   #allies-stage .fighter { flex: 1 1 0 !important; max-width: 92px !important; padding: 3px 3px 6px !important; }
   #enemies-stage .fighter { flex: 1 1 0 !important; max-width: 150px !important; padding: 4px 4px 7px !important; }
-  #enemies-stage .fighter.boss-unit { flex: 1.2 1 0 !important; max-width: 172px !important; padding: 5px 5px 9px !important; }
+  #enemies-stage .fighter.boss-unit { flex: 1.6 1 0 !important; max-width: 200px !important; padding: 5px 5px 9px !important; }
+  #enemies-stage .fighter.escort-unit { flex: 0.8 1 0 !important; max-width: 96px !important; }
   #allies-stage .fighter-avatar { max-width: 68px !important; }
   #enemies-stage .fighter-avatar { max-width: 100px !important; }
-  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 122px !important; }
+  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 160px !important; }
+  #enemies-stage .fighter.escort-unit .fighter-avatar { max-width: 76px !important; }
 }
 
 /* PC : cartes plus grandes */
 @media (min-width: 701px) {
   #allies-stage .fighter { width: 130px !important; max-width: 130px !important; }
   #enemies-stage .fighter { width: 180px !important; max-width: 180px !important; }
-  #enemies-stage .fighter.boss-unit { width: 220px !important; max-width: 220px !important; }
+  #enemies-stage .fighter.boss-unit { width: 280px !important; max-width: 280px !important; }
+  #enemies-stage .fighter.escort-unit { width: 126px !important; max-width: 126px !important; }
   #allies-stage .fighter-avatar { max-width: 106px !important; }
   #enemies-stage .fighter-avatar { max-width: 140px !important; }
-  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 170px !important; }
+  #enemies-stage .fighter.boss-unit .fighter-avatar { max-width: 220px !important; }
+  #enemies-stage .fighter.escort-unit .fighter-avatar { max-width: 98px !important; }
   #allies-stage .fighter-name, #enemies-stage .fighter-name { font-size: 0.8rem; }
 }
 

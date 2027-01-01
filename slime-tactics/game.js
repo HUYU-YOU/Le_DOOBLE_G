@@ -637,6 +637,13 @@ function renderStoryTab() {
       const lastWave = st.waves[st.waves.length - 1];
       const bossUnit = lastWave[lastWave.length > 1 ? 1 : 0];
       const rew = getStoryFirstReward(st, currentStoryDiff);
+      const autoOk = !!(state.storyAutoCleared || {})[key];
+      const boucles = !unlocked ? '' : autoOk
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+             <button class="btn btn-sm btn-glass" onclick="lancerBoucleHistoire('${zone.id}', '${currentStoryDiff}', ${sIdx}, 5)">🔁 Boucle ×5</button>
+             <button class="btn btn-sm btn-glass" onclick="lancerBoucleHistoire('${zone.id}', '${currentStoryDiff}', ${sIdx}, 10)">🔁 Boucle ×10</button>
+           </div>`
+        : '<div class="muted-sm" style="margin-top:6px;">🔒 Boucles ×5 / ×10 : gagne ce niveau une fois en Auto</div>';
 
       return `
         <div class="stage-card ${cleared ? 'cleared' : ''} ${!unlocked ? 'locked' : ''}">
@@ -651,6 +658,7 @@ function renderStoryTab() {
                     onclick="startCampaignStage('${zone.id}', '${currentStoryDiff}', ${sIdx})" ${!unlocked ? 'disabled' : ''}>
               ${unlocked ? '⚔️ Combattre' : '🔒 Verrouillé'}
             </button>
+            ${boucles}
           </div>
         </div>`;
     }).join('');
@@ -1648,11 +1656,17 @@ function exitBattle() {
 }
 
 function startCampaignStage(zoneId, diff, stageIdx) {
-  const deckInsts = getDeckInstances();
-  if (deckInsts.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
+  if (getDeckInstances().length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
   loopState.active = false;
   document.getElementById('loop-banner').style.display = 'none';
   document.getElementById('btn-stop-loop').style.display = 'none';
+  lancerNiveauHistoire(zoneId, diff, stageIdx);
+}
+
+// Crée le combat d'un niveau histoire. Ne touche pas à la boucle : sert aussi aux relances de boucle.
+function lancerNiveauHistoire(zoneId, diff, stageIdx) {
+  const deckInsts = getDeckInstances();
+  if (deckInsts.length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
 
   const zone = CAMPAIGN_ZONES.find(z => z.id === zoneId);
   const stage = zone.stages[stageIdx];
@@ -1670,6 +1684,21 @@ function startCampaignStage(zoneId, diff, stageIdx) {
   openBattleOverlay(zone.elem, `${stage.name} (${STORY_DIFFS[diff].label})`);
   loadCurrentWave();
   nextTurn();
+}
+
+// Boucle histoire ×5 / ×10 : débloquée après une victoire de ce niveau en Auto. Comme les donjons, la boucle passe en Auto.
+function lancerBoucleHistoire(zoneId, diff, stageIdx, n) {
+  const zone = CAMPAIGN_ZONES.find(z => z.id === zoneId);
+  const key = `${diff}_${zone.id}_${zone.stages[stageIdx].id}`;
+  if (!(state.storyAutoCleared || {})[key]) return alert('Gagne ce niveau une fois en mode Auto pour débloquer les boucles.');
+  if (getDeckInstances().length === 0) return alert('Ajoute au moins 1 Slime dans ton Deck !');
+  clearTimeout(battle.timer);
+  loopState = { active: true, current: 1, total: n, wins: 0, gold: 0, loot: 0 };
+  battle.auto = true;
+  document.getElementById('btn-auto').textContent = '🤖 Auto : ON';
+  document.getElementById('btn-stop-loop').style.display = 'inline-block';
+  lancerNiveauHistoire(zoneId, diff, stageIdx);
+  updateLoopBanner();
 }
 
 function startTowerFloor(floor) {
@@ -1712,11 +1741,17 @@ function startDungeonBattle(dungeonId, loopCount = 1) {
   launchDungeonFight(dungeonId, floor);
 }
 
+// Échelle des ennemis par étage de donjon. Étages 1 et 2 allégés (60 % et 80 %).
+function echelleDonjon(floor) {
+  const allege = { 1: 0.6, 2: 0.8 }[floor] ?? 1;
+  return (1 + (floor - 1) * 0.28) * allege;
+}
+
 function launchDungeonFight(dungeonId, floor) {
   clearTimeout(battle.timer);
   const deckInsts = getDeckInstances();
   const d = DUNGEONS[dungeonId];
-  const scale = 1 + (floor - 1) * 0.28;
+  const scale = echelleDonjon(floor);
 
   const w1 = d.wave1.map((t, i) => makeEnemyUnit(t, i, scale * 0.85, floor * 2));
   const w2 = d.wave2.map((t, i) => makeEnemyUnit(t, i, scale * 0.95, floor * 2));
@@ -1889,12 +1924,29 @@ function startOfTurnEffects(unit) {
 
 // Choix de la compétence : S3, puis S2, puis S1 (les compétences en recharge sont ignorées).
 // Une Résurrection n'est jouée qu'une fois par combat, et seulement si un allié est tombé.
+// Une compétence de soin, de bonus ou de nettoyage n'est lancée que si elle sert à quelque chose (sinon l'unité attaque).
+function competenceUtile(actor, skill) {
+  const side = actor.side === 'ally' ? battle.allies : battle.enemies;
+  const vivants = side.filter(u => u.hp > 0);
+  if (skill.type === 'taunt') return !actor.statuses.taunt;
+  if (skill.type === 'shieldLow') return vivants.some(u => !(u.shield > 0));
+  if (skill.type !== 'allies' && skill.type !== 'healLow') return true; // attaques : toujours utiles
+  const soigne = !!skill.healPct || skill.type === 'healLow';
+  if (soigne && vivants.some(u => u.hp < u.maxHp)) return true;
+  const bonus = [skill.buff, skill.teamBuff].filter(Boolean).map(b => b.id);
+  if (bonus.some(id => vivants.some(u => !u.statuses[id]))) return true;
+  if (skill.atbBoost) return true;
+  if (skill.cleanse && vivants.some(u => Object.keys(u.statuses).some(k => STATUS_INFO[k]?.type === 'debuff'))) return true;
+  return false;
+}
+
 function pickSkillIdx(actor) {
   if (actor.statuses.silence) return 0; // Silence : attaque de base seulement
   const side = actor.side === 'ally' ? battle.allies : battle.enemies;
   for (const i of [2, 1, 0]) {
     if (actor.cds[i] > 0) continue;
     if (actor.data.skills[i].type === 'revive' && (actor.reviveUsed || !side.some(u => u.hp <= 0))) continue;
+    if (i > 0 && !competenceUtile(actor, actor.data.skills[i])) continue; // soin ou bonus inutile ici : on passe
     return i;
   }
   return 0;
@@ -2134,6 +2186,11 @@ function endBattle(win) {
       const key = `${battle.diff}_${zone.id}_${stage.id}`;
       const isFirst = !state.storyCleared[key];
       const dCfg = STORY_DIFFS[battle.diff];
+      state.storyAutoCleared = state.storyAutoCleared || {};
+      if (battle.auto && !state.storyAutoCleared[key]) {
+        state.storyAutoCleared[key] = true;
+        chips.push('🔁 Boucles ×5 et ×10 débloquées !');
+      }
 
       goldGain = Math.round(70 * stage.scale * dCfg.goldMult);
       state.gold += goldGain;
@@ -2217,7 +2274,11 @@ function endBattle(win) {
     updateLoopBanner();
     if (loopState.current < loopState.total) {
       loopState.current++;
-      battle.timer = setTimeout(() => { updateLoopBanner(); launchDungeonFight(battle.dungeonId, battle.floor); }, 1000 / battle.speed);
+      // La relance reprend le même type de combat : niveau histoire ou étage de donjon
+      const relance = battle.mode === 'story'
+        ? () => lancerNiveauHistoire(battle.zoneId, battle.diff, battle.stageIdx)
+        : () => launchDungeonFight(battle.dungeonId, battle.floor);
+      battle.timer = setTimeout(() => { updateLoopBanner(); relance(); }, 1000 / battle.speed);
       return;
     }
     loopState.active = false;
@@ -2300,7 +2361,10 @@ function skillKind(s) {
 }
 
 function renderArena() {
+  // Un boss vivant fait rétrécir ses sbires (les ennemis qui combattent avec lui)
+  const bossVivant = battle.enemies.some(e => e.isBoss && e.hp > 0);
   const buildFighter = (u, isEnemy) => {
+    const sbire = isEnemy && !u.isBoss && bossVivant;
     const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     const atbPct = Math.min(100, Math.round(u.atb));
     const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
@@ -2311,8 +2375,7 @@ function renderArena() {
     ).join('');
 
     return `
-      <div id="fighter_${u.bid}" class="fighter ${isEnemy ? 'enemy' : ''} ${u.isBoss ? 'boss-unit' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}"
-           ${isEnemy ? `onclick="selectTarget('${u.bid}')"` : ''}>
+      <div id="fighter_${u.bid}" class="fighter ${isEnemy ? 'enemy' : ''} ${u.isBoss ? 'boss-unit' : ''} ${sbire ? 'escort-unit' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}">
         <div class="fighter-avatar">${renderGemVisual(u.data, u.awakened)}</div>
         <div class="fighter-name" style="color:${ELEMENTS[u.elem]?.color || '#fff'};">${u.name}</div>
         <div class="fighter-hp-txt">${u.hp}/${u.maxHp}</div>
@@ -2324,6 +2387,18 @@ function renderArena() {
 
   document.getElementById('allies-stage').innerHTML = battle.allies.map(u => buildFighter(u, false)).join('');
   document.getElementById('enemies-stage').innerHTML = battle.enemies.map(u => buildFighter(u, true)).join('');
+
+  // Focus en Auto (ou cible en manuel) : l'appui sur une carte ennemie la désigne. L'écouteur est sur le conteneur,
+  // qui ne se redessine pas : le geste n'est plus perdu quand l'arène est redessinée pendant l'appui (Safari compris).
+  const zoneEnnemis = document.getElementById('enemies-stage');
+  if (!zoneEnnemis.dataset.cibleOk) {
+    zoneEnnemis.dataset.cibleOk = '1';
+    zoneEnnemis.addEventListener('pointerdown', e => {
+      const carte = e.target.closest('.fighter.enemy');
+      if (!carte || carte.classList.contains('dead') || !battle.active) return;
+      selectTarget(carte.id.replace('fighter_', ''));
+    });
+  }
 
   const actor = battle.turnUnit;
   const skillsGrid = document.getElementById('skills-grid');

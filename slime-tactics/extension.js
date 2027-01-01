@@ -14,8 +14,8 @@
   const archange = { id: 'mob_archange', name: 'Archange Gélatineux', elem: 'light', stars: 5, isBoss: true,
     hp: 2600, atk: 135, def: 115, spd: 104, passive: { id: 'none', name: 'Halo', desc: '' },
     skills: [ { name: 'Lance', cd: 0, type: 'single', mult: 1.15, desc: 'Frappe.' },
-      { name: 'Grâce', cd: 3, type: 'allies', healPct: 0.2, desc: 'Soin.' },
-      { name: 'Égide', cd: 4, type: 'allies', cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Immunité.' } ] };
+      { name: 'Grâce', cd: 3, type: 'healLow', healPct: 0.15, desc: 'Soigne l’allié le plus blessé (15 %).' },
+      { name: 'Égide', cd: 4, type: 'allies', atbBoost: 20, cleanse: true, buff: { id: 'defUp', dur: 2 }, desc: 'Nettoie les debuffs · +20 % ATB · DEF équipe +50 % (2 tours).' } ] };
   const oeil = (name, elem, skin) => ({ ...M.oeil, id: skin || M.oeil.id, name, elem, hp: 1700, isBoss: true });
   CAMPAIGN_ZONES.push({ id: 'z5', name: 'Chapitre 5 — Sanctuaire de Lumière', elem: 'light',
     desc: 'L’Archange veille, puis les trois Yeux Runiques.', stages: [
