@@ -1562,6 +1562,8 @@ function sellRune(rid) {
 // 14. MOTEUR DE COMBAT (HISTOIRE / DONJONS / TOUR)
 // ==========================================
 const STATUS_INFO = {
+  noHeal:  { label: 'ANTI-SOIN', type: 'debuff' },
+  silence: { label: 'SILENCE',  type: 'debuff' },
   defBreak: { label: 'BRK DEF', type: 'debuff' },
   defDown:  { label: 'DEF-',    type: 'debuff' },
   stun:     { label: 'STUN',    type: 'debuff' },
@@ -1834,7 +1836,7 @@ function nextTurn(forcedActor = null) {
   actor.cds = actor.cds.map(c => Math.max(0, c - 1));
 
   if (actor.data.passive.id === 'royal_aura') {
-    const team = actor.side === 'ally' ? aliveAllies : aliveEnemies;
+    const team = (actor.side === 'ally' ? aliveAllies : aliveEnemies).filter(u => !u.statuses.noHeal); // anti-soin : pas de soin
     const lowest = [...team].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
     if (lowest && lowest.hp < lowest.maxHp) {
       const heal = Math.round(lowest.maxHp * 0.12);
@@ -1876,7 +1878,7 @@ function startOfTurnEffects(unit) {
     spawnFloatText(unit.bid, `🔥 -${dmg}`, 'ft-dmg');
     logMsg(`   🔥 ${unit.name} subit la brûlure -${dmg}${unit.hp === 0 ? ' ☠️' : ''}`);
   }
-  if (unit.hp > 0 && unit.statuses.regen) {
+  if (unit.hp > 0 && unit.statuses.regen && !soinBloque(unit)) {
     const heal = Math.max(1, Math.round(unit.maxHp * 0.05));
     unit.hp = Math.min(unit.maxHp, unit.hp + heal);
     spawnFloatText(unit.bid, `+${heal}`, 'ft-heal');
@@ -1888,6 +1890,7 @@ function startOfTurnEffects(unit) {
 // Choix de la compétence : S3, puis S2, puis S1 (les compétences en recharge sont ignorées).
 // Une Résurrection n'est jouée qu'une fois par combat, et seulement si un allié est tombé.
 function pickSkillIdx(actor) {
+  if (actor.statuses.silence) return 0; // Silence : attaque de base seulement
   const side = actor.side === 'ally' ? battle.allies : battle.enemies;
   for (const i of [2, 1, 0]) {
     if (actor.cds[i] > 0) continue;
@@ -1918,6 +1921,7 @@ function runAI(actor) {
 function playerCast(skillIdx) {
   const actor = battle.turnUnit;
   if (!battle.active || !actor || actor.side !== 'ally' || actor.cds[skillIdx] > 0) return;
+  if (actor.statuses.silence && skillIdx !== 0) { spawnFloatText(actor.bid, 'SILENCE', 'ft-info'); return; } // Silence : attaque de base seulement
   const taunter = battle.enemies.find(e => e.hp > 0 && e.statuses.taunt);
   const target = taunter || battle.enemies.find(e => e.bid === battle.targetId && e.hp > 0) || battle.enemies.find(e => e.hp > 0);
   executeSkill(actor, skillIdx, target);
@@ -1934,12 +1938,14 @@ function executeSkill(actor, skillIdx, target) {
   logMsg(`▶ ${actor.name} : [${skill.name}]`);
 
   triggerFighterAnim(actor.bid, actor.side === 'ally' ? 'anim-lunge-right' : 'anim-lunge-left');
+  // Bonus d'équipe (ex. DEF équipe +50 %) : appliqué à toute compétence, soins compris.
+  if (skill.teamBuff) allies.forEach(a => { a.statuses[skill.teamBuff.id] = skill.teamBuff.dur; });
 
   if (skill.type === 'allies') {
     playSound('heal');
     allies.forEach(a => {
       if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete a.statuses[k]; });
-      if (skill.healPct) {
+      if (skill.healPct && !soinBloque(a)) {
         const heal = Math.round(a.maxHp * skill.healPct * skillPowerMult);
         a.hp = Math.min(a.maxHp, a.hp + heal);
         spawnFloatText(a.bid, `+${heal}`, 'ft-heal');
@@ -1951,11 +1957,13 @@ function executeSkill(actor, skillIdx, target) {
     const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
     if (low) {
       if (skill.cleanse) Object.keys(low.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete low.statuses[k]; });
-      const heal = Math.round(low.maxHp * skill.healPct * skillPowerMult);
-      low.hp = Math.min(low.maxHp, low.hp + heal);
-      playSound('heal');
-      spawnFloatText(low.bid, `+${heal}`, 'ft-heal');
-      logMsg(`   💚 ${low.name} +${heal}`);
+      if (!soinBloque(low)) {
+        const heal = Math.round(low.maxHp * skill.healPct * skillPowerMult);
+        low.hp = Math.min(low.maxHp, low.hp + heal);
+        playSound('heal');
+        spawnFloatText(low.bid, `+${heal}`, 'ft-heal');
+        logMsg(`   💚 ${low.name} +${heal}`);
+      }
     }
   } else if (skill.type === 'shieldLow') {
     const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -1981,7 +1989,6 @@ function executeSkill(actor, skillIdx, target) {
     logMsg(`   📣 ${actor.name} attire les coups !`);
   } else {
     const targets = skill.type === 'aoe' ? enemies : [target];
-    if (skill.teamBuff) allies.forEach(a => { a.statuses[skill.teamBuff.id] = skill.teamBuff.dur; });
 
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
@@ -2081,6 +2088,13 @@ function executeSkill(actor, skillIdx, target) {
   }, 230 / battle.speed);
 }
 
+// Anti-soin : une unité sous ANTI-SOIN ne reçoit plus aucun soin (affiche ANTI-SOIN). Renvoie true si le soin est bloqué.
+function soinBloque(u) {
+  if (!u.statuses.noHeal) return false;
+  spawnFloatText(u.bid, 'ANTI-SOIN', 'ft-info');
+  return true;
+}
+
 function tickStatuses(unit) {
   Object.keys(unit.statuses).forEach(k => {
     unit.statuses[k]--;
@@ -2133,7 +2147,7 @@ function endBattle(win) {
         state.storyCleared[key] = true;
         const rew = getStoryFirstReward(stage, battle.diff);
         chips = chips.concat(grantRewardBundle(rew).map(c => c + ' (1ère vic.)'));
-      } else if (Math.random() < 0.04) { // Vélins en répétition : 4 % par victoire (avant : 5 %, 11 %, 22 %)
+      } else if (Math.random() < 0.02) { // Vélins en répétition : 2 % par victoire (avant : 4 %, 5 %, 11 %, 22 %)
         state.boosters++;
         chips.push('🎴 +1 Vélin Mystique (Drop !)');
       }

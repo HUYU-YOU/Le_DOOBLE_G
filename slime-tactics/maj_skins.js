@@ -128,6 +128,72 @@
   });
 
   // Nouveaux 4★ : 60 personnages (base + éveil), images détourées sur fond transparent
+  // 5★ : 29 planches reçues (base + éveil, détourées sur fond transparent).
+  // 13 skins 5★ mis à jour, 5 unités qui n'avaient pas de dessin, 11 nouvelles unités.
+  // Les fichiers 5etoiles_v2_* et nouveaux5_* restent dans assets/ : rien n'est effacé.
+  Object.assign(BASE_ASSETS, {
+    horloge_light: '5etoiles_v3_horloge_light_base.png',
+    faucheur_dark: '5etoiles_v3_faucheur_dark_base.png',
+    phenix_fire: '5etoiles_v3_phenix_fire_base.png',
+    dragon_feu_fire: '5etoiles_v3_dragon_feu_fire_base.png',
+    poseidon_water: '5etoiles_v3_poseidon_water_base.png',
+    trou_noir_dark: '5etoiles_v3_trou_noir_dark_base.png',
+    demon_dark: '5etoiles_v3_demon_dark_base.png',
+    meteore_fire: '5etoiles_v3_meteore_fire_base.png',
+    kraken_water: '5etoiles_v3_kraken_water_base.png',
+    valkyrie_light: '5etoiles_v3_valkyrie_light_base.png',
+    tornade_wind: '5etoiles_v3_tornade_wind_base.png',
+    druide_wind: '5etoiles_v3_druide_wind_base.png',
+    mecha_light: '5etoiles_v3_mecha_light_base.png',
+    harpiste_lunaire_light: '5etoiles_v3_harpiste_lunaire_light_base.png',
+    joaillier_light: '5etoiles_v3_joaillier_light_base.png',
+    grand_alchimiste_water: '5etoiles_v3_grand_alchimiste_water_base.png',
+    virtuose_wind: '5etoiles_v3_virtuose_wind_base.png',
+    arlequin_dark: '5etoiles_v3_arlequin_dark_base.png',
+    capitaine_nautile_water: '5etoiles_v3_capitaine_nautile_water_base.png',
+    genie_wind: '5etoiles_v3_genie_wind_base.png',
+    centaure_fire: '5etoiles_v3_centaure_fire_base.png',
+    ninja_faucon_wind: '5etoiles_v3_ninja_faucon_wind_base.png',
+    morse_viking_water: '5etoiles_v3_morse_viking_water_base.png',
+    minotaure_fire: '5etoiles_v3_minotaure_fire_base.png',
+    lion_danse_fire: '5etoiles_v3_lion_danse_fire_base.png',
+    koi_torii_water: '5etoiles_v3_koi_torii_water_base.png',
+    anubis_dark: '5etoiles_v3_anubis_dark_base.png',
+    grue_origami_wind: '5etoiles_v3_grue_origami_wind_base.png',
+    devoreur_dark: '5etoiles_v3_devoreur_dark_base.png'
+  });
+  Object.assign(AWAKENED_ASSETS, {
+    horloge_light: '5etoiles_v3_horloge_light_eveil.png',
+    faucheur_dark: '5etoiles_v3_faucheur_dark_eveil.png',
+    phenix_fire: '5etoiles_v3_phenix_fire_eveil.png',
+    dragon_feu_fire: '5etoiles_v3_dragon_feu_fire_eveil.png',
+    poseidon_water: '5etoiles_v3_poseidon_water_eveil.png',
+    trou_noir_dark: '5etoiles_v3_trou_noir_dark_eveil.png',
+    demon_dark: '5etoiles_v3_demon_dark_eveil.png',
+    meteore_fire: '5etoiles_v3_meteore_fire_eveil.png',
+    kraken_water: '5etoiles_v3_kraken_water_eveil.png',
+    valkyrie_light: '5etoiles_v3_valkyrie_light_eveil.png',
+    tornade_wind: '5etoiles_v3_tornade_wind_eveil.png',
+    druide_wind: '5etoiles_v3_druide_wind_eveil.png',
+    mecha_light: '5etoiles_v3_mecha_light_eveil.png',
+    harpiste_lunaire_light: '5etoiles_v3_harpiste_lunaire_light_eveil.png',
+    joaillier_light: '5etoiles_v3_joaillier_light_eveil.png',
+    grand_alchimiste_water: '5etoiles_v3_grand_alchimiste_water_eveil.png',
+    virtuose_wind: '5etoiles_v3_virtuose_wind_eveil.png',
+    arlequin_dark: '5etoiles_v3_arlequin_dark_eveil.png',
+    capitaine_nautile_water: '5etoiles_v3_capitaine_nautile_water_eveil.png',
+    genie_wind: '5etoiles_v3_genie_wind_eveil.png',
+    centaure_fire: '5etoiles_v3_centaure_fire_eveil.png',
+    ninja_faucon_wind: '5etoiles_v3_ninja_faucon_wind_eveil.png',
+    morse_viking_water: '5etoiles_v3_morse_viking_water_eveil.png',
+    minotaure_fire: '5etoiles_v3_minotaure_fire_eveil.png',
+    lion_danse_fire: '5etoiles_v3_lion_danse_fire_eveil.png',
+    koi_torii_water: '5etoiles_v3_koi_torii_water_eveil.png',
+    anubis_dark: '5etoiles_v3_anubis_dark_eveil.png',
+    grue_origami_wind: '5etoiles_v3_grue_origami_wind_eveil.png',
+    devoreur_dark: '5etoiles_v3_devoreur_dark_eveil.png'
+  });
+
   Object.assign(BASE_ASSETS, {
     locomotive_fire: '4etoiles_v3_locomotive_fire_base.png',
     scorpion_fire: '4etoiles_v3_scorpion_fire_base.png',

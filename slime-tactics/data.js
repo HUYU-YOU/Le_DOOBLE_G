@@ -296,7 +296,18 @@ const UNIQUE_4_5_STARS = [
   makeUnique('harpiste_lunaire', 'Slime Harpiste Lunaire', 'light', 5, 'Healer Lunaire', 'healer', 1270, 106, 128, 113),
   makeUnique('peintre', 'Slime Peintre', 'light', 5, 'Tank Chromatique', 'tank', 1300, 148, 128, 107),
   makeUnique('astronome', 'Slime Astronome', 'dark', 5, 'Booster Stellaire', 'booster', 1140, 134, 114, 121),
-  makeUnique('arlequin', 'Slime Arlequin', 'dark', 5, 'Strip / Illusion', 'strip', 1180, 150, 116, 115)
+  makeUnique('arlequin', 'Slime Arlequin', 'dark', 5, 'Strip / Illusion', 'strip', 1180, 150, 116, 115),
+  makeUnique('capitaine_nautile', 'Slime Capitaine Nautile', 'water', 5, 'Tank Capitaine / Boost DEF', 'tank', 1300, 118, 130, 104),
+  makeUnique('morse_viking', 'Slime Morse Viking', 'water', 5, 'Bruiser Bouclier / Boost DEF', 'bruiser', 1230, 158, 120, 108),
+  makeUnique('koi_torii', 'Slime Koï Torii', 'water', 5, 'Contrôle Anti-Sorts', 'control', 1240, 128, 118, 112),
+  makeUnique('genie', 'Slime Génie', 'wind', 5, 'Booster Lampe', 'booster', 1120, 140, 108, 120),
+  makeUnique('ninja_faucon', 'Slime Ninja Faucon', 'wind', 5, 'Crit Anti-Soin', 'crit', 1060, 170, 104, 116),
+  makeUnique('grue_origami', 'Slime Grue Origami', 'wind', 5, 'Healer Origami', 'healer', 1250, 104, 124, 110),
+  makeUnique('centaure', 'Slime Centaure Ardent', 'fire', 5, 'Nuker Cavalerie', 'nuker', 1100, 176, 106, 108),
+  makeUnique('minotaure', 'Slime Minotaure', 'fire', 5, 'Tank Colonnes', 'tank', 1320, 124, 132, 102),
+  makeUnique('lion_danse', 'Slime Lion Danse', 'fire', 5, 'Booster Rythme', 'booster', 1150, 150, 114, 118),
+  makeUnique('anubis', 'Slime Anubis', 'dark', 5, 'Setup Anti-Soin', 'setup', 1200, 140, 118, 110),
+  makeUnique('devoreur', 'Slime Dévoreur Cosmique', 'dark', 5, 'Strip Anti-Sorts', 'strip', 1280, 146, 122, 104)
 ];
 
 // Passif propre à chaque famille de 3★ (avant : un seul passif par élément, identique pour toutes les familles).
@@ -336,6 +347,23 @@ function ajouterBoostDef(famille, elem, numSlot) {
   ['archiviste', 'light', 1], ['joaillier', 'light', 1], ['harpiste_lunaire', 'light', 1], ['peintre', 'light', 1],
   ['astronome', 'dark', 1], ['arlequin', 'dark', 2]
 ].forEach(([f, e, slot]) => ajouterBoostDef(f, e, slot));
+
+// Nouveaux 5★ : compétences ANTI-SOIN (plus aucun soin reçu) et SILENCE (attaque de base seulement).
+// Elles remplacent la compétence de la même place dans l'archétype ; les autres unités ne changent pas.
+const SCEAU_ANTI_SOIN = { name: 'Sceau Anti-Soin', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'noHeal', dur: 2, chance: 0.9 }, desc: 'Zone + ANTI-SOIN ennemi (2 tours) : aucun soin reçu.' };
+const SCEAU_MUET = { name: 'Sceau Muet', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE ennemi (2 tours) : attaque de base seulement.' };
+function remplacerCompetence(famille, elem, numSlot, nouvelle) {
+  const u = UNIQUE_4_5_STARS.find(x => x.family === famille && x.elem === elem);
+  if (!u) return;
+  u.skills = u.skills.map((s, i) => (i === numSlot ? { ...nouvelle } : { ...s }));
+}
+// Boost DEF (+50 % pour l'équipe, 2 tours) sur 2 nouveaux 5★, puis anti-soin et anti-sorts
+ajouterBoostDef('capitaine_nautile', 'water', 2);
+ajouterBoostDef('morse_viking', 'water', 2);
+remplacerCompetence('koi_torii', 'water', 2, SCEAU_MUET);
+remplacerCompetence('ninja_faucon', 'wind', 2, SCEAU_ANTI_SOIN);
+remplacerCompetence('anubis', 'dark', 2, SCEAU_ANTI_SOIN);
+remplacerCompetence('devoreur', 'dark', 2, SCEAU_MUET);
 
 const SLIME_DB = [...FAMILIES_3_STARS, ...UNIQUE_4_5_STARS];
 
