@@ -43,9 +43,10 @@ const MAX_RUNE_LEVEL = 12;
 const RUNE_DROP_CHANCE = 0.10;
 // Halls d'Éveil : chance d'obtenir des essences d'éveil par victoire (la quantité reste 2 + étage × 0,95).
 const ESSENCE_DROP_CHANCE = 0.30;
-// Niveau max des slimes : SLIME_LEVEL_CAP de base, puis LEVELS_PER_STAR niveaux de plus à chaque étoile.
+// Niveau max des slimes selon leurs étoiles : 3★ → 20, 4★ → 30, 5★ → 40, 6★ → 50.
+// Sans étoile reconnue, on garde SLIME_LEVEL_CAP.
 const SLIME_LEVEL_CAP = 10;
-const LEVELS_PER_STAR = 10;
+const SLIME_LEVEL_CAP_PAR_ETOILE = { 3: 20, 4: 30, 5: 40, 6: 50 };
 
 const SCROLL_TYPES = {
   classic: {

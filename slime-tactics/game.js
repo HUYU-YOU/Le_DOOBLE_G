@@ -444,10 +444,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 function getSlimeData(id) { return SLIME_DB.find(s => s.id === id) || SLIME_DB[0]; }
 function xpNeededFor(lvl) { return lvl * 100; }
-// Niveau max d'un slime : SLIME_LEVEL_CAP, plus LEVELS_PER_STAR par étoile gagnée depuis son niveau de départ.
+// Niveau max d'un slime, selon ses étoiles actuelles (voir SLIME_LEVEL_CAP_PAR_ETOILE dans data.js).
 function getSlimeLevelCap(inst) {
-  const base = getSlimeData(inst.id).stars;
-  return SLIME_LEVEL_CAP + LEVELS_PER_STAR * Math.max(0, (inst.stars || base) - base);
+  const etoiles = inst.stars || getSlimeData(inst.id).stars;
+  return SLIME_LEVEL_CAP_PAR_ETOILE[etoiles] || SLIME_LEVEL_CAP;
 }
 // Ajoute de l'XP sans dépasser le niveau max : l'XP gagnée au niveau max est perdue.
 function addSlimeXp(inst, amount) {
