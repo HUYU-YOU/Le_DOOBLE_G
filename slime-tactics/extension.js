@@ -64,8 +64,10 @@
       M.gargouillePierre, M.acolyte, M.guepe, M.meduse, M.sentinelle, M.fee, M.chaman, M.scarabee, M.archere, M.quartz];
     const tpls = [0, 1, 2].map(k => pool[(n * 3 + k) % pool.length]);
     if (n % 5 === 4) tpls[1] = [DUNGEONS.giant.boss, DUNGEONS.dragon.boss, archange, M.chasseur][Math.floor(n / 5) % 4];
-    // Départ doux (vague 1 à 50 % de la puissance de base), puis +0,3 par vague : de plus en plus dur
-    return tpls.map((t, k) => makeEnemyUnit(t, k, 0.5 + n * 0.3, n));
+    // Départ doux (vague 1 à 50 % de la puissance de base), puis +0,4 par vague : dès la vague 16 c'est plus dur qu'avant.
+    // Boucle : le Auto est forcé (tout tourne sans toi), mais son malus ×2 est annulé : la boucle garde la difficulté de la survie.
+    const echelle = (0.5 + n * 0.4) / (loopState.active && battle.auto ? AUTO_DIFF_MULT : 1);
+    return tpls.map((t, k) => makeEnemyUnit(t, k, echelle, n));
   }
   function survie() {
     if (!getDeckInstances().length) return alert('Ajoute au moins 1 Slime dans ton Deck !');
