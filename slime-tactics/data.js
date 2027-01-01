@@ -119,7 +119,22 @@ const FAMILIES_3_STARS = [
   ...build3StarFamily('hibou3', 'Slime Hibou', { s1: 'Coup de Bec', atk: 8 }, true),
   ...build3StarFamily('faon', 'Slime Faon', { s1: 'Coup de Bois', hp: 50 }, true),
   ...build3StarFamily('phoque', 'Slime Phoque', { s1: 'Claque Nageoire', hp: 60, def: 8 }, true, ['fire', 'water', 'wind', 'dark']),
-  ...build3StarFamily('phoque_plume', 'Slime Phoque Plume', { s1: 'Bourrasque', spd: 3 }, false, ['wind'])
+  ...build3StarFamily('phoque_plume', 'Slime Phoque Plume', { s1: 'Bourrasque', spd: 3 }, false, ['wind']),
+  ...build3StarFamily('axolotl', 'Slime Axolotl', { s1: 'Coup de Branchies', hp: 30 }),
+  ...build3StarFamily('messager', 'Slime Messager', { s1: 'Pli Urgent', spd: 3 }),
+  ...build3StarFamily('herisson', 'Slime Hérisson', { s1: 'Piquants', def: 10 }),
+  ...build3StarFamily('scarabee', 'Slime Scarabée', { s1: 'Coup de Corne', atk: 8 }),
+  ...build3StarFamily('pecheur3', 'Slime Pêcheur', { s1: 'Ligne Piquante', hp: 30 }),
+  ...build3StarFamily('lapin', 'Slime Lapin', { s1: 'Coup de Patte', spd: 5 }),
+  ...build3StarFamily('danseur', 'Slime Danseur', { s1: 'Pirouette', spd: 4 }),
+  ...build3StarFamily('cameleon3', 'Slime Caméléon', { s1: 'Langue Collante', atk: 4 }),
+  ...build3StarFamily('apiculteur', 'Slime Apiculteur', { s1: 'Pique-Abeille', atk: 6 }),
+  ...build3StarFamily('pingouin', 'Slime Pingouin', { s1: 'Glissade', hp: 40 }),
+  ...build3StarFamily('jongleur', 'Slime Jongleur', { s1: 'Balle Rebondissante', spd: 3 }),
+  ...build3StarFamily('raie_manta', 'Slime Raie Manta', { s1: 'Coup d’Aile', def: 6, spd: 2 }),
+  ...build3StarFamily('jardinier', 'Slime Jardinier', { s1: 'Arrosage', hp: 40 }),
+  ...build3StarFamily('raton_laveur', 'Slime Raton laveur', { s1: 'Griffade', atk: 6, spd: 2 }),
+  ...build3StarFamily('astronome3', 'Slime Astronome', { s1: 'Rayon Stellaire', atk: 6 })
 ];
 
 // ==========================================
