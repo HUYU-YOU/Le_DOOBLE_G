@@ -165,7 +165,7 @@ function showToast(icon, title, text) {
 // 3. ÉTAT DU JOUEUR & SAUVEGARDE
 // ==========================================
 const MODE_DIFF_MULT = {
-  story:   { normal: 1.6, hard: 3.5, hell: 10 },
+  story:   { normal: 1.6, hard: 3.3, hell: 9.5 },
   dungeon: 3.0,
   tower:   3.0
 };
