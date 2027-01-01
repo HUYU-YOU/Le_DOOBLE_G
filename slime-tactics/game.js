@@ -2270,7 +2270,7 @@ function endBattle(win) {
   saveState();
   renderArena();
 
-  if (loopState.active) {
+  if (loopState.active && battle.mode !== 'survie') { // la boucle survie est gérée dans extension.js
     updateLoopBanner();
     if (loopState.current < loopState.total) {
       loopState.current++;

@@ -64,20 +64,44 @@
       M.gargouillePierre, M.acolyte, M.guepe, M.meduse, M.sentinelle, M.fee, M.chaman, M.scarabee, M.archere, M.quartz];
     const tpls = [0, 1, 2].map(k => pool[(n * 3 + k) % pool.length]);
     if (n % 5 === 4) tpls[1] = [DUNGEONS.giant.boss, DUNGEONS.dragon.boss, archange, M.chasseur][Math.floor(n / 5) % 4];
-    return tpls.map((t, k) => makeEnemyUnit(t, k, 2 + n * 0.3, n));
+    // Départ doux (vague 1 à 50 % de la puissance de base), puis +0,3 par vague : de plus en plus dur
+    return tpls.map((t, k) => makeEnemyUnit(t, k, 0.5 + n * 0.3, n));
   }
   function survie() {
-    const deck = getDeckInstances();
-    if (!deck.length) return alert('Ajoute au moins 1 Slime dans ton Deck !');
-    clearTimeout(battle.timer);
+    if (!getDeckInstances().length) return alert('Ajoute au moins 1 Slime dans ton Deck !');
     loopState.active = false;
     document.getElementById('loop-banner').style.display = 'none';
+    document.getElementById('btn-stop-loop').style.display = 'none';
+    lancerSurvie();
+  }
+  // Une partie de survie (sans toucher à la boucle : sert aussi aux relances de boucle)
+  function lancerSurvie() {
+    const deck = getDeckInstances();
+    clearTimeout(battle.timer);
     battle = { active: true, mode: 'survie', diff: 'normal', waves: [], waveIdx: 0,
       allies: deck.map(makeAllyUnit), enemies: [], turnUnit: null, targetId: null,
       auto: battle.auto, speed: battle.speed, timer: null };
     openBattleOverlay('dark', '♾️ Survie');
     loadCurrentWave();
     nextTurn();
+  }
+  // Boucle survie ×5 / ×10 : chaque partie repart de la vague 1. Passe en Auto, comme les autres boucles.
+  function survieBoucle(n) {
+    if (!getDeckInstances().length) return alert('Ajoute au moins 1 Slime dans ton Deck !');
+    loopState = { active: true, current: 1, total: n, wins: 0, gold: 0, loot: 0, best: 0 };
+    battle.auto = true;
+    document.getElementById('btn-auto').textContent = '🤖 Auto : ON';
+    document.getElementById('btn-stop-loop').style.display = 'inline-block';
+    lancerSurvie();
+    bannierSurvie();
+  }
+  function bannierSurvie(fin) {
+    const b = document.getElementById('loop-banner');
+    b.style.display = 'block';
+    const bilan = `meilleure vague : ${loopState.best} • total : +${loopState.gold}🟡`;
+    b.textContent = fin
+      ? `✅ BOUCLE SURVIE TERMINÉE (${loopState.total} parties) • ${bilan}`
+      : `🔁 SURVIE ${loopState.current}/${loopState.total} • ${bilan}`;
   }
   const vague0 = loadCurrentWave;
   loadCurrentWave = function () {
@@ -147,6 +171,20 @@
       recompenses.innerHTML = ''; puce(`🟡 +${or}`); puce(`Record : ${state.survieRecord}`);
       actions.innerHTML = '';
       actions.append(bouton('🔁 Rejouer', survie, 'btn-gold'), bouton('Retour', exitBattle));
+      if (loopState.active) { // boucle survie : enchaîne une partie, ou conclut la boucle
+        loopState.gold += or;
+        loopState.best = Math.max(loopState.best || 0, n);
+        if (loopState.current < loopState.total) {
+          loopState.current++;
+          bannierSurvie();
+          battle.timer = setTimeout(() => { if (loopState.active) lancerSurvie(); }, 1000 / battle.speed);
+        } else {
+          loopState.active = false;
+          document.getElementById('btn-stop-loop').style.display = 'none';
+          bannierSurvie(true);
+          puce(`🔁 Boucle terminée : meilleure vague ${loopState.best}`);
+        }
+      }
     }
     saveState();
   };
@@ -168,6 +206,8 @@
     });
     panneau.innerHTML = '';
     panneau.appendChild(bouton(`♾️ Survie (record : ${state.survieRecord || 0})`, survie, 'btn-gold'));
+    panneau.appendChild(bouton('🔁 Survie ×5', () => survieBoucle(5), 'btn-green'));
+    panneau.appendChild(bouton('🔁 Survie ×10', () => survieBoucle(10), 'btn-green'));
     if (!state.storyCleared.normal_z5_4) panneau.appendChild(bouton('🔒 Run élémentaire (finis le 5-4)', () => {}));
     else if (state.run) panneau.append(
       bouton(`▶ Run ${ELEMENTS[state.run.elem].name} ${state.run.i + 1}/${liste.length}`, combatRun, 'btn-green'),
