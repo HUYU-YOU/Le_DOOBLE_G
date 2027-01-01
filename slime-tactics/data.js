@@ -331,39 +331,184 @@ const PASSIFS_3_STARS = {
 };
 FAMILIES_3_STARS.forEach(u => { if (PASSIFS_3_STARS[u.family]) u.passive = PASSIFS_3_STARS[u.family]; });
 
-// Boost DEF : les 10 nouveaux 5★ donnent +50 % de DEF à toute l'équipe pendant 2 tours, avec une de leurs compétences.
-// La liste de compétences est recopiée : les autres unités du même archétype ne changent pas.
-function ajouterBoostDef(famille, elem, numSlot) {
-  const u = UNIQUE_4_5_STARS.find(x => x.family === famille && x.elem === elem);
-  if (!u) return;
-  u.skills = u.skills.map((s, i) => {
-    if (i !== numSlot) return { ...s };
-    const base = (s.desc || '').replace(/\.$/, '');
-    return { ...s, teamBuff: { id: 'defUp', dur: 2 }, desc: (base ? base + ' · ' : '') + 'DEF équipe +50 % (2 tours).' };
-  });
-}
-[
-  ['forgeron_infernal', 'fire', 1], ['grand_alchimiste', 'water', 1], ['virtuose', 'wind', 1], ['lotus', 'wind', 2],
-  ['archiviste', 'light', 1], ['joaillier', 'light', 1], ['harpiste_lunaire', 'light', 1], ['peintre', 'light', 1],
-  ['astronome', 'dark', 1], ['arlequin', 'dark', 2]
-].forEach(([f, e, slot]) => ajouterBoostDef(f, e, slot));
+// ==========================================
+// 3b. KITS DES 5★ : chacun a ses compétences et son passif (plus de copies d'un même archétype)
+// Champs propres aux kits : defScale (dégâts selon la DÉFENSE du lanceur), hpPct (soin selon SES PV actuels),
+// lifesteal (vol de vie), vsDebuffed (× si la cible a un malus), vsLow {below, mult} (× si la cible est sous below),
+// type 'self' (buff pour le lanceur seul). Les types shieldLow, healLow, revive et taunt existent déjà.
+// ==========================================
+const PASSIFS_MOTEUR = {
+  tailwind:       { id: 'tailwind', name: 'Élan Fulgurant', desc: '+15% ATB au début.' },
+  bubble_shield:  { id: 'bubble_shield', name: 'Coquille Protectrice', desc: 'Immunité (1 tour) au début du combat.' },
+  royal_aura:     { id: 'royal_aura', name: 'Aura Vitale', desc: 'Soigne le plus blessé (12%) à son tour.' },
+  hunter_eye:     { id: 'hunter_eye', name: 'Regard Terrifiant', desc: 'Cible l’ennemi avec le moins de PV.' },
+  mist_dodge:     { id: 'mist_dodge', name: 'Vol Brumeux', desc: '15% de chance d’esquiver une attaque.' },
+  solar_burn:     { id: 'solar_burn', name: 'Puissance Royale', desc: '+15% ATK si PV > 50%.' },
+  broken_wrath:   { id: 'broken_wrath', name: 'Rage Viking', desc: '+40% ATK sous 50% PV.' },
+  molten:         { id: 'molten', name: 'Impact Fatal', desc: '+20% dégâts sur Break Def.' },
+  blade_focus:    { id: 'blade_focus', name: 'Lame Affûtée', desc: '25% critique (+50% dégâts).' },
+  stone_skin:     { id: 'stone_skin', name: 'Forteresse', desc: '-18% dégâts subis.' },
+  quartz_reflect: { id: 'quartz_reflect', name: 'Épines Vives', desc: 'Renvoie 10% des dégâts subis à l’attaquant.' },
+  reaper:         { id: 'reaper', name: 'Moisson', desc: '+50% ATB quand il élimine un ennemi.' },
+  shadow_step:    { id: 'shadow_step', name: 'Réflexe', desc: '+15% ATB quand touché.' },
+  corrosive:      { id: 'corrosive', name: 'Gelée Corrosive', desc: '+15% chance sur ses debuffs.' }
+};
 
-// Nouveaux 5★ : compétences ANTI-SOIN (plus aucun soin reçu) et SILENCE (attaque de base seulement).
-// Elles remplacent la compétence de la même place dans l'archétype ; les autres unités ne changent pas.
-const SCEAU_ANTI_SOIN = { name: 'Sceau Anti-Soin', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'noHeal', dur: 2, chance: 0.9 }, desc: 'Zone + ANTI-SOIN ennemi (2 tours) : aucun soin reçu.' };
-const SCEAU_MUET = { name: 'Sceau Muet', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE ennemi (2 tours) : attaque de base seulement.' };
-function remplacerCompetence(famille, elem, numSlot, nouvelle) {
-  const u = UNIQUE_4_5_STARS.find(x => x.family === famille && x.elem === elem);
-  if (!u) return;
-  u.skills = u.skills.map((s, i) => (i === numSlot ? { ...nouvelle } : { ...s }));
-}
-// Boost DEF (+50 % pour l'équipe, 2 tours) sur 2 nouveaux 5★, puis anti-soin et anti-sorts
-ajouterBoostDef('capitaine_nautile', 'water', 2);
-ajouterBoostDef('morse_viking', 'water', 2);
-remplacerCompetence('koi_torii', 'water', 2, SCEAU_MUET);
-remplacerCompetence('ninja_faucon', 'wind', 2, SCEAU_ANTI_SOIN);
-remplacerCompetence('anubis', 'dark', 2, SCEAU_ANTI_SOIN);
-remplacerCompetence('devoreur', 'dark', 2, SCEAU_MUET);
+const KITS_5_STARS = {
+  // FEU
+  phenix_fire: { passive: 'solar_burn', skills: [
+    { name: 'Braise Royale', cd: 0, type: 'single', mult: 1.15, desc: 'Frappe de braise.' },
+    { name: 'Renaissance', cd: 2, type: 'allies', hpPct: 0.30, cleanse: true, desc: 'Soin 30 % de SES PV actuels + purifie l’équipe.' },
+    { name: 'Supernova', cd: 4, type: 'aoe', mult: 1.45, strip: true, debuff: { id: 'burn', dur: 2, chance: 0.7 }, desc: 'Zone + Brûlure ; retire les buffs ennemis.' } ] },
+  dragon_feu_fire: { passive: 'molten', skills: [
+    { name: 'Griffe de Lave', cd: 0, type: 'single', mult: 1.0, defScale: 1.05, desc: 'Frappe selon sa DÉFENSE.' },
+    { name: 'Cuirasse de Magma', cd: 2, type: 'self', buff: { id: 'defUp', dur: 2 }, desc: 'Se couvre : DEF +50 % (2 tours).' },
+    { name: 'Cataclysme Draconique', cd: 4, type: 'aoe', mult: 1.0, defScale: 1.3, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, desc: 'Zone selon sa DÉFENSE + Break Def.' } ] },
+  meteore_fire: { passive: 'hunter_eye', skills: [
+    { name: 'Pluie d’Astéroïdes', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe rapide.' },
+    { name: 'Impact Stellaire', cd: 2, type: 'single', mult: 1.45, vsDebuffed: 1.6, desc: '×1,6 dégâts si la cible a un malus.' },
+    { name: 'Chute Cosmique', cd: 4, type: 'aoe', mult: 1.5, debuff: { id: 'defDown', dur: 2, chance: 0.6 }, teamBuff: { id: 'atkUp', dur: 2 }, desc: 'Zone + DEF- ; ATK+ pour l’équipe.' } ] },
+  forgeron_infernal_fire: { passive: 'reaper', skills: [
+    { name: 'Coup de Marteau', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe lourde.' },
+    { name: 'Trempe', cd: 2, type: 'single', mult: 1.25, vsLow: { below: 0.5, mult: 1.6 }, desc: '×1,6 contre une cible sous 50 % PV.' },
+    { name: 'Forge Ardente', cd: 4, type: 'single', mult: 2.1, vsLow: { below: 0.35, mult: 2 }, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Exécution : ×2 sous 35 % PV. DEF équipe +50 %.' } ] },
+  centaure_fire: { passive: 'blade_focus', skills: [
+    { name: 'Charge', cd: 0, type: 'single', mult: 1.1, desc: 'Charge de cavalerie.' },
+    { name: 'Galop Sauvage', cd: 2, type: 'single', mult: 1.2, lifesteal: 0.25, desc: 'Vol de vie 25 % des dégâts.' },
+    { name: 'Tempête de Sabots', cd: 4, type: 'aoe', mult: 1.35, pierce: 0.3, desc: 'Zone ; ignore 30 % de la DEF.' } ] },
+  minotaure_fire: { passive: 'stone_skin', skills: [
+    { name: 'Cornes', cd: 0, type: 'single', mult: 1.0, defScale: 1.15, desc: 'Frappe selon sa DÉFENSE.' },
+    { name: 'Mur de Pierre', cd: 2, type: 'self', buff: { id: 'defUp', dur: 2 }, desc: 'DEF +50 % pour lui (2 tours).' },
+    { name: 'Charge Titanesque', cd: 4, type: 'single', mult: 1.0, defScale: 1.6, debuff: { id: 'defBreak', dur: 2, chance: 0.7 }, desc: 'Grosse frappe selon sa DÉFENSE + Break Def.' } ] },
+  lion_danse_fire: { passive: 'tailwind', skills: [
+    { name: 'Griffe Rythmée', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe en mesure.' },
+    { name: 'Rythme', cd: 3, type: 'allies', atbBoost: 30, desc: '+30 % ATB pour l’équipe.' },
+    { name: 'Danse du Lion', cd: 4, type: 'aoe', mult: 1.2, teamBuff: { id: 'atkUp', dur: 2 }, desc: 'Zone ; ATK+ pour toute l’équipe (2 tours).' } ] },
+  // EAU
+  kraken_water: { passive: 'mist_dodge', skills: [
+    { name: 'Tentacule', cd: 0, type: 'single', mult: 1.0, defScale: 1.05, desc: 'Frappe selon sa DÉFENSE.' },
+    { name: 'Poids Abyssal', cd: 3, type: 'aoe', mult: 1.0, defScale: 1.2, debuff: { id: 'defDown', dur: 2, chance: 0.7 }, desc: 'Zone selon sa DÉFENSE ; DEF ennemie -40 %.' },
+    { name: 'Engloutissement', cd: 4, type: 'single', mult: 1.6, lifesteal: 0.25, desc: 'Grosse frappe ; vol de vie 25 %.' } ] },
+  poseidon_water: { passive: 'corrosive', skills: [
+    { name: 'Trident', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe de trident.' },
+    { name: 'Marée Royale', cd: 2, type: 'aoe', mult: 1.0, debuff: { id: 'defDown', dur: 2, chance: 0.6 }, desc: 'Zone + DEF- (2 tours).' },
+    { name: 'Raz de Marée', cd: 4, type: 'single', mult: 1.6, strip: true, desc: 'Grosse frappe ; retire les buffs de la cible.' } ] },
+  grand_alchimiste_water: { passive: 'bubble_shield', skills: [
+    { name: 'Jet Acide', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'defDown', dur: 2, chance: 0.6 }, desc: 'DEF- sur la cible.' },
+    { name: 'Élixir Fortifiant', cd: 3, type: 'allies', healPct: 0.10, buff: { id: 'defUp', dur: 2 }, desc: 'Soin 10 % + DEF+ pour toute l’équipe.' },
+    { name: 'Transmutation', cd: 4, type: 'aoe', mult: 0.7, vsDebuffed: 1.6, teamBuff: { id: 'atkUp', dur: 2 }, desc: 'Zone ×1,6 sur les cibles affaiblies ; ATK+ équipe.' } ] },
+  capitaine_nautile_water: { passive: 'quartz_reflect', skills: [
+    { name: 'Heurt Coquillage', cd: 0, type: 'single', mult: 1.0, defScale: 1.0, desc: 'Frappe selon sa DÉFENSE.' },
+    { name: 'Bouclier Nacré', cd: 3, type: 'shieldLow', shieldPct: 0.20, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Bouclier 20 % PV max au plus blessé ; DEF équipe +50 %.' },
+    { name: 'Ancre Provocante', cd: 4, type: 'taunt', dur: 2, desc: 'Attire tous les coups pendant 2 tours.' } ] },
+  morse_viking_water: { passive: 'broken_wrath', skills: [
+    { name: 'Hache Nordique', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe de hache.' },
+    { name: 'Bouclier Runique', cd: 2, type: 'self', buff: { id: 'defUp', dur: 2 }, desc: 'DEF +50 % pour lui (2 tours).' },
+    { name: 'Hurlement Nordique', cd: 4, type: 'aoe', mult: 1.0, defScale: 1.25, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Zone selon sa DÉFENSE + Break Def ; DEF équipe +50 %.' } ] },
+  koi_torii_water: { passive: 'shadow_step', skills: [
+    { name: 'Onde', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'stun', dur: 1, chance: 0.35 }, desc: '35 % Stun.' },
+    { name: 'Paralysie', cd: 2, type: 'single', mult: 1.35, debuff: { id: 'stun', dur: 1, chance: 0.85 }, desc: '85 % Stun.' },
+    { name: 'Sceau Muet', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE (2 tours) : attaque de base seulement.' } ] },
+  // VENT
+  tornade_wind: { passive: 'shadow_step', skills: [
+    { name: 'Éclair', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe vive.' },
+    { name: 'Souffle Porteur', cd: 3, type: 'allies', atbBoost: 35, desc: '+35 % ATB pour l’équipe.' },
+    { name: 'Ouragan', cd: 4, type: 'aoe', mult: 1.2, strip: true, atbDrain: 25, desc: 'Zone ; retire les buffs et draine 25 % ATB.' } ] },
+  druide_wind: { passive: 'royal_aura', skills: [
+    { name: 'Lueur', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe douce.' },
+    { name: 'Racines Vitales', cd: 2, type: 'allies', hpPct: 0.30, desc: 'Soin 30 % de SES PV actuels à l’équipe.' },
+    { name: 'Forêt Sacrée', cd: 4, type: 'allies', hpPct: 0.40, cleanse: true, desc: 'Soin 40 % de SES PV actuels + purifie l’équipe.' } ] },
+  virtuose_wind: { passive: 'molten', skills: [
+    { name: 'Vibrato', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe de vibrato.' },
+    { name: 'Crescendo', cd: 2, type: 'single', mult: 1.3, vsLow: { below: 0.6, mult: 1.3 }, desc: '×1,3 contre une cible sous 60 % PV.' },
+    { name: 'Coupe-Souffle', cd: 4, type: 'single', mult: 1.5, atbDrain: 35, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Grosse frappe ; draine 35 % ATB ; DEF équipe +50 %.' } ] },
+  lotus_wind: { passive: 'mist_dodge', skills: [
+    { name: 'Onde Florale', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe douce.' },
+    { name: 'Pollen Engourdissant', cd: 2, type: 'single', mult: 1.35, debuff: { id: 'stun', dur: 1, chance: 0.6 }, desc: '60 % Stun.' },
+    { name: 'Tempête de Pétales', cd: 4, type: 'aoe', mult: 1.05, debuff: { id: 'stun', dur: 1, chance: 0.5 }, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Zone + 50 % Stun ; DEF équipe +50 %.' } ] },
+  genie_wind: { passive: 'tailwind', skills: [
+    { name: 'Étincelle', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe magique.' },
+    { name: 'Vœu', cd: 3, type: 'allies', buff: { id: 'spdUp', dur: 2 }, atbBoost: 20, desc: 'SPD+ et +20 % ATB pour l’équipe.' },
+    { name: 'Trois Souhaits', cd: 4, type: 'allies', buff: { id: 'atkUp', dur: 2 }, healPct: 0.15, cleanse: true, desc: 'ATK+ et soin 15 % pour l’équipe ; purifie.' } ] },
+  ninja_faucon_wind: { passive: 'blade_focus', skills: [
+    { name: 'Entaille', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe vive.' },
+    { name: 'Brise-Armure', cd: 2, type: 'single', mult: 1.5, debuff: { id: 'defBreak', dur: 2, chance: 0.6 }, desc: '60 % Break Def.' },
+    { name: 'Sceau Anti-Soin', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'noHeal', dur: 2, chance: 0.9 }, desc: 'Zone + ANTI-SOIN (2 tours) : aucun soin reçu.' } ] },
+  grue_origami_wind: { passive: 'bubble_shield', skills: [
+    { name: 'Pli Léger', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe de papier.' },
+    { name: 'Pli Réparateur', cd: 2, type: 'healLow', healPct: 0.35, desc: 'Soin 35 % au plus blessé.' },
+    { name: 'Envol', cd: 4, type: 'revive', revivePct: 0.35, desc: 'Relève un allié tombé (35 % PV), une fois par combat.' } ] },
+  // LUMIÈRE
+  ange_light: { passive: 'royal_aura', skills: [
+    { name: 'Lueur Céleste', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe douce.' },
+    { name: 'Halo Protecteur', cd: 3, type: 'shieldLow', shieldPct: 0.25, desc: 'Bouclier 25 % PV max au plus blessé.' },
+    { name: 'Miracle', cd: 4, type: 'allies', hpPct: 0.40, cleanse: true, buff: { id: 'immunity', dur: 2 }, desc: 'Soin 40 % de SES PV + purifie + immunité (2 tours).' } ] },
+  valkyrie_light: { passive: 'solar_burn', skills: [
+    { name: 'Lance Sacrée', cd: 0, type: 'single', mult: 1.15, desc: 'Frappe sacrée.' },
+    { name: 'Charge Divine', cd: 2, type: 'single', mult: 1.4, lifesteal: 0.25, desc: 'Vol de vie 25 %.' },
+    { name: 'Jugement Céleste', cd: 4, type: 'aoe', mult: 1.4, vsDebuffed: 1.5, desc: 'Zone ; ×1,5 sur les cibles affaiblies.' } ] },
+  horloge_light: { passive: 'tailwind', skills: [
+    { name: 'Tic-Tac', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe rapide.' },
+    { name: 'Rembobinage', cd: 3, type: 'allies', atbBoost: 35, desc: '+35 % ATB pour l’équipe.' },
+    { name: 'Arrêt du Temps', cd: 4, type: 'aoe', mult: 0.9, debuff: { id: 'stun', dur: 1, chance: 0.6 }, desc: 'Zone + 60 % Stun.' } ] },
+  mecha_light: { passive: 'molten', skills: [
+    { name: 'Laser', cd: 0, type: 'single', mult: 1.1, desc: 'Tir laser.' },
+    { name: 'Surchauffe', cd: 2, type: 'single', mult: 1.6, vsDebuffed: 1.3, desc: '×1,3 si la cible a un malus.' },
+    { name: 'Salve de Missiles', cd: 4, type: 'aoe', mult: 1.5, desc: 'Zone de missiles.' } ] },
+  archiviste_light: { passive: 'corrosive', skills: [
+    { name: 'Page Volante', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'defDown', dur: 2, chance: 0.5 }, desc: '50 % DEF-.' },
+    { name: 'Annotation', cd: 2, type: 'single', mult: 1.2, strip: true, desc: 'Retire les buffs de la cible.' },
+    { name: 'Bibliothèque Interdite', cd: 4, type: 'aoe', mult: 1.1, strip: true, debuff: { id: 'silence', dur: 2, chance: 0.6 }, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Zone + retire les buffs + SILENCE ; DEF équipe +50 %.' } ] },
+  joaillier_light: { passive: 'blade_focus', skills: [
+    { name: 'Entaille Précieuse', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe de cristal.' },
+    { name: 'Éclat Fracassant', cd: 2, type: 'single', mult: 1.5, debuff: { id: 'defBreak', dur: 2, chance: 0.5 }, desc: '50 % Break Def.' },
+    { name: 'Diamant Tranchant', cd: 4, type: 'single', mult: 1.6, pierce: 0.35, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Ignore 35 % de la DEF ; DEF équipe +50 %.' } ] },
+  harpiste_lunaire_light: { passive: 'royal_aura', skills: [
+    { name: 'Accord', cd: 0, type: 'single', mult: 0.95, desc: 'Frappe douce.' },
+    { name: 'Berceuse', cd: 2, type: 'allies', hpPct: 0.25, atbBoost: 20, desc: 'Soin 25 % de SES PV + 20 % ATB.' },
+    { name: 'Lune Mélodique', cd: 4, type: 'allies', hpPct: 0.35, buff: { id: 'atkUp', dur: 2 }, desc: 'Soin 35 % de SES PV + ATK+ (2 tours).' } ] },
+  peintre_light: { passive: 'stone_skin', skills: [
+    { name: 'Pinceau Lourd', cd: 0, type: 'single', mult: 1.0, defScale: 1.05, desc: 'Frappe selon sa DÉFENSE.' },
+    { name: 'Toile Protectrice', cd: 3, type: 'shieldLow', shieldPct: 0.30, desc: 'Bouclier 30 % PV max au plus blessé.' },
+    { name: 'Tableau Vivant', cd: 4, type: 'aoe', mult: 1.0, defScale: 1.25, debuff: { id: 'defDown', dur: 2, chance: 0.6 }, desc: 'Zone selon sa DÉFENSE + DEF-.' } ] },
+  // TÉNÈBRES
+  faucheur_dark: { passive: 'reaper', skills: [
+    { name: 'Coup Rapide', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe rapide.' },
+    { name: 'Fauche', cd: 2, type: 'single', mult: 1.2, lifesteal: 0.30, desc: 'Vol de vie 30 %.' },
+    { name: 'Moisson Noire', cd: 4, type: 'single', mult: 1.6, vsDebuffed: 1.5, desc: '×1,5 sur une cible affaiblie.' } ] },
+  demon_dark: { passive: 'molten', skills: [
+    { name: 'Griffe Infernale', cd: 0, type: 'single', mult: 1.1, desc: 'Frappe de griffe.' },
+    { name: 'Curée', cd: 2, type: 'single', mult: 1.3, vsLow: { below: 0.5, mult: 1.5 }, desc: '×1,5 contre une cible sous 50 % PV.' },
+    { name: 'Cataclysme Abyssal', cd: 4, type: 'aoe', mult: 1.5, debuff: { id: 'burn', dur: 2, chance: 0.6 }, desc: 'Zone + Brûlure.' } ] },
+  trou_noir_dark: { passive: 'shadow_step', skills: [
+    { name: 'Spaghettification', cd: 0, type: 'single', mult: 1.0, atbDrain: 15, desc: 'Draine 15 % ATB.' },
+    { name: 'Gravité', cd: 2, type: 'single', mult: 1.2, atbDrain: 30, desc: 'Draine 30 % ATB.' },
+    { name: 'Éclipse Totale', cd: 4, type: 'aoe', mult: 1.1, strip: true, atbDrain: 25, desc: 'Zone ; retire les buffs, draine 25 % ATB.' } ] },
+  astronome_dark: { passive: 'tailwind', skills: [
+    { name: 'Constellation', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe d’étoile.' },
+    { name: 'Alignement', cd: 3, type: 'allies', atbBoost: 25, desc: '+25 % ATB pour l’équipe.' },
+    { name: 'Pluie d’Étoiles', cd: 4, type: 'aoe', mult: 1.3, debuff: { id: 'defDown', dur: 2, chance: 0.5 }, teamBuff: { id: 'spdUp', dur: 2 }, desc: 'Zone + DEF- ; SPD+ pour l’équipe.' } ] },
+  arlequin_dark: { passive: 'mist_dodge', skills: [
+    { name: 'Farce', cd: 0, type: 'single', mult: 1.0, desc: 'Frappe de farce.' },
+    { name: 'Masque', cd: 2, type: 'single', mult: 1.1, debuff: { id: 'silence', dur: 1, chance: 0.5 }, desc: '50 % SILENCE.' },
+    { name: 'Tour de Cartes', cd: 4, type: 'aoe', mult: 1.0, strip: true, vsDebuffed: 1.3, teamBuff: { id: 'defUp', dur: 2 }, desc: 'Zone + retire les buffs ; ×1,3 sur les cibles affaiblies ; DEF équipe +50 %.' } ] },
+  anubis_dark: { passive: 'corrosive', skills: [
+    { name: 'Jet Funèbre', cd: 0, type: 'single', mult: 1.0, debuff: { id: 'defDown', dur: 2, chance: 0.5 }, desc: '50 % DEF-.' },
+    { name: 'Drain Funéraire', cd: 2, type: 'single', mult: 1.35, lifesteal: 0.20, desc: 'Vol de vie 20 %.' },
+    { name: 'Momie Maudite', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'noHeal', dur: 2, chance: 0.9 }, desc: 'Zone + ANTI-SOIN (2 tours).' } ] },
+  devoreur_dark: { passive: 'corrosive', skills: [
+    { name: 'Dissipation', cd: 0, type: 'single', mult: 1.0, strip: true, desc: 'Retire les buffs de la cible.' },
+    { name: 'Brèche', cd: 2, type: 'single', mult: 1.4, debuff: { id: 'defBreak', dur: 2, chance: 0.5 }, desc: '50 % Break Def.' },
+    { name: 'Vide Silencieux', cd: 4, type: 'aoe', mult: 0.7, debuff: { id: 'silence', dur: 2, chance: 0.85 }, desc: 'Zone + SILENCE (2 tours).' } ] }
+};
+
+// Chaque 5★ reçoit son kit ; les 4★ et 3★ gardent leur archétype.
+UNIQUE_4_5_STARS.forEach(u => {
+  const kit = KITS_5_STARS[u.id];
+  if (!kit) return;
+  u.passive = PASSIFS_MOTEUR[kit.passive];
+  u.skills = kit.skills.map(s => ({ ...s }));
+});
 
 const SLIME_DB = [...FAMILIES_3_STARS, ...UNIQUE_4_5_STARS];
 

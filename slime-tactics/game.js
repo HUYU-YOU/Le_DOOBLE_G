@@ -1974,9 +1974,10 @@ function competenceUtile(actor, skill) {
   const side = actor.side === 'ally' ? battle.allies : battle.enemies;
   const vivants = side.filter(u => u.hp > 0);
   if (skill.type === 'taunt') return !actor.statuses.taunt;
+  if (skill.type === 'self') return !!skill.buff && !actor.statuses[skill.buff.id];
   if (skill.type === 'shieldLow') return vivants.some(u => !(u.shield > 0));
   if (skill.type !== 'allies' && skill.type !== 'healLow') return true; // attaques : toujours utiles
-  const soigne = !!skill.healPct || skill.type === 'healLow';
+  const soigne = !!skill.healPct || !!skill.hpPct || skill.type === 'healLow';
   if (soigne && vivants.some(u => u.hp < u.maxHp)) return true;
   const bonus = [skill.buff, skill.teamBuff].filter(Boolean).map(b => b.id);
   if (bonus.some(id => vivants.some(u => !u.statuses[id]))) return true;
@@ -2040,10 +2041,11 @@ function executeSkill(actor, skillIdx, target) {
 
   if (skill.type === 'allies') {
     playSound('heal');
+    const vieLanceur = actor.hp; // soin « selon sa vie » : lu une fois, avant de soigner les alliés (le lanceur en fait partie)
     allies.forEach(a => {
       if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete a.statuses[k]; });
-      if (skill.healPct && !soinBloque(a)) {
-        const heal = Math.round(a.maxHp * skill.healPct * skillPowerMult);
+      if ((skill.healPct || skill.hpPct) && !soinBloque(a)) {
+        const heal = Math.round((skill.hpPct ? vieLanceur * skill.hpPct : a.maxHp * skill.healPct) * skillPowerMult);
         a.hp = Math.min(a.maxHp, a.hp + heal);
         spawnFloatText(a.bid, `+${heal}`, 'ft-heal');
       }
@@ -2055,7 +2057,7 @@ function executeSkill(actor, skillIdx, target) {
     if (low) {
       if (skill.cleanse) Object.keys(low.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete low.statuses[k]; });
       if (!soinBloque(low)) {
-        const heal = Math.round(low.maxHp * skill.healPct * skillPowerMult);
+        const heal = Math.round((skill.hpPct ? actor.hp * skill.hpPct : low.maxHp * skill.healPct) * skillPowerMult);
         low.hp = Math.min(low.maxHp, low.hp + heal);
         playSound('heal');
         spawnFloatText(low.bid, `+${heal}`, 'ft-heal');
@@ -2084,6 +2086,11 @@ function executeSkill(actor, skillIdx, target) {
     actor.statuses.taunt = skill.dur;
     spawnFloatText(actor.bid, 'PROVOCATION', 'ft-info');
     logMsg(`   📣 ${actor.name} attire les coups !`);
+  } else if (skill.type === 'self') {
+    if (skill.buff) actor.statuses[skill.buff.id] = skill.buff.dur;
+    if (skill.atbBoost) actor.atb = Math.min(100, actor.atb + skill.atbBoost);
+    spawnFloatText(actor.bid, 'RENFORCÉ', 'ft-info');
+    logMsg(`   🔰 ${actor.name} se renforce`);
   } else {
     const targets = skill.type === 'aoe' ? enemies : [target];
 
@@ -2096,18 +2103,21 @@ function executeSkill(actor, skillIdx, target) {
       }
       if (skill.strip) Object.keys(t.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'buff') delete t.statuses[k]; });
 
-      let atkVal = actor.atk * (actor.statuses.atkUp ? 1.5 : 1.0);
+      // defScale : les dégâts suivent la DÉFENSE du lanceur au lieu de son ATK (bruisers, tanks)
+      let atkVal = skill.defScale ? actor.def * skill.defScale * (actor.statuses.defUp ? 1.5 : 1.0) : actor.atk * (actor.statuses.atkUp ? 1.5 : 1.0);
       if (actor.data.passive.id === 'solar_burn' && actor.hp > actor.maxHp * 0.5) atkVal *= 1.15;
       if (actor.data.passive.id === 'broken_wrath' && actor.hp < actor.maxHp * 0.5) atkVal *= 1.4;
 
       const defVal = t.def * (t.statuses.defBreak ? 0.3 : t.statuses.defDown ? 0.6 : 1.0) * (t.statuses.defUp ? 1.5 : 1.0) * (1 - (skill.pierce || 0));
       const elemMult = ELEMENTS[actor.elem].beats === t.elem ? 1.2 : (ELEMENTS[t.elem].beats === actor.elem ? 0.85 : 1.0);
       let bonus = skillPowerMult;
+      if (skill.vsDebuffed && Object.keys(t.statuses).some(k => STATUS_INFO[k]?.type === 'debuff')) bonus *= skill.vsDebuffed;
+      if (skill.vsLow && t.hp < t.maxHp * skill.vsLow.below) bonus *= skill.vsLow.mult;
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
       let isCrit = false;
       if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) { bonus += 0.50; isCrit = true; }
 
-      let rawDmg = (atkVal * skill.mult * elemMult * bonus) * (150 / (150 + defVal));
+      let rawDmg = (atkVal * (skill.mult ?? 1) * elemMult * bonus) * (150 / (150 + defVal));
       if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
       if (t.statuses.guard) rawDmg *= 0.65;
 
@@ -2126,6 +2136,11 @@ function executeSkill(actor, skillIdx, target) {
       } else {
         spawnFloatText(t.bid, '🛡️ BLOQUÉ', 'ft-info');
         logMsg(`   🛡️ ${t.name} bloque l'attaque`);
+      }
+      if (skill.lifesteal && finalDmg > 0 && actor.hp > 0 && !soinBloque(actor)) {
+        const vol = Math.max(1, Math.round(finalDmg * skill.lifesteal));
+        actor.hp = Math.min(actor.maxHp, actor.hp + vol);
+        spawnFloatText(actor.bid, `+${vol}`, 'ft-heal');
       }
       if (t.data.passive.id === 'quartz_reflect' && finalDmg > 0 && actor.hp > 0) {
         const back = Math.max(1, Math.round(finalDmg * 0.10));
@@ -2400,7 +2415,7 @@ function skillKind(s) {
   if (s.type === 'revive') return 'revive';
   if (s.type === 'taunt') return 'taunt';
   if (s.type === 'shieldLow') return 'shield';
-  if (s.type === 'healLow' || s.healPct > 0) return 'heal';
+  if (s.type === 'healLow' || s.healPct > 0 || s.hpPct > 0) return 'heal';
   if (s.mult > 0) return s.type === 'aoe' ? 'aoe' : 'attack';
   if (s.debuff) return 'debuff';
   return 'buff';
