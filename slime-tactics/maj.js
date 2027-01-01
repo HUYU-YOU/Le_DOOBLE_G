@@ -8,10 +8,10 @@
   // Pastilles des étapes (x, y en pixels de l'image), dans l'ordre des étapes : la première est en bas du chapitre
   const PASTILLES = [
     [[240, 2102], [460, 2012], [275, 1933]],
-    [[455, 1747], [280, 1675], [452, 1602]],
-    [[290, 1347], [470, 1100], [268, 1023]],
-    [[225, 685], [445, 600], [250, 540]],
-    [[290, 398], [430, 243], [290, 185], [360, 133]]
+    [[459, 1751], [280, 1675], [452, 1602]],
+    [[290, 1351], [485, 1107], [268, 1023]],
+    [[225, 685], [451, 605], [250, 540]],
+    [[290, 398], [430, 243], [285, 187], [363, 136]]
   ];
 
   let choix = null;         // { zi, si } : étape affichée dans le panneau (null = la prochaine à jouer)
@@ -175,14 +175,16 @@
     const avatar = cartesEtapes[si] ? cartesEtapes[si].querySelector('.stage-avatar') : null;
     const estChoisie = choix !== null && choix.zi === zi && choix.si === si;
     const [x, y] = PASTILLES[zi][si] || [CARTE_W / 2, CARTE_H / 2];
+    // Si l'étape suivante est juste en dessous, le libellé passe au-dessus pour ne pas la recouvrir
+    const dessus = PASTILLES.flat().some(([x2, y2]) => y2 > y && y2 - y < 120 && Math.abs(x2 - x) < 120);
     const n = document.createElement('button');
     n.type = 'button';
-    n.className = 'noeud' + (st.isBossStage ? ' boss' : '') + (termine ? ' fait' : '') +
+    n.className = 'noeud' + (st.isBossStage ? ' boss' : '') + (dessus ? ' etiquette-haut' : '') + (termine ? ' fait' : '') +
       (ok ? '' : ' verrou') + (estChoisie ? ' actif' : '');
     const etat = termine ? '✅' : (ok ? '' : '🔒');
     n.innerHTML = `<span class="noeud-cercle">${avatar ? avatar.innerHTML : ''}<span class="noeud-etat">${etat}</span></span>` +
-      `<span class="noeud-nom">${st.name.split(' ')[0]}</span>` +
-      `<span class="noeud-etoiles">${'★'.repeat(etoiles)}${'☆'.repeat(3 - etoiles)}</span>`;
+      `<span class="noeud-ligne"><span class="noeud-nom">${st.name.split(' ')[0]}</span>` +
+      `<span class="noeud-etoiles">${'★'.repeat(etoiles)}${'☆'.repeat(3 - etoiles)}</span></span>`;
     n.style.left = (x / CARTE_W * 100) + '%';
     n.style.top = (y / CARTE_H * 100) + '%';
     n.onclick = () => { choix = { zi, si }; recentrer = false; renderStoryTab(); };

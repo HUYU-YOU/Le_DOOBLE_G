@@ -337,9 +337,15 @@ body.onglet-carte #tab-story .diff-btn { padding: 4px 10px; font-size: .8rem; li
 #story-zones .carte-plaque { display: none !important; }
 #story-zones .carte-plaque b { display: block; font-family: 'Cinzel', serif; font-size: .86rem; }
 #story-zones .carte-plaque small { display: block; font-size: .64rem; color: #e9d8a6; }
-#story-zones .noeud { transform: translate(-50%, -50%); z-index: 1; }
-#story-zones .noeud-cercle { width: 62px; height: 62px; }
-#story-zones .noeud.boss .noeud-cercle { width: 74px; height: 74px; }
+/* Le centre du cercle (l'ennemi) tombe sur la case ; le nom et les étoiles s'écrivent sous lui, sur une ligne */
+#story-zones .noeud { transform: translate(-50%, -25px); z-index: 1; gap: 2px; }
+#story-zones .noeud.boss { transform: translate(-50%, -27px); }
+/* Étape avec une autre étape juste en dessous : le libellé passe au-dessus du cercle */
+#story-zones .noeud.etiquette-haut { flex-direction: column-reverse; transform: translate(-50%, calc(-100% + 25px)); }
+#story-zones .noeud.boss.etiquette-haut { transform: translate(-50%, calc(-100% + 27px)); }
+#story-zones .noeud-cercle { width: 50px; height: 50px; }
+#story-zones .noeud.boss .noeud-cercle { width: 54px; height: 54px; }
+#story-zones .noeud-ligne { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
 #story-zones .noeud-cercle .gem-frame,
 #story-zones .noeud-cercle img { width: 100% !important; height: 100% !important; }
 #story-zones .noeud-nom { font-size: .66rem; }
