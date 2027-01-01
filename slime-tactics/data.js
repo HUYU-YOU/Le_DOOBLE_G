@@ -67,7 +67,7 @@ const FRAGMENT_RECIPES = {
 // ==========================================
 // 2. FAMILLES 3★ (63 SLIMES ILLUSTRÉS + ÉVEIL)
 // ==========================================
-function build3StarFamily(family, baseName, arch, includeLD = true) {
+function build3StarFamily(family, baseName, arch, includeLD = true, elemsChoisis = null) {
   const configs = {
     fire:  { role: 'DPS', hp: 880, atk: 138, def: 84, spd: 105, passive: { id: 'blade_focus', name: 'Élan Ardent', desc: '25% critique (+50% dégâts).' },
       s2: { name: 'Frappe Vive', cd: 2, type: 'single', mult: 1.55, desc: 'Lourds dégâts.' },
@@ -86,7 +86,7 @@ function build3StarFamily(family, baseName, arch, includeLD = true) {
       s3: { name: 'Onde Noire', cd: 4, type: 'aoe', mult: 0.95, strip: true, debuff: { id: 'stun', dur: 1, chance: 0.45 }, desc: 'Strip + 45% Stun.' } }
   };
 
-  const elems = includeLD ? ['fire', 'water', 'wind', 'light', 'dark'] : ['fire', 'water', 'wind'];
+  const elems = elemsChoisis || (includeLD ? ['fire', 'water', 'wind', 'light', 'dark'] : ['fire', 'water', 'wind']);
   return elems.map(elem => {
     const c = configs[elem];
     return {
@@ -113,7 +113,13 @@ const FAMILIES_3_STARS = [
   ...build3StarFamily('cactus', 'Slime Cactus', { s1: 'Épines', def: 15 }, false),
   ...build3StarFamily('escargot', 'Slime Escargot', { s1: 'Coquille', hp: 120, def: 18, spd: -5 }, false),
   ...build3StarFamily('viking', 'Slime Viking', { s1: 'Hachette', atk: 8, hp: 40 }, false),
-  ...build3StarFamily('sanglier', 'Slime Sanglier', { s1: 'Charge', atk: 10, hp: 30 }, false)
+  ...build3StarFamily('sanglier', 'Slime Sanglier', { s1: 'Charge', atk: 10, hp: 30 }, false),
+  ...build3StarFamily('renard', 'Slime Renard', { s1: 'Coup de Queue', spd: 4 }, true),
+  ...build3StarFamily('ecureuil3', 'Slime Écureuil', { s1: 'Lancer de Noisette', spd: 5 }, true),
+  ...build3StarFamily('hibou3', 'Slime Hibou', { s1: 'Coup de Bec', atk: 8 }, true),
+  ...build3StarFamily('faon', 'Slime Faon', { s1: 'Coup de Bois', hp: 50 }, true),
+  ...build3StarFamily('phoque', 'Slime Phoque', { s1: 'Claque Nageoire', hp: 60, def: 8 }, true, ['fire', 'water', 'wind', 'dark']),
+  ...build3StarFamily('phoque_plume', 'Slime Phoque Plume', { s1: 'Bourrasque', spd: 3 }, false, ['wind'])
 ];
 
 // ==========================================
