@@ -698,7 +698,8 @@ function renderDungeonsTab() {
     const maxFloor = state.dungeonProgress[d.id] || 1;
     let opts = '';
     for (let f = 1; f <= maxFloor; f++) {
-      opts += `<option value="${f}" ${f === maxFloor ? 'selected' : ''}>Étage B${f}</option>`;
+      const pv = d.category === 'hall' ? ` · ${fmtPV(pvHall(f))} PV` : '';
+      opts += `<option value="${f}" ${f === maxFloor ? 'selected' : ''}>Étage B${f}${pv}</option>`;
     }
     return `
       <div class="dungeon-card">
@@ -728,6 +729,9 @@ function renderDungeonsTab() {
 // 8. TOUR DE L'ÉPREUVE (50 ÉTAGES)
 // ==========================================
 const TOUR_ELEM_NAME = { fire: 'Feu', water: 'Eau', wind: 'Vent', light: 'Lumière', dark: 'Ténèbres' };
+// PV en milliers (4200 → « 4,2 k ») et force relative à l'étage 1 (« ×1,6 »).
+function fmtPV(n) { return n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} k` : String(n); }
+function fmtForce(pv, base) { return `×${(pv / base).toFixed(1).replace('.', ',')}`; }
 const TOUR_ELEM_COLOR = { fire: '#ff6b6b', water: '#5cc8ff', wind: '#5ef08a', light: '#ffe07a', dark: '#d08cff' };
 
 // Étage hors boss : case avec le monstre de l'étage, bordure à la couleur de l'élément de l'arène.
@@ -739,8 +743,9 @@ function tourCellHtml(f, cleared, nextFloor) {
   return `
     <button type="button" class="tb-cell ${etat}" style="--ec:${TOUR_ELEM_COLOR[cfg.elem]}"
             onclick="startTowerFloor(${f})" ${etat === 'locked' ? 'disabled' : ''}
-            title="Étage ${f} · ${TOUR_ELEM_NAME[cfg.elem]} · ${mob.name}" aria-label="Étage ${f}">
+            title="Étage ${f} · ${TOUR_ELEM_NAME[cfg.elem]} · ${mob.name} · ${fmtPV(cfg.pv)} PV (${fmtForce(cfg.pv, pvTour(1))})" aria-label="Étage ${f}">
       ${url ? `<img src="${url}" alt="" loading="lazy">` : ''}
+      <span class="tb-pv">${fmtPV(cfg.pv)}</span>
       <span class="tb-num">${f}</span>
       ${etat === 'done' ? '<span class="tb-check">✓</span>' : ''}
     </button>`;
@@ -754,9 +759,10 @@ function tourBossHtml(boss, cleared, nextFloor) {
   return `
     <button type="button" class="tb-boss ${etat}" style="--ec:${TOUR_ELEM_COLOR[data.elem]}"
             onclick="startTowerFloor(${boss})" ${etat === 'locked' ? 'disabled' : ''}
-            title="Étage ${boss} · ${data.name}" aria-label="Boss étage ${boss} : ${data.name}">
+            title="Étage ${boss} · ${data.name} · ${fmtPV(getTowerFloorConfig(boss).pv)} PV" aria-label="Boss étage ${boss} : ${data.name}">
       <span class="tb-skull" aria-hidden="true">💀</span>
       ${url ? `<img src="${url}" alt="" loading="lazy">` : ''}
+      <span class="tb-pv">${fmtPV(getTowerFloorConfig(boss).pv)}</span>
       <span class="tb-num">${boss}</span>
       ${etat === 'done' ? '<span class="tb-check">✓</span>' : ''}
     </button>`;
@@ -1656,6 +1662,21 @@ function makeEnemyUnit(tpl, idx, scale, spdBonus = 0, isBossRoom = false) {
   };
 }
 
+// Multiplicateur de PV du mode en cours (Histoire selon sa difficulté, Tour, Donjon…), sans le malus Auto.
+// À appeler une fois `battle` remplacé : il lit le mode et la difficulté du combat en cours.
+function multPVMode() {
+  const mode = battle.mode || 'dungeon';
+  const diff = battle.diff || 'normal';
+  return mode === 'story' ? (MODE_DIFF_MULT.story[diff] ?? 1.0) : (MODE_DIFF_MULT[mode] ?? 1.0);
+}
+
+// Échelle d'étage qui fait tomber le total des PV de toutes les vagues sur `pvCible`.
+// `poids` : facteur de chaque vague (ex. 0,85 / 0,95 / 1 pour les Halls).
+function echelleVersPV(vagues, pvCible, poids = []) {
+  const base = vagues.reduce((s, vague, i) => s + vague.reduce((t, tpl) => t + tpl.hp, 0) * (poids[i] ?? 1), 0);
+  return pvCible / (base * multPVMode());
+}
+
 function openBattleOverlay(themeElem, title) {
   document.getElementById('battle-overlay').style.display = 'flex';
   document.getElementById('arena-stage').className = `arena-stage theme-${themeElem}`;
@@ -1692,12 +1713,14 @@ function lancerNiveauHistoire(zoneId, diff, stageIdx) {
   const spdBonus = diff === 'hell' ? 12 : diff === 'hard' ? 6 : 0;
 
   clearTimeout(battle.timer);
+  const { auto, speed } = battle;
+  // Le nouveau combat existe avant ses monstres : ils lisent son mode et sa difficulté, pas ceux du combat précédent.
   battle = {
-    active: true, mode: 'story', zoneId, diff, stageIdx, towerFloor: 1,
-    waves: stage.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, spdBonus))),
+    active: true, mode: 'story', zoneId, diff, stageIdx, towerFloor: 1, waves: [],
     waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
-    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
+    enemies: [], turnUnit: null, targetId: null, auto, speed, timer: null
   };
+  battle.waves = stage.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, spdBonus)));
 
   openBattleOverlay(zone.elem, `${stage.name} (${STORY_DIFFS[diff].label})`);
   loadCurrentWave();
@@ -1728,12 +1751,14 @@ function startTowerFloor(floor) {
 
   const cfg = getTowerFloorConfig(floor);
   clearTimeout(battle.timer);
+  const { auto, speed } = battle;
   battle = {
-    active: true, mode: 'tower', towerFloor: cfg.floor,
-    waves: cfg.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, cfg.scale, cfg.spdBonus))),
+    active: true, mode: 'tower', diff: 'normal', towerFloor: cfg.floor, waves: [],
     waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
-    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
+    enemies: [], turnUnit: null, targetId: null, auto, speed, timer: null
   };
+  const scale = echelleVersPV(cfg.waves, cfg.pv);
+  battle.waves = cfg.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, cfg.spdBonus)));
 
   openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.summit ? ' — SOMMET' : cfg.isBoss ? ' (BOSS)' : ''}`);
   loadCurrentWave();
@@ -1769,18 +1794,20 @@ function launchDungeonFight(dungeonId, floor) {
   clearTimeout(battle.timer);
   const deckInsts = getDeckInstances();
   const d = DUNGEONS[dungeonId];
-  const scale = echelleDonjon(floor);
-
-  const w1 = d.wave1.map((t, i) => makeEnemyUnit(t, i, scale * 0.85, floor * 2));
-  const w2 = d.wave2.map((t, i) => makeEnemyUnit(t, i, scale * 0.95, floor * 2));
-  const w3 = [d.crystals[0], d.boss, d.crystals[1]].map((t, i) => makeEnemyUnit(t, i, scale, floor * 2));
-
+  const { auto, speed } = battle;
   battle = {
-    active: true, mode: 'dungeon', dungeonId, floor, towerFloor: 1,
-    waves: [w1, w2, w3], waveIdx: 0,
-    allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
-    enemies: [], turnUnit: null, targetId: null, auto: battle.auto, speed: battle.speed, timer: null
+    active: true, mode: 'dungeon', diff: 'normal', dungeonId, floor, towerFloor: 1, waves: [],
+    waveIdx: 0, allies: deckInsts.map((inst, i) => makeAllyUnit(inst, i)),
+    enemies: [], turnUnit: null, targetId: null, auto, speed, timer: null
   };
+  // Halls : PV suivant la courbe des Halls. Donjons de runes : échelle d'origine, inchangée.
+  const modeles = [d.wave1, d.wave2, [d.crystals[0], d.boss, d.crystals[1]]];
+  const scale = d.category === 'hall' ? echelleVersPV(modeles, pvHall(floor), [0.85, 0.95, 1]) : echelleDonjon(floor);
+  battle.waves = [
+    d.wave1.map((t, i) => makeEnemyUnit(t, i, scale * 0.85, floor * 2)),
+    d.wave2.map((t, i) => makeEnemyUnit(t, i, scale * 0.95, floor * 2)),
+    [d.crystals[0], d.boss, d.crystals[1]].map((t, i) => makeEnemyUnit(t, i, scale, floor * 2))
+  ];
 
   openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`);
   updateLoopBanner();

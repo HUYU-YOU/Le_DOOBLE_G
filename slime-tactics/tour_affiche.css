@@ -101,6 +101,12 @@
   display: flex; align-items: center; justify-content: center;
   background: #22c55e; color: #052e16; font-size: .7rem; font-weight: 900;
 }
+.tb-pv {
+  position: absolute; top: 4px; left: 4px;
+  padding: 0 5px; border-radius: 6px;
+  background: rgba(8, 10, 18, .8); color: #e9eef7;
+  font-size: .6rem; font-weight: 800; line-height: 1.5; white-space: nowrap;
+}
 .tb-cell:hover:not(:disabled), .tb-boss:hover:not(:disabled) { transform: translateY(-2px); }
 .tb-cell.done { border-color: #4ade80; }
 .tb-cell.current { border-color: #ffd166; animation: tbPulse 1.8s ease-in-out infinite; }

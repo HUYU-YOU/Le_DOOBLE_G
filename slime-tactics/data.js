@@ -616,26 +616,31 @@ const TOWER_BOSSES = {
   50: { ...DUNGEON_MOBS.chasseur, id: 'boss_tour_loup', name: 'Loup des Ténèbres', elem: 'dark' }
 };
 
-// Sommet (étage 51) : les 5 boss ensemble dans une seule vague.
-// hpMult réduit les PV de chacun pour que les cinq ne pèsent pas cinq fois un boss seul (à régler).
+// Sommet (étage 51) : les 5 boss ensemble dans une seule vague. Sa force = l'étage 51 × pvMult.
 const TOWER_SOMMET = {
-  floor: 51, elem: 'light', hpMult: 0.5,
+  floor: 51, elem: 'light', pvMult: 1.5,
   reward: { gold: 4000, legendScrolls: 2, ldBoosters: 2, royalJelly: 4 }
 };
+
+// Courbe de difficulté : PV totaux des ennemis d'un étage, avant le malus Auto (×2).
+// Tour : +16 % de la base à chaque étage (linéaire). Halls : +16 % à chaque Hall (cumulés).
+// game.js règle l'échelle des monstres pour tomber sur ce total : le choix des monstres ne le change pas.
+const COURBE_PV = { base: 4200, pas: 0.16 };
+const pvTour = f => Math.round(COURBE_PV.base * (1 + COURBE_PV.pas * (f - 1)));
+const pvHall = n => Math.round(COURBE_PV.base * Math.pow(1 + COURBE_PV.pas, n - 1));
 
 function getTowerFloorConfig(floor) {
   const f = Math.max(1, Math.min(TOWER_SOMMET.floor, floor));
   const isBoss = f % 10 === 0;
   const themes = ['wind', 'water', 'fire', 'light', 'dark'];
   const elem = themes[Math.floor((f - 1) / 5) % themes.length];
-  const scale = 0.65 + (f - 1) * 0.085;
   const spdBonus = Math.floor(f * 0.45);
 
   if (f === TOWER_SOMMET.floor) {
-    const bosses = Object.values(TOWER_BOSSES).map(t => ({ ...t, hp: Math.round(t.hp * TOWER_SOMMET.hpMult) }));
     return {
-      floor: f, elem: TOWER_SOMMET.elem, isBoss: true, summit: true, scale, spdBonus,
-      waves: [bosses], gold: 70 + f * 22, xp: 40 + f * 12, milestone: null
+      floor: f, elem: TOWER_SOMMET.elem, isBoss: true, summit: true, spdBonus,
+      pv: Math.round(pvTour(f) * TOWER_SOMMET.pvMult),
+      waves: [Object.values(TOWER_BOSSES).map(t => ({ ...t }))], gold: 70 + f * 22, xp: 40 + f * 12, milestone: null
     };
   }
   const mobPool = [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.oeil, DUNGEON_MOBS.automate,
@@ -657,7 +662,7 @@ function getTowerFloorConfig(floor) {
     floor: f,
     elem,
     isBoss,
-    scale,
+    pv: pvTour(f),
     spdBonus,
     summit: false,
     waves: [wave1, wave2],
