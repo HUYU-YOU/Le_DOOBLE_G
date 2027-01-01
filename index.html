@@ -289,7 +289,7 @@
             <div id="grid-solo" class="game-grid">
                 <a href="slimedash/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video id="dash-video" src="slimedash/img/cinematic_dash1.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/logoroller.png" class="game-logo" alt="Slime Dash"></div>
+                    <div class="game-icon"><img src="img/logoroller_web.jpg" class="game-logo" alt="Slime Dash"></div>
                 </a>  
                 <a href="elineinslimerland/index.html?mode=solo" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="brawl/img/cinematic_eline.mp4" loop muted playsinline class="bg-video"></video>
@@ -297,7 +297,7 @@
                 </a>
                 <a href="brawl/index.html?mode=solo" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="brawl/img/cinematic_brawl.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/logosmash.png" class="game-logo" alt="Cyber Smash"></div>
+                    <div class="game-icon"><img src="img/logosmash_web.jpg" class="game-logo" alt="Cyber Smash"></div>
                 </a>
                 <a href="2048slime/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="2048slime/img/cinematic_fusion_slime.mp4" loop muted playsinline class="bg-video"></video>
@@ -317,7 +317,7 @@
                 </a>
                 <a href="edgeofwar/index.html?mode=solo" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="edgeofwar/img/cinematic_edgeofwar.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/guesswarofslime.png" class="game-logo" alt="War of slime"></div>
+                    <div class="game-icon"><img src="img/guesswarofslime_web.jpg" class="game-logo" alt="War of slime"></div>
                 </a>
                 <a href="tower_defense/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="tower_defense/img/cinematic_towerdef.mp4" loop muted playsinline class="bg-video"></video>
@@ -328,7 +328,7 @@
                 </a>
                 <a href="guessit/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="guessit/img/cinematic_guessit.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/logoguess.png" class="game-logo" alt="Guess it Manga"></div>
+                    <div class="game-icon"><img src="img/logoguess_web.jpg" class="game-logo" alt="Guess it Manga"></div>
                 </a>
                 <a href="blindtest/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="blindtest/img/cinematic_blindtest.mp4" loop muted playsinline class="bg-video"></video>
@@ -356,7 +356,7 @@
             <div id="grid-multi" class="game-grid hidden">
                 <a href="brawl/index.html?mode=multi" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="brawl/img/cinematic_brawl.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/logosmash.png" class="game-logo" alt="Cyber Smash"></div>
+                    <div class="game-icon"><img src="img/logosmash_web.jpg" class="game-logo" alt="Cyber Smash"></div>
                 </a>
                 <a href="RTSlime/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="RTSlime/assets/cinematic_RTSLIME.mp4" loop muted playsinline class="bg-video"></video>
@@ -372,7 +372,7 @@
                 </a>
                 <a href="edgeofwar/index.html?mode=multi" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="edgeofwar/img/cinematic_edgeofwar.mp4" loop muted playsinline class="bg-video"></video>
-                    <div class="game-icon"><img src="img/guesswarofslime.png" class="game-logo" alt="War of slime"></div>
+                    <div class="game-icon"><img src="img/guesswarofslime_web.jpg" class="game-logo" alt="War of slime"></div>
                 </a>
                 <a href="undercover/index.html" class="game-card" onmouseenter="playVid(this)" onmouseleave="pauseVid(this)">
                     <video src="undercover/img/cinematic_undercover.mp4" loop loop muted playsinline class="bg-video"></video>
@@ -666,6 +666,8 @@
 
         // --- 4. GESTION DES VIDEOS AU SURVOL ---
         function playVid(card) {
+            // Téléphone (pas de souris) : pas de vidéo au survol, le logo reste visible
+            if (window.matchMedia('(hover: none)').matches) return;
             let vid = card.querySelector('.bg-video');
             if(vid) vid.play();
         }

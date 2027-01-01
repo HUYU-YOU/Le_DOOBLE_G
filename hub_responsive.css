@@ -17,7 +17,7 @@
 
   .hub-logo { width: min(84vw, 340px) !important; height: auto !important; max-height: 21dvh !important; flex: 0 0 auto; }
 
-  .toggle-container { flex: 0 0 auto; width: 100%; gap: 12px; margin: 1dvh 0 1.5dvh !important; }
+  .toggle-container { flex: 0 0 auto; width: 100%; gap: 12px; margin: 2.5dvh 0 2dvh !important; }
   .toggle-img-btn { width: min(40vw, 165px) !important; height: auto !important; }
 
   /* Zone des jeux : prend tout le reste de l'écran (2 colonnes × 3 lignes par page) */
@@ -34,7 +34,7 @@
     gap: 10px !important;
   }
   .game-card { aspect-ratio: auto !important; width: 100%; height: 100%; min-height: 0; padding: 0 !important; box-sizing: border-box !important; border-radius: 12px; }
-  .game-logo { object-fit: contain !important; background: #05070c; }
+  .game-logo { object-fit: cover !important; background: #05070c; }
 
   .prev-bar { grid-column: 1; grid-row: 2; width: auto; min-width: 0; height: 40px; }
   .next-bar { grid-column: 2; grid-row: 2; width: auto; min-width: 0; height: 40px; }
@@ -43,4 +43,13 @@
   /* Bouton « + » (autres jeux) : en haut à gauche, à côté de ⚙️ (en haut à droite), pour ne pas gêner la flèche « suivant » */
   .other-games-btn-wrapper { position: fixed !important; top: calc(env(safe-area-inset-top, 0px) + 12px) !important; left: 12px !important; bottom: auto !important; right: auto !important; width: 58px !important; height: 58px !important; }
   .settings-btn-wrapper { top: calc(env(safe-area-inset-top, 0px) + 14px) !important; }
+}
+
+/* Téléphone tactile (pas de survol) : un appui laisse « survolée » la dernière carte touchée.
+   Sans ça, son logo disparaissait et la carte restait noire ; les boutons gardaient leur zoom. */
+@media (max-width: 700px) and (hover: none) {
+  .game-card:hover { transform: none !important; z-index: auto !important; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important; border: 1px solid rgba(102, 252, 241, 0.2) !important; }
+  .game-card:hover .game-icon { opacity: 1 !important; transform: none !important; }
+  .game-card:hover .bg-video { opacity: 0 !important; }
+  .toggle-img-btn:hover, .toggle-img-btn.active { transform: none !important; }
 }
