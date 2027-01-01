@@ -24,7 +24,7 @@
 #allies-stage .fighter[data-elem="fire"],  #enemies-stage .fighter[data-elem="fire"]  { --fond: linear-gradient(176deg, #fed7aa 0%, #f97316 25%, #9a3412 65%, #450a0a 100%); }
 #allies-stage .fighter[data-elem="water"], #enemies-stage .fighter[data-elem="water"] { --fond: linear-gradient(176deg, #cffafe 0%, #06b6d4 25%, #0e7490 62%, #083344 100%); }
 #allies-stage .fighter[data-elem="wind"],  #enemies-stage .fighter[data-elem="wind"]  { --fond: linear-gradient(176deg, #ecfccb 0%, #84cc16 25%, #15803d 62%, #052e16 100%); }
-#allies-stage .fighter[data-elem="light"], #enemies-stage .fighter[data-elem="light"] { --fond: linear-gradient(176deg, #fffbeb 0%, #fcd34d 25%, #b45309 62%, #451a03 100%); }
+#allies-stage .fighter[data-elem="light"], #enemies-stage .fighter[data-elem="light"] { --fond: linear-gradient(176deg, #ffffff 0%, #fffbe8 25%, #fff3c4 62%, #f5e6a8 100%); }
 #allies-stage .fighter[data-elem="dark"],  #enemies-stage .fighter[data-elem="dark"]  { --fond: linear-gradient(176deg, #f3e8ff 0%, #a855f7 25%, #6b21a8 62%, #1e1b4b 100%); }
 
 /* Boss : cadre or, fond rouge et or */
@@ -58,6 +58,8 @@
 
 #allies-stage .fighter-hp-txt,
 #enemies-stage .fighter-hp-txt { color: #fff; font-size: 0.58rem; font-weight: 800; text-shadow: 0 1px 2px #000; }
+/* Lumière : fond pâle, texte de PV sombre pour rester lisible */
+#allies-stage .fighter[data-elem="light"] .fighter-hp-txt, #enemies-stage .fighter[data-elem="light"] .fighter-hp-txt { color: #4a3b05; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
 #allies-stage .bar-bg,
 #enemies-stage .bar-bg { height: 7px; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 5px; margin-bottom: 2px; }
 #allies-stage .hp-fill { background: linear-gradient(90deg, #bbf7d0, #22c55e 55%, #15803d); }

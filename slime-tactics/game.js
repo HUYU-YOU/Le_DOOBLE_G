@@ -1262,7 +1262,7 @@ function levelUp(uid) {
 
 // Chaque Hall d'Éveil donne la poussière de son élément : petite (1 à 4 par victoire selon l'étage)
 // et grosse (à partir de l'étage 3, 40 % de chance par victoire).
-const ELEM_EMOJI = { fire: '🔥', wind: '🍃', water: '💧', light: '✨', dark: '🌑' };
+const ELEM_EMOJI = { fire: '🔥', wind: '🍃', water: '💧', light: '🌕', dark: '🌑' };
 function grantHallDust(d, floor) {
   if (!d || d.category !== 'hall') return { elem: null, petite: 0, grosse: 0 };
   const petite = 1 + Math.floor(floor / 3);

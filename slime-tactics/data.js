@@ -5,7 +5,7 @@ const ELEMENTS = {
   fire:  { name: 'Feu',      color: '#ff5252', beats: 'wind' },
   wind:  { name: 'Vent',     color: '#2ed573', beats: 'water' },
   water: { name: 'Eau',      color: '#38bdf8', beats: 'fire' },
-  light: { name: 'Lumière',  color: '#ffd166', beats: 'dark' },
+  light: { name: 'Lumière',  color: '#fff8d6', beats: 'dark' },
   dark:  { name: 'Ténèbres', color: '#c084fc', beats: 'light' }
 };
 

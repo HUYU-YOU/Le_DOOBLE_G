@@ -49,7 +49,7 @@
 .tb-el-fire { --band: #ff6b6b; }
 .tb-el-water { --band: #5cc8ff; }
 .tb-el-wind { --band: #5ef08a; }
-.tb-el-light { --band: #ffe07a; }
+.tb-el-light { --band: #fff8d6; }
 .tb-el-dark { --band: #d08cff; }
 
 .tb-range { display: flex; flex-direction: column; gap: 1px; }

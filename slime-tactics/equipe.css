@@ -4,7 +4,7 @@
 .equipe-card.elem-fire  { --ec: #ff6b6b; --ec-deep: #4a1014; --ec-soft: rgba(255, 107, 107, .45); }
 .equipe-card.elem-water { --ec: #5cc8ff; --ec-deep: #0b3050; --ec-soft: rgba(92, 200, 255, .45); }
 .equipe-card.elem-wind  { --ec: #5ef08a; --ec-deep: #0f4024; --ec-soft: rgba(94, 240, 138, .45); }
-.equipe-card.elem-light { --ec: #ffe07a; --ec-deep: #4a3510; --ec-soft: rgba(255, 224, 122, .45); }
+.equipe-card.elem-light { --ec: #fff8d6; --ec-deep: #4a3510; --ec-soft: rgba(255, 248, 214, .45); }
 .equipe-card.elem-dark  { --ec: #d08cff; --ec-deep: #2b1248; --ec-soft: rgba(208, 140, 255, .45); }
 
 .equipe-card {
