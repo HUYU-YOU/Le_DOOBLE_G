@@ -10,9 +10,9 @@
     { id: 'or',      icone: '🟡', nom: 'Or x300',            desc: 'Pour les niveaux et les étoiles.',   prix: 2,  gain: { gold: 300 } },
     { id: 'xp',      icone: '🧪', nom: "Potion d'XP",        desc: '+500 XP sur un slime.',              prix: 3,  gain: { xpPotion: 1 } },
     { id: 'royale',  icone: '👑', nom: 'Gelée Royale',       desc: '+1 Skill sur un slime.',             prix: 6,  gain: { royalJelly: 1 } },
-    { id: 'classic', icone: '🎴', nom: 'Vélin Mystique',     desc: 'Invoque un Slime Feu, Eau ou Vent.', prix: 5,  gain: { boosters: 1 } },
-    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 15, gain: { ldBoosters: 1 } },
-    { id: 'legend',  icone: '🌟', nom: 'Vélin Légendaire',   desc: 'Un tirage légendaire.',              prix: 25, gain: { legendScrolls: 1 } }
+    { id: 'classic', icone: '🎴', nom: 'Vélin Mystique',     desc: 'Invoque un Slime Feu, Eau ou Vent.', prix: 10, gain: { boosters: 1 } },
+    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 30, gain: { ldBoosters: 1 } },
+    { id: 'legend',  icone: '🌟', nom: 'Vélin Légendaire',   desc: 'Un tirage légendaire.',              prix: 50, gain: { legendScrolls: 1 } }
   ];
 
   const valeur = c => VALEUR_DOUBLON[c.stars] || 1;
