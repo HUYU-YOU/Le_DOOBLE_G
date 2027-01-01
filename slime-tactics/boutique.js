@@ -1,10 +1,8 @@
 // Doublons et boutique (Slime Tactics) : à charger en dernier, après maj.js et lang.js.
-// - Une copie en double peut monter un slime (⚡ Skill +1) ou être sacrifiée contre des jetons (🪙).
-// - La boutique (onglet Sac) vend des objets payés en jetons.
+// - Une copie en double peut monter un slime (⚡ Skill +1) ou être échangée contre un autre slime de même étoile (⇄).
+// - Les jetons (🪙) ne se gagnent plus : ils servent seulement à acheter les objets de la boutique (onglet Sac).
 (function () {
   // ---- Réglages faciles à changer ----
-  // Jetons donnés par un doublon sacrifié, selon ses étoiles
-  const VALEUR_DOUBLON = { 3: 1, 4: 3, 5: 8, 6: 15 };
   // Objets de la boutique : prix en jetons ; le gain passe par grantRewardBundle (game.js)
   const OBJETS = [
     { id: 'or',      icone: '🟡', nom: 'Or x300',            desc: 'Pour les niveaux et les étoiles.',   prix: 2,  gain: { gold: 300 } },
@@ -15,7 +13,6 @@
     { id: 'legend',  icone: '🌟', nom: 'Vélin Légendaire',   desc: 'Un tirage légendaire.',              prix: 100, gain: { legendScrolls: 1 } }
   ];
 
-  const valeur = c => VALEUR_DOUBLON[c.stars] || 1;
   const copiesDe = id => state.collection.filter(c => c.id === id).length;
   // Un seul achat par partie : une fois fait, la boutique ferme pour le reste de la partie
   const boutiqueFermee = () => !!state && (state.achatsPartie || 0) >= 1;
@@ -52,15 +49,25 @@
     rafraichir();
   }
 
-  function sacrifier(id) {
-    if (boutiqueFermee()) return;
+  // Échange : le doublon part, on reçoit un slime au hasard de même étoile (une espèce qu'on ne possède pas encore en priorité)
+  function echanger(id) {
     const doublon = doublonDe(id, null);
-    if (!doublon) return;
-    const gain = valeur(doublon);
+    if (!doublon) return showToast('⚠️', 'Pas de doublon', 'Il faut une copie en plus, hors équipe');
+    const etoiles = doublon.stars;
+    const pool = SLIME_DB.filter(s => s.stars === etoiles && s.id !== id);
+    if (!pool.length) return;
+    const neufs = pool.filter(s => copiesDe(s.id) === 0);
+    const liste = neufs.length ? neufs : pool;
+    const recu = liste[Math.floor(Math.random() * liste.length)];
+    const ancien = getSlimeData(id).name;
     retirer(doublon);
-    state.jetons = (state.jetons || 0) + gain;
-    playSound('click');
-    showToast('🪙', 'Doublon sacrifié', `+${gain} jeton${gain > 1 ? 's' : ''} (total : ${state.jetons})`);
+    state.collection.push({
+      uid: makeId('u'), id: recu.id, level: 1, xp: 0, stars: recu.stars,
+      skillLvl: 0, awakened: false, runes: [null, null, null, null]
+    });
+    registerSlidexOwned(recu.id);
+    playSound('reward');
+    showToast('⇄', `Échange ${'★'.repeat(etoiles)}`, `${ancien} ➜ ${getSlimeData(recu.id).name}`);
     rafraichir();
   }
 
@@ -85,7 +92,7 @@
     return toastAvant(icone, titre, texte);
   };
 
-  window.BQ = { monter, sacrifier, acheter };
+  window.BQ = { monter, echanger, acheter };
 
   /* ---------- Doublons dans la grille Équipe / Collection : barre toujours visible ---------- */
   const grilleAvant = renderDeckAndCollection;
@@ -101,14 +108,14 @@
       rangee.className = 'bq-dup';
       rangee.innerHTML = `
         <button type="button" class="bq-b" ${monterOk ? '' : 'disabled'} onclick="BQ.monter('${inst.uid}')">⚡ Skill +1</button>
-        ${boutiqueFermee() ? '' : `<button type="button" class="bq-b bq-vert" ${cible ? '' : 'disabled'} onclick="BQ.sacrifier('${inst.id}')">🪙 +${cible ? valeur(cible) : 0}</button>`}`;
+        <button type="button" class="bq-b bq-vert" ${cible ? '' : 'disabled'} onclick="BQ.echanger('${inst.id}')">⇄ Échanger</button>`;
       carte.appendChild(rangee);
     });
   };
 
   /* ---------- Boutique : dans l'onglet Sac, sous le bandeau ---------- */
   function creerZone() {
-    if (!state || boutiqueFermee()) { document.getElementById('bq-boutique')?.remove(); return; }
+    if (!state) return;
     const onglet = document.getElementById('tab-inventory');
     if (!onglet || document.getElementById('bq-boutique')) return;
     const zone = document.createElement('section');
@@ -120,13 +127,13 @@
   function renderBoutique() {
     const zone = document.getElementById('bq-boutique');
     if (!zone) return;
-    if (boutiqueFermee()) { zone.remove(); return; }
     const jetons = state.jetons || 0;
+    const ferme = boutiqueFermee();
     const ids = [...new Set(state.collection.map(c => c.id))].filter(id => doublonDe(id, null));
     zone.innerHTML = `
       <div class="bq-tete"><h2>🛒 Boutique</h2><span class="bq-jetons">🪙 <b>${jetons}</b> jetons</span></div>
-      <p class="bq-aide">Sacrifie un doublon hors équipe pour gagner des jetons : 3★ = 1 · 4★ = 3 · 5★ = 8. Les objets se paient en jetons, un seul achat par partie.</p>
-      <h3 class="bq-titre">Doublons à sacrifier</h3>
+      <p class="bq-aide">Échange un doublon hors équipe contre un autre slime de même étoile : 3★ ↔ 3★, 4★ ↔ 4★, 5★ ↔ 5★. Les jetons ne se gagnent plus ; ceux qu'il te reste servent aux objets, un seul achat par partie.</p>
+      <h3 class="bq-titre">Doublons à échanger</h3>
       <div class="bq-grille">${ids.length ? ids.map(id => {
         const data = getSlimeData(id);
         const cible = doublonDe(id, null);
@@ -135,16 +142,17 @@
             <div class="bq-img">${renderGemVisual(data, false)}</div>
             <div class="bq-nom">${data.name}</div>
             <div class="bq-sous">×${copiesDe(id)} • ${'★'.repeat(cible.stars)}</div>
-            <button type="button" class="bq-b bq-vert" onclick="BQ.sacrifier('${id}')">🪙 +${valeur(cible)}</button>
+            <button type="button" class="bq-b bq-vert" onclick="BQ.echanger('${id}')">⇄ Échanger</button>
           </div>`;
       }).join('') : '<p class="bq-vide">Aucun doublon hors équipe pour l\'instant.</p>'}</div>
       <h3 class="bq-titre">Objets</h3>
+      ${ferme ? '<p class="bq-aide">Achat déjà fait cette partie : les objets rouvrent à la prochaine partie.</p>' : ''}
       <div class="bq-grille">${OBJETS.map(o => `
           <div class="bq-tuile">
             <div class="bq-icone">${o.icone}</div>
             <div class="bq-nom">${o.nom}</div>
             <div class="bq-sous">${o.desc}</div>
-            <button type="button" class="bq-b" ${jetons < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">🪙 ${o.prix}</button>
+            <button type="button" class="bq-b" ${ferme || jetons < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">🪙 ${o.prix}</button>
           </div>`).join('')}</div>`;
   }
 
