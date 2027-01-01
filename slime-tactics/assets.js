@@ -297,6 +297,13 @@ const BASE_ASSETS = {
   viking_dark: 'skin3e_viking_tenebres.jpg',
   voleur_light: 'skin3e_voleur_lumiere.jpg',
   voleur_dark: 'skin3e_voleur_tenebres.jpg',
+  // Poissons venin (Eau) : skins de base
+  poisson_pierre_water: 'poisson_pierre_water.png',
+  rascasse_water: 'rascasse_water.png',
+  murene_water: 'murene_water.png',
+  poisson_lion_water: 'poisson_lion_water.png',
+  baudroie_water: 'baudroie_water.png',
+  poisson_globe_water: 'poisson_globe_water.png',
 };
 
 // === SKINS ÉVEILLÉS (63) ===
@@ -535,6 +542,13 @@ const AWAKENED_ASSETS = {
   viking_dark: 'skin3e_viking_tenebres_eveil.jpg',
   voleur_light: 'skin3e_voleur_lumiere_eveil.jpg',
   voleur_dark: 'skin3e_voleur_tenebres_eveil.jpg',
+  // Poissons venin (Eau) : skins éveillés
+  poisson_pierre_water: 'poisson_pierre_water_eveil.png',
+  rascasse_water: 'rascasse_water_eveil.png',
+  murene_water: 'murene_water_eveil.png',
+  poisson_lion_water: 'poisson_lion_water_eveil.png',
+  baudroie_water: 'baudroie_water_eveil.png',
+  poisson_globe_water: 'poisson_globe_water_eveil.png',
 };
 
 function getAssetUrl(id, awakened = false) {
