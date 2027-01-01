@@ -202,22 +202,27 @@ nav.barre-bas .nav-badge { position: absolute; top: -2px; right: 12%; font-size:
 }
 
 /* ---------- Vélins : la carte illustrée remplace le fond des packs ---------- */
-#pack-classic, #pack-fire, #pack-water, #pack-wind {
+#pack-classic, #pack-fire, #pack-water, #pack-wind, #pack-ld, #pack-legend {
   background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 #pack-classic { background-image: url('assets/MAJ/carte_mystique.jpg') !important; }
 #pack-fire { background-image: url('assets/MAJ/carte_feu.jpg') !important; }
 #pack-water { background-image: url('assets/MAJ/carte_eau.jpg') !important; }
 #pack-wind { background-image: url('assets/MAJ/carte_vent.jpg') !important; }
+#pack-ld { background-image: url('assets/MAJ/carte_noir_blanc.jpg') !important; }
+#pack-legend { background-image: url('assets/MAJ/carte_legendaire.jpg') !important; }
 #pack-classic .pack-icon, #pack-classic .pack-title, #pack-classic .pack-sub,
 #pack-fire .pack-icon, #pack-fire .pack-title, #pack-fire .pack-sub,
 #pack-water .pack-icon, #pack-water .pack-title, #pack-water .pack-sub,
-#pack-wind .pack-icon, #pack-wind .pack-title, #pack-wind .pack-sub { display: none !important; }
+#pack-wind .pack-icon, #pack-wind .pack-title, #pack-wind .pack-sub,
+#pack-ld .pack-icon, #pack-ld .pack-title, #pack-ld .pack-sub,
+#pack-legend .pack-icon, #pack-legend .pack-title, #pack-legend .pack-sub { display: none !important; }
 
 /* L'Autel laisse voir son image de fond, et le stock passe en bas de la carte */
 #tab-booster .altar-panel { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
-#pack-classic, #pack-fire, #pack-water, #pack-wind { position: relative !important; overflow: visible !important; }
-#pack-classic .pack-stock, #pack-fire .pack-stock, #pack-water .pack-stock, #pack-wind .pack-stock {
+#pack-classic, #pack-fire, #pack-water, #pack-wind, #pack-ld, #pack-legend { position: relative !important; overflow: visible !important; }
+#pack-classic .pack-stock, #pack-fire .pack-stock, #pack-water .pack-stock, #pack-wind .pack-stock,
+#pack-ld .pack-stock, #pack-legend .pack-stock {
   position: absolute !important; left: 50%; bottom: -13px; transform: translateX(-50%); white-space: nowrap; z-index: 2; overflow: visible;
 }
 
