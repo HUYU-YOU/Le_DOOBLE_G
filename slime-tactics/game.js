@@ -180,6 +180,8 @@ const ENEMY_SPD_MULT = {
   hell:   3.35
 };
 const AUTO_DIFF_MULT = 2.; // Malus lourd si le combat démarre en Auto
+// Tous les soins du combat (compétences, Aura Vitale, régénération, vol de vie), ennemis comme alliés : ×0,9 (−10 %).
+const SOIN_MULT = 0.9;
 let state = null;
 let selectedRuneSlimeUid = null;
 let runeListOpen = true; // liste des slimes de l'onglet Runes : dépliée ou repliée
@@ -2028,7 +2030,7 @@ function nextTurn(forcedActor = null) {
     const team = (actor.side === 'ally' ? aliveAllies : aliveEnemies).filter(u => !u.statuses.noHeal); // anti-soin : pas de soin
     const lowest = [...team].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
     if (lowest && lowest.hp < lowest.maxHp) {
-      const heal = Math.round(lowest.maxHp * 0.12);
+      const heal = Math.round(lowest.maxHp * 0.12 * SOIN_MULT);
       lowest.hp = Math.min(lowest.maxHp, lowest.hp + heal);
       spawnFloatText(lowest.bid, `+${heal}`, 'ft-heal');
     }
@@ -2075,7 +2077,7 @@ function startOfTurnEffects(unit) {
     logMsg(`   ☠️ ${unit.name} subit le venin (${piles} pile${piles > 1 ? 's' : ''}) -${dV}${unit.hp === 0 ? ' ☠️' : ''}`);
   }
   if (unit.hp > 0 && unit.statuses.regen && !soinBloque(unit)) {
-    const heal = Math.max(1, Math.round(unit.maxHp * 0.05));
+    const heal = Math.max(1, Math.round(unit.maxHp * 0.05 * SOIN_MULT));
     unit.hp = Math.min(unit.maxHp, unit.hp + heal);
     spawnFloatText(unit.bid, `+${heal}`, 'ft-heal');
   }
@@ -2161,7 +2163,7 @@ function executeSkill(actor, skillIdx, target) {
     allies.forEach(a => {
       if (skill.cleanse) Object.keys(a.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete a.statuses[k]; });
       if ((skill.healPct || skill.hpPct) && !soinBloque(a)) {
-        const heal = Math.round((skill.hpPct ? vieLanceur * skill.hpPct : a.maxHp * skill.healPct) * skillPowerMult);
+        const heal = Math.round((skill.hpPct ? vieLanceur * skill.hpPct : a.maxHp * skill.healPct) * skillPowerMult * SOIN_MULT);
         a.hp = Math.min(a.maxHp, a.hp + heal);
         spawnFloatText(a.bid, `+${heal}`, 'ft-heal');
       }
@@ -2173,7 +2175,7 @@ function executeSkill(actor, skillIdx, target) {
     if (low) {
       if (skill.cleanse) Object.keys(low.statuses).forEach(k => { if (STATUS_INFO[k]?.type === 'debuff') delete low.statuses[k]; });
       if (!soinBloque(low)) {
-        const heal = Math.round((skill.hpPct ? actor.hp * skill.hpPct : low.maxHp * skill.healPct) * skillPowerMult);
+        const heal = Math.round((skill.hpPct ? actor.hp * skill.hpPct : low.maxHp * skill.healPct) * skillPowerMult * SOIN_MULT);
         low.hp = Math.min(low.maxHp, low.hp + heal);
         playSound('heal');
         spawnFloatText(low.bid, `+${heal}`, 'ft-heal');
@@ -2256,7 +2258,7 @@ function executeSkill(actor, skillIdx, target) {
       }
       const lsRate = Math.max(skill.lifesteal || 0, actor.lifesteal || 0);
       if (lsRate && finalDmg > 0 && actor.hp > 0 && !soinBloque(actor)) {
-        const vol = Math.max(1, Math.round(finalDmg * lsRate));
+        const vol = Math.max(1, Math.round(finalDmg * lsRate * SOIN_MULT));
         actor.hp = Math.min(actor.maxHp, actor.hp + vol);
         spawnFloatText(actor.bid, `+${vol}`, 'ft-heal');
       }
