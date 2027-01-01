@@ -35,7 +35,7 @@
   launchDungeonFight = (id, f) => { preparer('dungeon', 'normal'); donjon0(id, f); };
 
   const arene0 = openBattleOverlay;
-  openBattleOverlay = (elem, titre) => arene0(elem, titre + (battle.auto ? ' ⚠️ Auto : ennemis x2' : ''));
+  openBattleOverlay = (elem, titre, ...reste) => arene0(elem, titre + (battle.auto ? ' ⚠️ Auto : ennemis x2' : ''), ...reste);
 
   /* ---------- Fenêtre commune ---------- */
   const voile = document.createElement('div');

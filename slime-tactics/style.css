@@ -632,6 +632,18 @@ main { flex: 1; padding: 20px; max-width: 1300px; width: 100%; margin: 0 auto; }
 .theme-light { background: radial-gradient(circle at 65% 35%, #713f12, #1e1b33 70%, #0d0c1a); }
 .theme-dark  { background: radial-gradient(circle at 65% 35%, #4c1d95, #140d29 70%, #090614); }
 
+/* Skins des Halls : une image par élément, sur le fond du combat de Hall et le bandeau de sa carte (les fonds de chapitre restent ailleurs) */
+#arena-stage.hall-skin.theme-fire { background-image: linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.45)), url('assets/halls/feu.jpg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+#arena-stage.hall-skin.theme-water { background-image: linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.45)), url('assets/halls/eau.jpg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+#arena-stage.hall-skin.theme-wind { background-image: linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.45)), url('assets/halls/vent.jpg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+#arena-stage.hall-skin.theme-light { background-image: linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.45)), url('assets/halls/lumiere.jpg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+#arena-stage.hall-skin.theme-dark { background-image: linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.45)), url('assets/halls/tenebres.jpg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+.dungeon-card-top.hall-skin-fire { margin: -16px -16px 0; padding: 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, rgba(8,10,24,.9) 0%, rgba(8,10,24,.6) 55%, rgba(8,10,24,.25) 100%), url('assets/halls/feu.jpg') center / cover no-repeat; }
+.dungeon-card-top.hall-skin-water { margin: -16px -16px 0; padding: 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, rgba(8,10,24,.9) 0%, rgba(8,10,24,.6) 55%, rgba(8,10,24,.25) 100%), url('assets/halls/eau.jpg') center / cover no-repeat; }
+.dungeon-card-top.hall-skin-wind { margin: -16px -16px 0; padding: 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, rgba(8,10,24,.9) 0%, rgba(8,10,24,.6) 55%, rgba(8,10,24,.25) 100%), url('assets/halls/vent.jpg') center / cover no-repeat; }
+.dungeon-card-top.hall-skin-light { margin: -16px -16px 0; padding: 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, rgba(8,10,24,.9) 0%, rgba(8,10,24,.6) 55%, rgba(8,10,24,.25) 100%), url('assets/halls/lumiere.jpg') center / cover no-repeat; }
+.dungeon-card-top.hall-skin-dark { margin: -16px -16px 0; padding: 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, rgba(8,10,24,.9) 0%, rgba(8,10,24,.6) 55%, rgba(8,10,24,.25) 100%), url('assets/halls/tenebres.jpg') center / cover no-repeat; }
+
 .arena-top-bar {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   background: rgba(8, 10, 22, 0.76); padding: 8px 14px; border-radius: 12px; border: 1px solid var(--border);

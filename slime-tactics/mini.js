@@ -34,7 +34,7 @@
 
   // Une boucle de donjon relance un combat : il reste réduit
   const ouvrir = openBattleOverlay;
-  openBattleOverlay = (elem, titre) => { ouvrir(elem, titre); if (reduit) overlay.style.display = 'none'; };
+  openBattleOverlay = (elem, titre, ...reste) => { ouvrir(elem, titre, ...reste); if (reduit) overlay.style.display = 'none'; };
 
   const quitter = exitBattle;
   exitBattle = () => { reduit = false; mini.style.display = 'none'; quitter(); };

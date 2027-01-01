@@ -703,7 +703,7 @@ function renderDungeonsTab() {
     }
     return `
       <div class="dungeon-card">
-        <div class="dungeon-card-top">
+        <div class="dungeon-card-top${d.category === 'hall' ? ' hall-skin-' + d.elem : ''}">
           <div class="dungeon-boss-pic">${renderGemVisual(d.boss, false)}</div>
           <div>
             <div style="font-weight:900; font-size:1.02rem; color:${ELEMENTS[d.elem].color};">${d.name}</div>
@@ -1677,9 +1677,9 @@ function echelleVersPV(vagues, pvCible, poids = []) {
   return pvCible / (base * multPVMode());
 }
 
-function openBattleOverlay(themeElem, title) {
+function openBattleOverlay(themeElem, title, hall = false) {
   document.getElementById('battle-overlay').style.display = 'flex';
-  document.getElementById('arena-stage').className = `arena-stage theme-${themeElem}`;
+  document.getElementById('arena-stage').className = `arena-stage theme-${themeElem}${hall ? ' hall-skin' : ''}`;
   document.getElementById('battle-title').textContent = title;
   document.getElementById('battle-result-box').style.display = 'none';
   document.getElementById('battle-log').innerHTML = '';
@@ -1809,7 +1809,7 @@ function launchDungeonFight(dungeonId, floor) {
     [d.crystals[0], d.boss, d.crystals[1]].map((t, i) => makeEnemyUnit(t, i, scale, floor * 2))
   ];
 
-  openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`);
+  openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`, d.category === 'hall');
   updateLoopBanner();
   loadCurrentWave();
   nextTurn();
