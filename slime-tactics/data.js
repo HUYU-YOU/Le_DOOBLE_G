@@ -13,8 +13,28 @@ const RUNE_SETS = {
   swift:   { name: 'Vitesse',   req: 2, color: '#38bdf8', desc: '+20% SPD (2 pièces)' },
   fatal:   { name: 'Fatal',     req: 2, color: '#fb7185', desc: '+25% ATK (2 pièces)' },
   energy:  { name: 'Énergie',   req: 2, color: '#4ade80', desc: '+25% PV (2 pièces)' },
+  gardien: { name: 'Gardien',   req: 2, color: '#cbd5e1', desc: '+25% DEF (2 pièces)' },
   violent: { name: 'Violent',   req: 4, color: '#e879f9', desc: '22% chance de rejouer (4 pièces)' },
-  despair: { name: 'Désespoir', req: 4, color: '#facc15', desc: '25% chance de Stun (4 pièces)' }
+  despair: { name: 'Désespoir', req: 4, color: '#facc15', desc: '25% chance de Stun (4 pièces)' },
+  vampire: { name: 'Vampire',   req: 4, color: '#fb923c', desc: '12% de vol de vie sur ses dégâts (4 pièces)' }
+};
+
+// Raretés, fixées au drop : sous-stats, multiplicateur du stat principal, revente de base.
+const RUNE_RARITY = {
+  commune:    { name: 'Commune',    stars: 1, color: '#cbd5e1', subs: 0, mainMult: 1.00, sell: 45 },
+  rare:       { name: 'Rare',       stars: 2, color: '#7dd3fc', subs: 1, mainMult: 1.15, sell: 70 },
+  epique:     { name: 'Épique',     stars: 3, color: '#e9a8ff', subs: 2, mainMult: 1.30, sell: 110 },
+  legendaire: { name: 'Légendaire', stars: 4, color: '#fde68a', subs: 3, mainMult: 1.50, sell: 170 }
+};
+const RUNE_RARITY_RANK = { commune: 0, rare: 1, epique: 2, legendaire: 3 };
+
+// Sous-stats : tirées au hasard, jamais le même stat que le principal. CRIT = % de chance de coup critique (+50 % dégâts).
+const RUNE_SUBS = {
+  hp:   { label: 'PV',   min: 40, max: 70 },
+  atk:  { label: 'ATK',  min: 5,  max: 8 },
+  def:  { label: 'DEF',  min: 4,  max: 7 },
+  spd:  { label: 'SPD',  min: 2,  max: 4 },
+  crit: { label: 'CRIT', min: 3,  max: 5, pct: true }
 };
 
 const AWAKEN_COST = { 3: 10, 4: 25, 5: 50 };
@@ -736,8 +756,8 @@ function makeEssenceDungeon(elem, name, dropLabel) {
 const DUNGEONS = {
   giant: {
     id: 'giant', category: 'rune', name: '🗿 Géant des Abysses', elem: 'water',
-    drops: ['swift', 'despair', 'energy'],
-    desc: 'Drop : Runes Vitesse, Désespoir, Énergie • Contre-attaque tous les 5 coups.',
+    drops: ['swift', 'despair', 'energy', 'gardien'],
+    desc: 'Drop : Runes Vitesse, Désespoir, Énergie, Gardien • Contre-attaque tous les 5 coups.',
     wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.acolyte],
     boss: {
@@ -759,8 +779,8 @@ const DUNGEONS = {
   },
   dragon: {
     id: 'dragon', category: 'rune', name: '🐉 Dragon Magma', elem: 'fire',
-    drops: ['violent', 'fatal'],
-    desc: 'Drop : Runes Violent, Fatal • Protégé par le Cristal d’Immunité.',
+    drops: ['violent', 'fatal', 'vampire'],
+    desc: 'Drop : Runes Violent, Fatal, Vampire • Protégé par le Cristal d’Immunité.',
     wave1: [DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.guepe, DUNGEON_MOBS.automate],
     wave2: [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil],
     boss: {

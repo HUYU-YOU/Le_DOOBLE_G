@@ -23,13 +23,22 @@
 .equipe-card .xp-mini-fill { background: linear-gradient(90deg, var(--ec), #ffffff); }
 
 /* ==========================================
-   RUNES : couleur par palier de niveau
+   RUNES : cadre et libellé par rareté (fixée au drop)
    ========================================== */
-.tier-label { font-size: .66rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
-.tier-commune .tier-label { color: #cbd5e1; }
-.tier-rare .tier-label { color: #7dd3fc; }
-.tier-epique .tier-label { color: #e9a8ff; }
-.tier-legendaire .tier-label { color: #fde68a; }
-.rune-slot.tier-rare, .rune-card.tier-rare { background: linear-gradient(180deg, rgba(14, 116, 144, .45), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 12px rgba(56, 189, 248, .35) !important; }
-.rune-slot.tier-epique, .rune-card.tier-epique { background: linear-gradient(180deg, rgba(126, 34, 206, .5), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 14px rgba(192, 132, 252, .45) !important; }
-.rune-slot.tier-legendaire, .rune-card.tier-legendaire { background: linear-gradient(180deg, rgba(180, 83, 9, .55), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 18px rgba(251, 191, 36, .6) !important; }
+.rune-rar { font-size: .66rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.rar-commune .rune-rar { color: #cbd5e1; }
+.rar-rare .rune-rar { color: #7dd3fc; }
+.rar-epique .rune-rar { color: #e9a8ff; }
+.rar-legendaire .rune-rar { color: #fde68a; }
+.rune-slot.rar-rare, .rune-card.rar-rare { background: linear-gradient(180deg, rgba(14, 116, 144, .45), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 12px rgba(56, 189, 248, .35) !important; }
+.rune-slot.rar-epique, .rune-card.rar-epique { background: linear-gradient(180deg, rgba(126, 34, 206, .5), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 14px rgba(192, 132, 252, .45) !important; }
+.rune-slot.rar-legendaire, .rune-card.rar-legendaire { background: linear-gradient(180deg, rgba(180, 83, 9, .55), rgba(20, 24, 44, .92)) !important; box-shadow: 0 0 18px rgba(251, 191, 36, .6) !important; }
+.rune-subs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.rune-sub { font-size: .64rem; font-weight: 800; color: #e2e8f0; background: rgba(255, 255, 255, .08); border-radius: 8px; padding: 1px 6px; }
+.rune-sigil { position: relative; width: 44px; height: 40px; margin: 2px auto; display: flex; align-items: center; justify-content: center; }
+.rune-sigil svg { position: relative; z-index: 1; filter: drop-shadow(0 0 4px currentColor); }
+.rune-aura { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; opacity: .9; }
+/* Téléphone : 2 emplacements par ligne, sinon les sous-stats se coupent */
+@media (max-width: 600px) {
+  .runes-layout .rune-slots { grid-template-columns: repeat(2, 1fr); }
+}

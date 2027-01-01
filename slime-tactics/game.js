@@ -192,14 +192,40 @@ function makeId(prefix) {
   return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
 }
 
-function createRune(forceSet = null, forceStat = null, forceVal = null) {
+function createRune(forceSet = null, forceStat = null, forceVal = null, rar = 'commune') {
   const sets = Object.keys(RUNE_SETS);
   const set = forceSet || sets[Math.floor(Math.random() * sets.length)];
   const stats = ['hp', 'atk', 'def', 'spd'];
   const mainStat = forceStat || stats[Math.floor(Math.random() * stats.length)];
+  const R = RUNE_RARITY[rar] || RUNE_RARITY.commune;
   const baseVals = { hp: 115, atk: 17, def: 15, spd: 7 };
-  const val = forceVal || Math.round(baseVals[mainStat] * (0.88 + Math.random() * 0.45));
-  return { rid: makeId('r'), set, mainStat, val, lvl: 0 };
+  const val = forceVal || Math.round(baseVals[mainStat] * (0.88 + Math.random() * 0.45) * R.mainMult);
+  return { rid: makeId('r'), set, mainStat, val, lvl: 0, rar: RUNE_RARITY[rar] ? rar : 'commune', subs: rollRuneSubs(mainStat, R.subs) };
+}
+// Sous-stats : n stats distinctes, jamais celle du stat principal.
+function rollRuneSubs(mainStat, n) {
+  const pool = Object.keys(RUNE_SUBS).filter(k => k !== mainStat);
+  const subs = [];
+  for (let i = 0; i < n && pool.length; i++) {
+    const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const d = RUNE_SUBS[k];
+    subs.push({ k, v: d.min + Math.floor(Math.random() * (d.max - d.min + 1)) });
+  }
+  return subs;
+}
+// Rareté d'un drop : plus l'étage est haut, plus les raretés hautes deviennent probables.
+function rollRuneRarity(floor = 1) {
+  const f = Math.max(0, floor - 1);
+  const w = { commune: Math.max(15, 70 - 5 * f), rare: 22 + 3 * f, epique: 7 + 2 * f, legendaire: 1 + 0.5 * f };
+  let x = Math.random() * Object.values(w).reduce((a, b) => a + b, 0);
+  for (const k of Object.keys(w)) { x -= w[k]; if (x < 0) return k; }
+  return 'commune';
+}
+// Anciennes runes (d'avant les raretés) : commune, sans sous-stat, niveau 0 si absent.
+function normaliseRune(r) {
+  if (typeof r.lvl !== 'number') r.lvl = 0;
+  if (!RUNE_RARITY[r.rar]) r.rar = 'commune';
+  if (!Array.isArray(r.subs)) r.subs = [];
 }
 
 function defaultState() {
@@ -291,12 +317,12 @@ function sanitizeState(s) {
     s.dungeonProgress || {}
   );
   if (!Array.isArray(s.runes)) s.runes = [];
-  s.runes.forEach(r => { if (typeof r.lvl !== 'number') r.lvl = 0; });
+  s.runes.forEach(normaliseRune);
 
   const ownedSet = new Set(Array.isArray(s.slidexOwned) ? s.slidexOwned : []);
   s.collection.forEach(c => {
     if (!Array.isArray(c.runes)) c.runes = [null, null, null, null];
-    c.runes.forEach(r => { if (r && typeof r.lvl !== 'number') r.lvl = 0; });
+    c.runes.forEach(r => { if (r) normaliseRune(r); });
     if (typeof c.skillLvl !== 'number') c.skillLvl = 0;
     if (typeof c.awakened !== 'boolean') c.awakened = false;
     if (typeof c.xp !== 'number') c.xp = 0;
@@ -476,12 +502,20 @@ function getUnitStats(inst) {
     spd += 8;
   }
 
+  let crit = 0;
   (inst.runes || []).forEach(r => {
     if (!r) return;
     if (r.mainStat === 'hp') hp += r.val;
     if (r.mainStat === 'atk') atk += r.val;
     if (r.mainStat === 'def') def += r.val;
     if (r.mainStat === 'spd') spd += r.val;
+    (r.subs || []).forEach(s => {
+      if (s.k === 'hp') hp += s.v;
+      else if (s.k === 'atk') atk += s.v;
+      else if (s.k === 'def') def += s.v;
+      else if (s.k === 'spd') spd += s.v;
+      else if (s.k === 'crit') crit += s.v;
+    });
   });
 
   const sets = getActiveSets(inst);
@@ -489,8 +523,10 @@ function getUnitStats(inst) {
     if (s === 'energy') hp = Math.round(hp * 1.25);
     if (s === 'fatal') atk = Math.round(atk * 1.25);
     if (s === 'swift') spd = Math.round(spd * 1.20);
+    if (s === 'gardien') def = Math.round(def * 1.25);
   });
-  return { hp, atk, def, spd, sets };
+  const lifesteal = sets.includes('vampire') ? 0.12 : 0;
+  return { hp, atk, def, spd, sets, crit, lifesteal };
 }
 
 // ==========================================
@@ -1398,13 +1434,31 @@ function renderDeckAndCollection() {
 // 13. RUNES (+0 À +12)
 // ==========================================
 function getRuneUpgradeCost(r) { return 40 + (r.lvl || 0) * 30; }
-// Palier visuel d'une rune selon son niveau (couleur + libellé).
-function getRuneTier(r) {
-  const l = (r && r.lvl) || 0;
-  if (l >= 10) return { id: 'legendaire', label: 'Légendaire' };
-  if (l >= 7) return { id: 'epique', label: 'Épique' };
-  if (l >= 4) return { id: 'rare', label: 'Rare' };
-  return { id: 'commune', label: 'Commune' };
+// Affichage d'une rune : cadre et libellé selon sa rareté (fixée au drop), icône selon son set.
+const RUNE_ICON_SVG = {
+  swift:   '<path d="M5 5 L12 12 L5 19 M12 5 L19 12 L12 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  fatal:   '<path d="M12 2 L14.6 9.4 L22 12 L14.6 14.6 L12 22 L9.4 14.6 L2 12 L9.4 9.4 Z" fill="currentColor"/>',
+  energy:  '<path d="M13.5 2 L4 13.5 H11 L10 22 L20 10 H13 Z" fill="currentColor"/>',
+  gardien: '<path d="M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z" fill="currentColor"/>',
+  violent: '<path d="M12 3 A9 9 0 1 1 3 12 M12 7.5 A4.5 4.5 0 1 1 7.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  despair: '<path d="M2 12 C6 5.5 18 5.5 22 12 C18 18.5 6 18.5 2 12 Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+  vampire: '<path d="M12 2 C12 2 5 10 5 15 A7 7 0 0 0 19 15 C19 10 12 2 12 2 Z" fill="currentColor"/>'
+};
+function runeIconSvg(setId, color, size = 26) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color:${color}" aria-hidden="true">${RUNE_ICON_SVG[setId] || ''}</svg>`;
+}
+function runeRarClass(r) { return 'rar-' + (RUNE_RARITY[r.rar] ? r.rar : 'commune'); }
+function runeRarHtml(r) {
+  const R = RUNE_RARITY[r.rar] || RUNE_RARITY.commune;
+  return `<div class="rune-rar">${'★'.repeat(R.stars)} ${R.name}</div>`;
+}
+function runeSubsHtml(r) {
+  if (!r.subs || !r.subs.length) return '';
+  return `<div class="rune-subs">${r.subs.map(s => `<span class="rune-sub">+${s.v}${RUNE_SUBS[s.k].pct ? '%' : ''} ${RUNE_SUBS[s.k].label}</span>`).join('')}</div>`;
+}
+function runeSigilHtml(r) {
+  const aura = r.rar === 'legendaire' ? '<img class="rune-aura" src="assets/MAJ/rune_circle.png" alt="">' : '';
+  return `<div class="rune-sigil">${aura}${runeIconSvg(r.set, RUNE_SETS[r.set].color, 26)}</div>`;
 }
 // Or déjà investi dans une rune : somme des coûts payés de +0 jusqu'au niveau actuel.
 function getRuneInvested(r) {
@@ -1413,8 +1467,8 @@ function getRuneInvested(r) {
   for (let i = 0; i < l; i++) total += 40 + i * 30;
   return total;
 }
-// Revente : 45 🟡 + 50 % de l'or investi, pour qu'une rune +12 ne se brade plus à 45 🟡.
-function getRuneSellValue(r) { return 45 + Math.floor(getRuneInvested(r) * 0.5); }
+// Revente : prix de la rareté (45 🟡 pour une commune) + 50 % de l'or investi.
+function getRuneSellValue(r) { return (RUNE_RARITY[r.rar] || RUNE_RARITY.commune).sell + Math.floor(getRuneInvested(r) * 0.5); }
 // Progression des sets : « Vitesse 2/2 ✔ • Fatal 1/2 » (✔ = set actif).
 function getSetProgress(inst) {
   const counts = {};
@@ -1466,9 +1520,14 @@ function getRuneSlimeOrder() {
     getSlimeData(a.id).name.localeCompare(getSlimeData(b.id).name, 'fr')
   );
 }
-// Inventaire : les meilleures runes d'abord (niveau, puis valeur). state.runes n'est pas modifié.
+// Tri : rareté, puis niveau, puis valeur (les meilleures d'abord).
+function compareRunes(a, b) {
+  const rang = r => RUNE_RARITY_RANK[r.rar] || 0;
+  return (rang(b) - rang(a)) || ((b.lvl || 0) - (a.lvl || 0)) || ((b.val || 0) - (a.val || 0));
+}
+// Inventaire : les meilleures runes d'abord. state.runes n'est pas modifié.
 function getRuneInventoryOrder() {
-  return [...state.runes].sort((a, b) => ((b.lvl || 0) - (a.lvl || 0)) || ((b.val || 0) - (a.val || 0)));
+  return [...state.runes].sort(compareRunes);
 }
 
 function renderRunesTab() {
@@ -1502,16 +1561,17 @@ function renderRunesTab() {
     if (!r) return `<div class="rune-slot">Slot ${i + 1}<br><span class="muted-sm">Vide</span></div>`;
     const rs = RUNE_SETS[r.set];
     const lvl = r.lvl || 0;
-    const t = getRuneTier(r);
     const cost = getRuneUpgradeCost(r);
     return `
-      <div class="rune-slot equipped tier-${t.id}" onclick="unequipRune(${i})">
+      <div class="rune-slot equipped ${runeRarClass(r)}" onclick="unequipRune(${i})">
         <div class="flex-between" style="width:100%; justify-content:center; gap:6px;">
           <span style="color:${rs.color};font-weight:900;">${rs.name}</span>
           <span class="rune-lvl-badge">+${lvl}</span>
         </div>
+        ${runeSigilHtml(r)}
         <div style="font-weight:800;">+${r.val} ${r.mainStat.toUpperCase()}</div>
-        <div class="tier-label">${t.label}</div>
+        ${runeSubsHtml(r)}
+        ${runeRarHtml(r)}
         ${lvl < MAX_RUNE_LEVEL
           ? `<button class="btn btn-sm btn-gold" style="margin-top:4px;padding:3px 8px;font-size:0.7rem;" onclick="upgradeEquippedRune(${i}, event)">🔨 +1 (${cost}🟡)</button>`
           : '<span style="color:#4ade80;font-size:0.7rem;font-weight:900;">MAX</span>'
@@ -1525,18 +1585,19 @@ function renderRunesTab() {
     : getRuneInventoryOrder().map(r => {
         const rs = RUNE_SETS[r.set];
         const lvl = r.lvl || 0;
-        const t = getRuneTier(r);
         const cost = getRuneUpgradeCost(r);
         const revente = getRuneSellValue(r);
         return `
-          <div class="rune-card tier-${t.id}">
+          <div class="rune-card ${runeRarClass(r)}">
             <div>
               <div class="flex-between">
                 <span style="color:${rs.color};font-weight:900;">💎 ${rs.name}</span>
                 <span class="rune-lvl-badge">+${lvl}</span>
               </div>
+              ${runeSigilHtml(r)}
               <div style="font-weight:800;margin:3px 0;">+${r.val} ${r.mainStat.toUpperCase()}</div>
-              <div class="tier-label">${t.label}</div>
+              ${runeSubsHtml(r)}
+              ${runeRarHtml(r)}
               <div class="muted-sm" style="font-size:0.72rem;">${rs.desc}</div>
             </div>
             <div class="btn-row" style="justify-content:space-between;">
@@ -1561,12 +1622,11 @@ function equipRune(rid) {
   playSound('click');
   saveState(); renderRunesTab();
 }
-// Équipe les 4 meilleures runes du slime sélectionné (niveau puis valeur). Le reste retourne en stock.
+// Équipe les 4 meilleures runes du slime sélectionné (rareté, niveau, puis valeur). Le reste retourne en stock.
 function equipBestRunes() {
   const inst = state.collection.find(c => c.uid === selectedRuneSlimeUid);
   if (!inst) return;
-  const pool = [...state.runes, ...(inst.runes || []).filter(Boolean)]
-    .sort((a, b) => ((b.lvl || 0) - (a.lvl || 0)) || ((b.val || 0) - (a.val || 0)));
+  const pool = [...state.runes, ...(inst.runes || []).filter(Boolean)].sort(compareRunes);
   inst.runes = [0, 1, 2, 3].map(i => pool[i] || null);
   state.runes = pool.slice(4);
   playSound('click');
@@ -1639,7 +1699,8 @@ function makeAllyUnit(inst, idx) {
     bid: `ally_${idx}`, uid: inst.uid, side: 'ally', name: data.name, elem: data.elem, data,
     awakened: !!inst.awakened, skillLvl: inst.skillLvl || 0, isBoss: false,
     maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, spd: st.spd,
-    sets: st.sets || [], hitCounter: 0, atb: Math.random() * 12, cds: [0, 0, 0], statuses: {}
+    sets: st.sets || [], hitCounter: 0, atb: Math.random() * 12, cds: [0, 0, 0], statuses: {},
+    critRate: (st.crit || 0) / 100, lifesteal: st.lifesteal || 0
   };
   if (data.passive.id === 'tailwind') u.atb += 15;
   if (data.passive.id === 'bubble_shield') u.statuses.immunity = 1;
@@ -2139,6 +2200,7 @@ function executeSkill(actor, skillIdx, target) {
       if (actor.data.passive.id === 'molten' && t.statuses.defBreak) bonus += 0.20;
       let isCrit = false;
       if (actor.data.passive.id === 'blade_focus' && Math.random() < 0.25) { bonus += 0.50; isCrit = true; }
+      if (!isCrit && actor.critRate && Math.random() < actor.critRate) { bonus += 0.50; isCrit = true; }
 
       let rawDmg = (atkVal * (skill.mult ?? 1) * elemMult * bonus) * (150 / (150 + defVal));
       if (t.data.passive.id === 'stone_skin') rawDmg *= 0.82;
@@ -2160,8 +2222,9 @@ function executeSkill(actor, skillIdx, target) {
         spawnFloatText(t.bid, '🛡️ BLOQUÉ', 'ft-info');
         logMsg(`   🛡️ ${t.name} bloque l'attaque`);
       }
-      if (skill.lifesteal && finalDmg > 0 && actor.hp > 0 && !soinBloque(actor)) {
-        const vol = Math.max(1, Math.round(finalDmg * skill.lifesteal));
+      const lsRate = Math.max(skill.lifesteal || 0, actor.lifesteal || 0);
+      if (lsRate && finalDmg > 0 && actor.hp > 0 && !soinBloque(actor)) {
+        const vol = Math.max(1, Math.round(finalDmg * lsRate));
         actor.hp = Math.min(actor.maxHp, actor.hp + vol);
         spawnFloatText(actor.bid, `+${vol}`, 'ft-heal');
       }
@@ -2343,10 +2406,14 @@ function endBattle(win) {
         lootCount = qty;
       } else if (Math.random() < (0.75 + battle.floor * 0.025)) {
         const dropSet = d.drops[Math.floor(Math.random() * d.drops.length)];
-        const r = createRune(dropSet);
-        r.val = Math.round(r.val * (1 + (battle.floor - 1) * 0.12));
+        const rar = rollRuneRarity(battle.floor);
+        const r = createRune(dropSet, null, null, rar);
+        const echelle = 1 + (battle.floor - 1) * 0.12;
+        r.val = Math.round(r.val * echelle);
+        r.subs.forEach(s => { if (!RUNE_SUBS[s.k].pct) s.v = Math.round(s.v * echelle); });
         state.runes.push(r);
-        chips.push(`💎 Rune ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()})`);
+        const subsTxt = r.subs.map(s => `+${s.v}${RUNE_SUBS[s.k].pct ? '%' : ''} ${RUNE_SUBS[s.k].label}`).join(' • ');
+        chips.push(`💎 ${RUNE_RARITY[rar].name} ${RUNE_SETS[r.set].name} (+${r.val} ${r.mainStat.toUpperCase()}${subsTxt ? ' • ' + subsTxt : ''})`);
         lootCount = 1;
       }
 
