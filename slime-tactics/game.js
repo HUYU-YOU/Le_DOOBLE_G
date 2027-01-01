@@ -703,7 +703,7 @@ function renderDungeonsTab() {
     }
     return `
       <div class="dungeon-card">
-        <div class="dungeon-card-top${d.category === 'hall' ? ' hall-skin-' + d.elem : ''}">
+        <div class="dungeon-card-top${classeSkinCarte(d)}">
           <div class="dungeon-boss-pic">${renderGemVisual(d.boss, false)}</div>
           <div>
             <div style="font-weight:900; font-size:1.02rem; color:${ELEMENTS[d.elem].color};">${d.name}</div>
@@ -1677,9 +1677,19 @@ function echelleVersPV(vagues, pvCible, poids = []) {
   return pvCible / (base * multPVMode());
 }
 
-function openBattleOverlay(themeElem, title, hall = false) {
+// Skin du fond de combat : Halls (par élément), donjons Géant et Dragon ; les étages et boss de la Tour ont les leurs
+function skinDeDonjon(d) {
+  if (d.category === 'hall') return 'hall';
+  return ['giant', 'dragon'].includes(d.id) ? d.id : '';
+}
+// Classe du bandeau de carte : skin-hall-<élément> pour les Halls, skin-giant ou skin-dragon sinon
+function classeSkinCarte(d) {
+  const s = skinDeDonjon(d);
+  return s ? ` skin-${s}${d.category === 'hall' ? '-' + d.elem : ''}` : '';
+}
+function openBattleOverlay(themeElem, title, skin = '') {
   document.getElementById('battle-overlay').style.display = 'flex';
-  document.getElementById('arena-stage').className = `arena-stage theme-${themeElem}${hall ? ' hall-skin' : ''}`;
+  document.getElementById('arena-stage').className = `arena-stage theme-${themeElem}${skin ? ' skin-' + skin : ''}`;
   document.getElementById('battle-title').textContent = title;
   document.getElementById('battle-result-box').style.display = 'none';
   document.getElementById('battle-log').innerHTML = '';
@@ -1760,7 +1770,7 @@ function startTowerFloor(floor) {
   const scale = echelleVersPV(cfg.waves, cfg.pv);
   battle.waves = cfg.waves.map(w => w.map((tpl, i) => makeEnemyUnit(tpl, i, scale, cfg.spdBonus)));
 
-  openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.summit ? ' — SOMMET' : cfg.isBoss ? ' (BOSS)' : ''}`);
+  openBattleOverlay(cfg.elem, `🗼 Tour de l'Épreuve — Étage ${cfg.floor}${cfg.summit ? ' — SOMMET' : cfg.isBoss ? ' (BOSS)' : ''}`, cfg.summit ? 'tour-sommet' : cfg.isBoss ? 'tour-boss' : 'tour');
   loadCurrentWave();
   nextTurn();
 }
@@ -1809,7 +1819,7 @@ function launchDungeonFight(dungeonId, floor) {
     [d.crystals[0], d.boss, d.crystals[1]].map((t, i) => makeEnemyUnit(t, i, scale, floor * 2))
   ];
 
-  openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`, d.category === 'hall');
+  openBattleOverlay(d.elem, `${d.name} — Étage B${floor}`, skinDeDonjon(d));
   updateLoopBanner();
   loadCurrentWave();
   nextTurn();
