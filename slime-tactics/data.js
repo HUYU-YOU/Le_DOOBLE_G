@@ -10,13 +10,13 @@ const ELEMENTS = {
 };
 
 const RUNE_SETS = {
-  swift:   { name: 'Vitesse',   req: 2, color: '#38bdf8', desc: '+20% SPD (2 pièces)' },
-  fatal:   { name: 'Fatal',     req: 2, color: '#fb7185', desc: '+25% ATK (2 pièces)' },
-  energy:  { name: 'Énergie',   req: 2, color: '#4ade80', desc: '+25% PV (2 pièces)' },
-  gardien: { name: 'Gardien',   req: 2, color: '#cbd5e1', desc: '+25% DEF (2 pièces)' },
-  violent: { name: 'Violent',   req: 4, color: '#e879f9', desc: '22% chance de rejouer (4 pièces)' },
-  despair: { name: 'Désespoir', req: 4, color: '#facc15', desc: '25% chance de Stun (4 pièces)' },
-  vampire: { name: 'Vampire',   req: 4, color: '#fb923c', desc: '12% de vol de vie sur ses dégâts (4 pièces)' }
+  swift:   { name: 'Ressort',   req: 2, color: '#38bdf8', desc: '+20% SPD (2 pièces)' },
+  fatal:   { name: 'Dard',      req: 2, color: '#fb7185', desc: '+25% ATK (2 pièces)' },
+  energy:  { name: 'Sève',      req: 2, color: '#4ade80', desc: '+25% PV (2 pièces)' },
+  gardien: { name: 'Carapace',  req: 2, color: '#cbd5e1', desc: '+25% DEF (2 pièces)' },
+  violent: { name: 'Frénésie',  req: 4, color: '#e879f9', desc: '22% chance de rejouer (4 pièces)' },
+  despair: { name: 'Torpeur',   req: 4, color: '#facc15', desc: '25% chance de Stun (4 pièces)' },
+  vampire: { name: 'Sangsue',   req: 4, color: '#fb923c', desc: '12% de vol de vie sur ses dégâts (4 pièces)' }
 };
 
 // Raretés, fixées au drop : sous-stats, multiplicateur du stat principal, revente de base.
@@ -764,7 +764,7 @@ const DUNGEONS = {
   giant: {
     id: 'giant', category: 'rune', name: '🗿 Géant des Abysses', elem: 'water',
     drops: ['swift', 'despair', 'energy', 'gardien'],
-    desc: 'Drop : Runes Vitesse, Désespoir, Énergie, Gardien • Contre-attaque tous les 5 coups.',
+    desc: 'Drop : Runes Ressort, Torpeur, Sève, Carapace • Contre-attaque tous les 5 coups.',
     wave1: [DUNGEON_MOBS.golem, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse],
     wave2: [DUNGEON_MOBS.oeil, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.acolyte],
     boss: {
@@ -787,7 +787,7 @@ const DUNGEONS = {
   dragon: {
     id: 'dragon', category: 'rune', name: '🐉 Dragon Magma', elem: 'fire',
     drops: ['violent', 'fatal', 'vampire'],
-    desc: 'Drop : Runes Violent, Fatal, Vampire • Protégé par le Cristal d’Immunité.',
+    desc: 'Drop : Runes Frénésie, Dard, Sangsue • Protégé par le Cristal d’Immunité.',
     wave1: [DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.guepe, DUNGEON_MOBS.automate],
     wave2: [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil],
     boss: {

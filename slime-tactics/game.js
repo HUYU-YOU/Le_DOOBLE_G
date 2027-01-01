@@ -1495,7 +1495,7 @@ function getRuneInvested(r) {
 }
 // Revente : prix de la rareté (45 🟡 pour une commune) + 50 % de l'or investi.
 function getRuneSellValue(r) { return (RUNE_RARITY[r.rar] || RUNE_RARITY.commune).sell + Math.floor(getRuneInvested(r) * 0.5); }
-// Progression des sets : « Vitesse 2/2 ✔ • Fatal 1/2 » (✔ = set actif).
+// Progression des sets : « Ressort 2/2 ✔ • Dard 1/2 » (✔ = set actif).
 function getSetProgress(inst) {
   const counts = {};
   (inst.runes || []).forEach(r => { if (r) counts[r.set] = (counts[r.set] || 0) + 1; });
