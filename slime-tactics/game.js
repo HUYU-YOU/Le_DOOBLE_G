@@ -582,6 +582,11 @@ function updateHeader() {
     const el = document.getElementById('stock-' + st.id);
     if (el) el.textContent = state[st.stateKey] || 0;
   });
+  // x10 de l'autel : affiché seulement quand le stock permet 10 ouvertures
+  Object.values(SCROLL_TYPES).forEach(st => {
+    const b10 = document.getElementById('x10-' + st.id);
+    if (b10) b10.style.display = (state[st.stateKey] || 0) >= 10 ? '' : 'none';
+  });
 }
 
 // ==========================================
@@ -872,7 +877,7 @@ function renderInventoryTab() {
         <div class="inv-desc">${st.desc}</div>
         <div class="btn-row" style="margin-top:6px;">
           <button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 1);" ${qty < 1 ? 'disabled' : ''}>Ouvrir x1</button>
-          ${(st.id === 'classic' || st.id === 'ld') && qty >= 10 ? `<button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 10);">x10</button>` : ''}
+          ${qty >= 10 ? `<button class="btn btn-sm btn-gold" onclick="switchTab('booster'); openBooster('${st.id}', 10);">x10</button>` : ''}
         </div>
       </div>`;
   }).join('');
