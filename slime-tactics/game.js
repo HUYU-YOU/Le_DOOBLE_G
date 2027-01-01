@@ -2127,7 +2127,7 @@ function endBattle(win) {
         state.storyCleared[key] = true;
         const rew = getStoryFirstReward(stage, battle.diff);
         chips = chips.concat(grantRewardBundle(rew).map(c => c + ' (1ère vic.)'));
-      } else if (Math.random() < 0.05) { // Vélins en répétition : 5 % par victoire (11 % avant, 22 % à l'origine)
+      } else if (Math.random() < 0.04) { // Vélins en répétition : 4 % par victoire (avant : 5 %, 11 %, 22 %)
         state.boosters++;
         chips.push('🎴 +1 Vélin Mystique (Drop !)');
       }
