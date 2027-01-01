@@ -1,6 +1,6 @@
 // Doublons et boutique (Slime Tactics) : à charger en dernier, après maj.js et lang.js.
 // - Une copie en double peut monter un slime (⚡ Skill +1). Les échanges ont été retirés.
-// - Les jetons (🪙) ne se gagnent plus : ils servent seulement à acheter les objets de la boutique (onglet Sac).
+// - Les jetons (🪙) ne se gagnent plus : ils servent seulement à acheter les objets de la boutique (onglet Boutique, à côté de Sac et Runes).
 (function () {
   // ---- Réglages faciles à changer ----
   // Objets de la boutique : prix en jetons ; le gain passe par grantRewardBundle (game.js)
@@ -86,17 +86,7 @@
     });
   };
 
-  /* ---------- Boutique : dans l'onglet Sac, sous le bandeau ---------- */
-  function creerZone() {
-    if (!state) return;
-    const onglet = document.getElementById('tab-inventory');
-    if (!onglet || document.getElementById('bq-boutique')) return;
-    const zone = document.createElement('section');
-    zone.id = 'bq-boutique';
-    const bandeau = onglet.querySelector('.hero-banner');
-    if (bandeau) bandeau.after(zone); else onglet.prepend(zone);
-  }
-
+  /* ---------- Boutique : son propre onglet (#tab-shop), à côté de Sac et Runes ---------- */
   function renderBoutique() {
     const zone = document.getElementById('bq-boutique');
     if (!zone) return;
@@ -114,11 +104,10 @@
           </div>`).join('')}</div>`;
   }
 
-  const sacAvant = renderInventoryTab;
-  renderInventoryTab = function () {
-    creerZone();
-    sacAvant();
-    renderBoutique();
+  // Redessinée à chaque ouverture de l'onglet Boutique, jetons à jour
+  const affichageAvant = refreshCurrentUI;
+  refreshCurrentUI = function () {
+    affichageAvant();
+    if (activeTab === 'shop') renderBoutique();
   };
-  creerZone();
 })();

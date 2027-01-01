@@ -53,7 +53,7 @@
     equipe: ['deck', 'slidex'],
     invocations: ['booster'],
     donjons: ['dungeons'],
-    sac: ['inventory', 'runes']
+    sac: ['inventory', 'runes', 'shop']
   };
   const groupeDe = tab => Object.keys(GROUPES).find(g => GROUPES[g].includes(tab));
 
