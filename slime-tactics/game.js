@@ -273,6 +273,7 @@ function defaultState() {
       hall_fire: 1, hall_water: 1, hall_wind: 1, hall_light: 1, hall_dark: 1
     },
     runeFirstClears: {},
+    dungeonFloor10Cleared: {},
     collection: starters,
     deck: starters.map(s => s.uid),
     runes: [
@@ -328,6 +329,12 @@ function sanitizeState(s) {
       for (let f = 1; f < (s.dungeonProgress[d] || 1); f++) s.runeFirstClears[`${d}_${f}`] = true;
     });
   }
+  // Donjons franchis à l'étage B10 (Halls, Géant, Dragon) : mission « Maître des Donjons ».
+  // Migration : le Géant et le Dragon déjà franchis à B10 (runeFirstClears) sont repris. Les Halls ne gardaient pas de trace.
+  s.dungeonFloor10Cleared = Object.assign({}, s.dungeonFloor10Cleared || {});
+  ['giant', 'dragon'].forEach(d => {
+    if (s.runeFirstClears[`${d}_10`]) s.dungeonFloor10Cleared[d] = true;
+  });
   if (!Array.isArray(s.runes)) s.runes = [];
   s.runes.forEach(normaliseRune);
 
@@ -2442,6 +2449,12 @@ function endBattle(win) {
       if (battle.floor === (state.dungeonProgress[battle.dungeonId] || 1) && battle.floor < 10) {
         state.dungeonProgress[battle.dungeonId]++;
         chips.push(`🔓 Étage B${battle.floor + 1} débloqué !`);
+      }
+
+      // Étage B10 franchi (Halls, Géant, Dragon) : alimente la mission « Maître des Donjons ».
+      if (battle.floor >= 10) {
+        state.dungeonFloor10Cleared = state.dungeonFloor10Cleared || {};
+        state.dungeonFloor10Cleared[battle.dungeonId] = true;
       }
 
       if (d.essenceDrop) {

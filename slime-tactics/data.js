@@ -958,7 +958,10 @@ const MISSIONS_DEF = [
     reward: { legendScrolls: 1, royalJelly: 1 } },
   { id: 'm_tower_50', icon: '👑', title: 'Conquérant de la Tour', desc: 'Terminer l’étage 50 de la Tour', target: 50,
     progress: (s) => s.towerMaxCleared || 0,
-    reward: { legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } }
+    reward: { legendScrolls: 1, ldBoosters: 1, royalJelly: 2 } },
+  { id: 'm_donjons_10', icon: '🏰', title: 'Maître des Donjons', desc: 'Terminer l’étage B10 des 5 Halls, du Géant et du Dragon', target: 7,
+    progress: (s) => ['hall_fire', 'hall_water', 'hall_wind', 'hall_light', 'hall_dark', 'giant', 'dragon'].filter(k => s.dungeonFloor10Cleared?.[k]).length,
+    reward: { legendScrolls: 1 } }
 ];
 
 // ==========================================
