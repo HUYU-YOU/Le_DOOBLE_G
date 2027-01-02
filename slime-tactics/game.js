@@ -2163,6 +2163,8 @@ function executeSkill(actor, skillIdx, target) {
   const enemies = (actor.side === 'ally' ? battle.enemies : battle.allies).filter(u => u.hp > 0);
   logMsg(`▶ ${actor.name} : [${skill.name}]`);
 
+  // Attaquants (DPS, exécuteurs, nukers, critiques) : l'attaque de base rend 10 % d'ATB.
+  if (skillIdx === 0 && actor.side === 'ally' && actor.data.attaquant) actor.atb = Math.min(100, actor.atb + 10);
   triggerFighterAnim(actor.bid, actor.side === 'ally' ? 'anim-lunge-right' : 'anim-lunge-left');
   // Bonus d'équipe (ex. DEF équipe +50 %) : appliqué à toute compétence, soins compris.
   if (skill.teamBuff) allies.forEach(a => { a.statuses[skill.teamBuff.id] = skill.teamBuff.dur; });
@@ -2320,6 +2322,9 @@ function executeSkill(actor, skillIdx, target) {
       }
     });
   }
+
+  // Attaquants : après leur 3e sort, ATK+ pendant 2 tours (dur 3 : le décompte de fin d'action en retire un).
+  if (skillIdx === 2 && actor.side === 'ally' && actor.data.attaquant) actor.statuses.atkUp = 3;
 
   tickStatuses(actor);
 

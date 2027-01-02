@@ -118,7 +118,7 @@ function build3StarFamily(family, baseName, arch, includeLD = true, elemsChoisis
   return elems.map(elem => {
     const c = configs[elem];
     return {
-      id: `${family}_${elem}`, family, name: `${baseName} (${ELEMENTS[elem].name})`, elem, stars: 3, role: c.role,
+      id: `${family}_${elem}`, family, name: `${baseName} (${ELEMENTS[elem].name})`, elem, stars: 3, role: c.role, attaquant: c.role === 'DPS',
       hp: c.hp + (arch.hp || 0), atk: c.atk + (arch.atk || 0), def: c.def + (arch.def || 0), spd: c.spd + (arch.spd || 0),
       passive: c.passive,
       skills: [{ name: arch.s1, cd: 0, type: 'single', mult: 1.0, desc: 'Attaque de base.' }, c.s2, c.s3]
@@ -221,11 +221,14 @@ ARCHETYPES.poison = {
 };
 
 
+// Archétypes d'attaque : l'attaque de base rend 10 % d'ATB et le 3e sort donne ATK+ (voir executeSkill, game.js).
+const ARCH_ATTAQUANTS = ['exec', 'nuker', 'crit'];
+
 function makeUnique(family, name, elem, stars, role, archKey, hp, atk, def, spd) {
   const a = ARCHETYPES[archKey];
   return {
     id: `${family}_${elem}`, family, name, elem, stars, role, hp, atk, def, spd,
-    passive: a.passive, skills: a.skills
+    passive: a.passive, skills: a.skills, attaquant: ARCH_ATTAQUANTS.includes(archKey)
   };
 }
 
