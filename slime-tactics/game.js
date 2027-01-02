@@ -771,6 +771,18 @@ function renderStoryTab() {
 // ==========================================
 // 7. DONJONS DE BOSS & 5 HALLS D'ÉVEIL
 // ==========================================
+// Récompense de l'étage B10 de chaque donjon : la mission « B10 » correspondante (Voie de l'Invocateur, dans Sac / Runes)
+const MISSIONS_B10 = { hall_fire: 'm_hall_fire_10', hall_water: 'm_hall_water_10', hall_wind: 'm_hall_wind_10', hall_light: 'm_hall_light_10', hall_dark: 'm_hall_dark_10', giant: 'm_giant_10', dragon: 'm_dragon_10' };
+function recompenseB10Html(d) {
+  const id = MISSIONS_B10[d.id];
+  const m = id && MISSIONS_DEF.find(x => x.id === id);
+  if (!m) return '';
+  let statut = '';
+  if (state.missionsClaimed[id]) statut = ' · ✅ Vélin reçu';
+  else if (m.progress(state) >= m.target) statut = ' · 🎁 À récupérer dans Sac / Runes';
+  return `Étage B10 : 🌟 1 Vélin Légendaire${statut}`;
+}
+
 function renderDungeonsTab() {
 
   const buildCard = (d) => {
@@ -787,6 +799,7 @@ function renderDungeonsTab() {
             <div style="font-weight:900; font-size:1.02rem; color:${ELEMENTS[d.elem].color};">${d.name}</div>
             <div class="muted-sm" style="margin-top:3px;">${d.desc}</div>
             <div class="muted-sm" style="margin-top:3px;">Débloqué : <b style="color:var(--gold);">B${maxFloor}/10</b></div>
+            <div class="muted-sm" style="margin-top:3px;">${recompenseB10Html(d)}</div>
           </div>
         </div>
         <div class="dungeon-controls">
