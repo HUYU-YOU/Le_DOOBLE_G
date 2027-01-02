@@ -21,7 +21,7 @@
   .fighter-hp-txt { font-size:.55rem !important; text-align:center; }
   .fighter .bar-bg { height:5px !important; margin-top:2px !important; }
   .status-list { display:flex; flex-wrap:wrap; justify-content:center; gap:1px; min-height:12px; }
-  .status-list .badge { font-size:.45rem !important; padding:1px 2px !important; }
+  .status-list .badge { font-size:.6rem !important; padding:1px 2px !important; }
 
   /* Compétences : 3 boutons côte à côte */
   .battle-controls { display:block !important; margin:0 !important; flex:0 0 auto; }

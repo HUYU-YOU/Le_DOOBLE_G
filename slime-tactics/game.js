@@ -1693,22 +1693,29 @@ function sellRune(rid) {
 const VENIN_PAR_PILE = 0.04;
 const VENIN_PILES_MAX = 3;
 
+// Statuts des combattants : icon = emoji affiché sur le badge, nom = texte au survol, label = texte court (textes flottants)
 const STATUS_INFO = {
-  noHeal:  { label: 'ANTI-SOIN', type: 'debuff' },
-  silence: { label: 'SILENCE',  type: 'debuff' },
-  defBreak: { label: 'BRK DEF', type: 'debuff' },
-  defDown:  { label: 'DEF-',    type: 'debuff' },
-  stun:     { label: 'STUN',    type: 'debuff' },
-  burn:     { label: 'BRÛLURE', type: 'debuff' },
-  venin:    { label: 'VENIN',   type: 'debuff' },
-  atkUp:    { label: 'ATK+',    type: 'buff' },
-  defUp:    { label: 'DEF+',    type: 'buff' },
-  spdUp:    { label: 'SPD+',    type: 'buff' },
-  immunity: { label: 'IMMUN',   type: 'buff' },
-  regen:    { label: 'RÉGÉN.',  type: 'buff' },
-  taunt:    { label: 'PROVOC.', type: 'buff' },
-  guard:    { label: 'GARDE',   type: 'buff' }
+  noHeal:   { icon: '🚫', nom: 'Anti-soin',       label: 'ANTI-SOIN', type: 'debuff' },
+  silence:  { icon: '🤐', nom: 'Silence',         label: 'SILENCE',   type: 'debuff' },
+  defBreak: { icon: '🔨', nom: 'Défense brisée',  label: 'BRK DEF',   type: 'debuff' },
+  defDown:  { icon: '🔻', nom: 'Défense réduite', label: 'DEF-',      type: 'debuff' },
+  stun:     { icon: '💫', nom: 'Étourdi',         label: 'STUN',      type: 'debuff' },
+  burn:     { icon: '🔥', nom: 'Brûlure',         label: 'BRÛLURE',   type: 'debuff' },
+  venin:    { icon: '☠️', nom: 'Venin',           label: 'VENIN',     type: 'debuff' },
+  atkUp:    { icon: '⚔️', nom: 'Attaque +',       label: 'ATK+',      type: 'buff' },
+  defUp:    { icon: '🧱', nom: 'Défense +',       label: 'DEF+',      type: 'buff' },
+  spdUp:    { icon: '⚡', nom: 'Vitesse +',       label: 'SPD+',      type: 'buff' },
+  immunity: { icon: '🔒', nom: 'Immunité',        label: 'IMMUN',     type: 'buff' },
+  regen:    { icon: '💚', nom: 'Régénération',    label: 'RÉGÉN.',    type: 'buff' },
+  taunt:    { icon: '🎯', nom: 'Provocation',     label: 'PROVOC.',   type: 'buff' },
+  guard:    { icon: '🛡️', nom: 'Garde',           label: 'GARDE',     type: 'buff' }
 };
+// Badge d'un statut sur un combattant : l'emoji se voit, le nom complet apparaît au survol
+function badgeStatut(k, dur, u) {
+  const info = STATUS_INFO[k];
+  const piles = k === 'venin' && u.venomStacks > 1 ? ' ×' + u.venomStacks : '';
+  return `<span class="badge b-${info.type}" title="${info.nom}">${info.icon}${piles} (${dur})</span>`;
+}
 
 let loopState = { active: false, current: 0, total: 0, wins: 0, gold: 0, loot: 0 };
 let battle = {
@@ -2588,9 +2595,7 @@ function renderArena() {
     const isTurn = battle.turnUnit && battle.turnUnit.bid === u.bid;
     const isTarget = isEnemy && (battle.auto ? battle.focusId : battle.targetId) === u.bid && u.hp > 0;
     const shieldBadge = u.shield > 0 ? `<span class="badge b-buff">🛡️ ${u.shield}</span>` : '';
-    const badges = shieldBadge + Object.entries(u.statuses).map(([k, dur]) =>
-      `<span class="badge b-${STATUS_INFO[k].type}">${STATUS_INFO[k].label}${k === 'venin' && u.venomStacks > 1 ? ' ×' + u.venomStacks : ''} (${dur})</span>`
-    ).join('');
+    const badges = shieldBadge + Object.entries(u.statuses).map(([k, dur]) => badgeStatut(k, dur, u)).join('');
 
     return `
       <div id="fighter_${u.bid}" class="fighter ${isEnemy ? 'enemy' : ''} ${u.isBoss ? 'boss-unit' : ''} ${sbire ? 'escort-unit' : ''} ${isTurn ? 'active-turn' : ''} ${isTarget ? 'targeted' : ''} ${u.hp <= 0 ? 'dead' : ''}">
