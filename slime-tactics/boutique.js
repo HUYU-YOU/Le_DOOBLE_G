@@ -1,17 +1,21 @@
 // Doublons et boutique (Slime Tactics) : à charger en dernier, après maj.js et lang.js.
 // - Une copie en double peut monter un slime (⚡ Skill +1). Les échanges ont été retirés.
-// - Les jetons (🪙) ne se gagnent plus : ils servent seulement à acheter les objets de la boutique (onglet Boutique, à côté de Sac et Runes).
+// - Les jetons (🪙) ne se gagnent plus : ils servent à acheter les objets de la boutique (onglet Boutique, à côté de Sac et Runes), sauf ceux payés en or (monnaie: 'or').
 (function () {
   // ---- Réglages faciles à changer ----
-  // Objets de la boutique : prix en jetons ; le gain passe par grantRewardBundle (game.js)
+  // Objets de la boutique : prix en jetons, ou en or si monnaie: 'or' ; le gain passe par grantRewardBundle (game.js)
   const OBJETS = [
     { id: 'or',      icone: '🟡', nom: 'Or x300',            desc: 'Pour les niveaux et les étoiles.',   prix: 2,  gain: { gold: 300 } },
     { id: 'xp',      icone: '🧪', nom: "Potion d'XP",        desc: '+500 XP sur un slime.',              prix: 3,  gain: { xpPotion: 1 } },
     { id: 'royale',  icone: '👑', nom: 'Gelée Royale',       desc: '+1 Skill sur un slime.',             prix: 6,  gain: { royalJelly: 1 } },
     { id: 'classic', icone: '🎴', nom: 'Vélin Mystique',     desc: 'Invoque un Slime Feu, Eau ou Vent.', prix: 20, gain: { boosters: 1 } },
-    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 800, gain: { ldBoosters: 1 } },
+    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 800, monnaie: 'or', gain: { ldBoosters: 1 } },
     { id: 'legend',  icone: '🌟', nom: 'Vélin Légendaire',   desc: 'Un tirage légendaire.',              prix: 100, gain: { legendScrolls: 1 } }
   ];
+
+  // Monnaie d'un objet : jetons par défaut, or (🟡) si monnaie: 'or'
+  const monnaieDe = o => (o.monnaie === 'or' ? 'or' : 'jetons');
+  const soldeDe = o => (monnaieDe(o) === 'or' ? state.gold : state.jetons) || 0;
 
   const copiesDe = id => state.collection.filter(c => c.id === id).length;
 
@@ -49,8 +53,9 @@
 
   function acheter(id) {
     const o = OBJETS.find(x => x.id === id);
-    if (!o || (state.jetons || 0) < o.prix) return;
-    state.jetons -= o.prix;
+    if (!o || soldeDe(o) < o.prix) return;
+    if (monnaieDe(o) === 'or') state.gold -= o.prix;
+    else state.jetons -= o.prix;
     state.achatsPartie = (state.achatsPartie || 0) + 1;
     const morceaux = grantRewardBundle(o.gain);
     playSound('reward');
@@ -93,14 +98,14 @@
     const jetons = state.jetons || 0;
     zone.innerHTML = `
       <div class="bq-tete"><h2>🛒 Boutique</h2><span class="bq-jetons">🪙 <b>${jetons}</b> jetons</span></div>
-      <p class="bq-aide">Les jetons ne se gagnent plus : ils servent à acheter les objets.</p>
+      <p class="bq-aide">Les jetons ne se gagnent plus : ils servent à acheter les objets, sauf le Vélin Noir & Blanc, payé en or (🟡).</p>
       <h3 class="bq-titre">Objets</h3>
       <div class="bq-grille">${OBJETS.map(o => `
           <div class="bq-tuile">
             <div class="bq-icone">${o.icone}</div>
             <div class="bq-nom">${o.nom}</div>
             <div class="bq-sous">${o.desc}</div>
-            <button type="button" class="bq-b" ${jetons < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">🪙 ${o.prix}</button>
+            <button type="button" class="bq-b" ${soldeDe(o) < o.prix ? 'disabled' : ''} onclick="BQ.acheter('${o.id}')">${monnaieDe(o) === 'or' ? '🟡' : '🪙'} ${o.prix}</button>
           </div>`).join('')}</div>`;
   }
 
