@@ -9,7 +9,7 @@
     { id: 'xp',      icone: '🧪', nom: "Potion d'XP",        desc: '+500 XP sur un slime.',              prix: 3,  gain: { xpPotion: 1 } },
     { id: 'royale',  icone: '👑', nom: 'Gelée Royale',       desc: '+1 Skill sur un slime.',             prix: 6,  gain: { royalJelly: 1 } },
     { id: 'classic', icone: '🎴', nom: 'Vélin Mystique',     desc: 'Invoque un Slime Feu, Eau ou Vent.', prix: 20, gain: { boosters: 1 } },
-    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 60, gain: { ldBoosters: 1 } },
+    { id: 'ld',      icone: '☯️', nom: 'Vélin Noir & Blanc', desc: 'Un tirage Noir & Blanc.',            prix: 800, gain: { ldBoosters: 1 } },
     { id: 'legend',  icone: '🌟', nom: 'Vélin Légendaire',   desc: 'Un tirage légendaire.',              prix: 100, gain: { legendScrolls: 1 } }
   ];
 
