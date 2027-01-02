@@ -689,7 +689,7 @@ const CAMPAIGN_ZONES = [
       { id: '2', name: '1-2 Galerie des Miroirs', scale: 1.8, waves: [[DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure, DUNGEON_MOBS.archere], [DUNGEON_MOBS.oeil, DUNGEON_MOBS.armure, DUNGEON_MOBS.meduse]],
         firstReward: { gold: 380, boosters: 1, legendPieces: 20 } },
       { id: '3', name: '1-3 BOSS : Œil Souverain', scale: 1.95, isBossStage: true, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.armure, { ...DUNGEON_MOBS.oeil, name: 'Œil Souverain', hp: 2350, isBoss: true }, DUNGEON_MOBS.scarabee]],
-        firstReward: { gold: 550, boosters: 1, waterScrolls: 1, ldBoosters: 1 } }
+        firstReward: { gold: 550, boosters: 2, waterScrolls: 1 } }
     ]
   },
   {
@@ -700,7 +700,7 @@ const CAMPAIGN_ZONES = [
       { id: '2', name: '2-2 Cœur de Lave', scale: 1.4, waves: [[DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.armure], [DUNGEON_MOBS.quartz, DUNGEON_MOBS.automate, DUNGEON_MOBS.armure]],
         firstReward: { gold: 300, boosters: 1, legendPieces: 15 } },
       { id: '3', name: '2-3 BOSS : Titan Mécanique', scale: 1.55, isBossStage: true, waves: [[DUNGEON_MOBS.sentinelle, DUNGEON_MOBS.guepe], [DUNGEON_MOBS.quartz, { ...DUNGEON_MOBS.automate, name: 'Automate Suprême', hp: 2050, isBoss: true }, DUNGEON_MOBS.armure]],
-        firstReward: { gold: 450, boosters: 1, fireScrolls: 1, ldPieces: 15 } }
+        firstReward: { gold: 450, boosters: 2, fireScrolls: 1 } }
     ]
   },
   {
@@ -709,7 +709,7 @@ const CAMPAIGN_ZONES = [
       { id: '1', name: '3-1 Orée du Bois', scale: 0.85, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.meduse], [DUNGEON_MOBS.gargouille, DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem]],
         firstReward: { gold: 150, boosters: 1, xpPotion: 1 } },
       { id: '2', name: '3-2 Clairière Runique', scale: 1.0, waves: [[DUNGEON_MOBS.meduse, DUNGEON_MOBS.oeil], [DUNGEON_MOBS.guepe, DUNGEON_MOBS.quartz, DUNGEON_MOBS.golem]],
-        firstReward: { gold: 200, boosters: 1, ldPieces: 10 } },
+        firstReward: { gold: 200, boosters: 2 } },
       { id: '3', name: '3-3 BOSS : Gardien Vert', scale: 1.15, isBossStage: true, waves: [[DUNGEON_MOBS.gargouille, DUNGEON_MOBS.golem], [DUNGEON_MOBS.guepe, { ...DUNGEON_MOBS.golem, name: 'Golem Ancien', hp: 1750, isBoss: true }, DUNGEON_MOBS.quartz]],
         firstReward: { gold: 320, boosters: 1, windScrolls: 1, royalJelly: 1 } }
     ]
@@ -721,7 +721,7 @@ const CAMPAIGN_ZONES = [
         firstReward: { gold: 420, boosters: 2, xpPotion: 2 } },
       { id: '2', name: '4-2 Laboratoire Secret', scale: 2.25, waves: [[DUNGEON_MOBS.automate, DUNGEON_MOBS.quartz, DUNGEON_MOBS.armure], [DUNGEON_MOBS.meduse, DUNGEON_MOBS.armure, DUNGEON_MOBS.chaman]],
         firstReward: { gold: 500, boosters: 2, legendPieces: 25 } },
-      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouillePierre], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]],
+      { id: '3', name: '4-3 BOSS : Chasseur de Slimes', scale: 2.45, isBossStage: true, ldBoss: true, waves: [[DUNGEON_MOBS.armure, DUNGEON_MOBS.gargouillePierre], [DUNGEON_MOBS.armure, DUNGEON_MOBS.chasseur, DUNGEON_MOBS.oeil]],
         firstReward: { gold: 800, boosters: 2, ldBoosters: 1, royalJelly: 1 } }
     ]
   }

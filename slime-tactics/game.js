@@ -684,13 +684,16 @@ function isStageUnlocked(diff, zIdx, sIdx) {
 function getStoryFirstReward(stage, diff) {
   const dCfg = STORY_DIFFS[diff];
   const base = stage.firstReward;
+  // Noir & Blanc : seulement aux boss marqués ldBoss (chapitres 4 et 5). Ailleurs, le bonus de boss
+  // de difficulté devient un Vélin Mystique.
+  const bonusBoss = stage.isBossStage ? dCfg.bossLD : 0;
   const out = {
     gold: Math.round((base.gold || 150) * dCfg.goldMult),
-    boosters: (base.boosters || 0) + (dCfg.scrollBonus || 0) - 1,
+    boosters: (base.boosters || 0) + (dCfg.scrollBonus || 0) - 1 + (stage.ldBoss ? 0 : bonusBoss),
     fireScrolls: base.fireScrolls || 0,
     waterScrolls: base.waterScrolls || 0,
     windScrolls: base.windScrolls || 0,
-    ldBoosters: (base.ldBoosters || 0) + (stage.isBossStage ? dCfg.bossLD : 0),
+    ldBoosters: (base.ldBoosters || 0) + (stage.ldBoss ? bonusBoss : 0),
     legendScrolls: (base.legendScrolls || 0) + (stage.isBossStage ? dCfg.bossLegend : 0),
     ldPieces: base.ldPieces || 0,
     legendPieces: base.legendPieces || 0,
